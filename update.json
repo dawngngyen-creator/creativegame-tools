@@ -1,6 +1,6 @@
 {
-  "version": "2.6.1",
-  "notes": "Báo cáo creative có ảnh cho mọi theme, số cao đứng trước. Thêm liquid glass và 10 pet mặt ngố",
+  "version": "2.6.2",
+  "notes": "Sửa lỗi Research chỉ hiện Có bản mới, không vào được ở 2.6.0 và 2.6.1",
   "files": [
     {
       "path": "app.css",
@@ -56,7 +56,7 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "fe5359e7830e956eccf3df916e9904e8597ec954c7fa846fdd5af3d95cb75c4b"
+      "sha256": "8e81bcf0e22678c128c0666338f4b8e86bed0f00f07b618fff906fdae7a5eee1"
     },
     {
       "path": "metrics/core.js",
@@ -128,7 +128,7 @@
     },
     {
       "path": "research/panel.js",
-      "sha256": "2172eda68938c9cbc4a1a76677a9f76fd8227e4d21d2a349ecd35235974d929f"
+      "sha256": "0a6c4fad0b5fb5abd23fecdf904d5868464e5f54217bc1db3100526007d5eb86"
     },
     {
       "path": "research/sheet.js",

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Creative Tools",
-  "version": "2.6.1",
+  "version": "2.6.2",
   "description": "Bộ công cụ cho team creative: research thị trường trên SocialPeta và đọc chỉ số creative trên MGIS.",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "unlimitedStorage", "sidePanel", "downloads", "clipboardWrite", "offscreen", "alarms", "scripting"],
