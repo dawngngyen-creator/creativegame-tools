@@ -1153,6 +1153,19 @@ function directionBox() {
     el("p", { className: "soft", textContent: "Impression là số SocialPeta ước tính, dùng để so các mẫu với nhau." }));
 }
 
+// Trả lời nhanh: đối thủ hay mở đầu video kiểu nào, và kiểu nào đang có số tốt.
+function hookBox() {
+  const { total, rows, best } = Core.hookTypes(state.saved, [...state.run.records, ...state.saved]);
+  if (!total) return null;
+  return el("section", { className: "directions" }, el("h3", { textContent: "Đối thủ mở đầu video kiểu gì?" }),
+    el("p", { textContent: best ? `Nên thử trước: ${best.type}. Có ${best.strong}/${best.count} video kiểu này đang có tín hiệu.` : "Chưa kiểu nào nổi hẳn. Xem mẫu để tham khảo, chưa nên kết luận." }),
+    ...rows.map((row) => el("article", {}, el("h4", { textContent: `${row.type}: ${row.count} video` }),
+      el("span", { className: row.strong ? "signal" : "signal weak", textContent: row.strong ? `${row.strong} video có tín hiệu` : "Chưa có tín hiệu" }),
+      el("p", { className: "soft", textContent: `${Core.HOOK_TYPES[row.type]}, thấy ở ${row.apps} đối thủ` }),
+      ...row.samples.map((record) => el("button", { type: "button", className: "sample", title: "Xem mẫu", onclick: () => view(record) }, el("span", {}, ...picture(record)), el("small", { textContent: `${record.name}: ${record.ai.hook}` }))))),
+    el("p", { className: "soft", textContent: `Tính trên ${total} video AI đã xem trong bảng này. Có tín hiệu là còn chạy và impression mỗi ngày không thua mức giữa của đối thủ đó.` }));
+}
+
 function pickView() {
   const { run, filter } = state;
   if (!run.records.length) {
@@ -1196,7 +1209,7 @@ function card(record) {
 
 function tableView() {
   if (!state.saved.length) return [empty("Bảng đang trống", "Chọn đối thủ rồi bấm Làm bảng Research tuần. Muốn thêm mẫu mình thích thì bấm + Chọn trên trang SocialPeta.", !FULL && "Làm bảng", () => show("find"))];
-  return [directionBox(), ...Core.groups(Core.table(state.saved, state.brief)).flatMap((group) => [
+  return [directionBox(), hookBox(), ...Core.groups(Core.table(state.saved, state.brief)).flatMap((group) => [
     el("section", { className: "sum" }, el("h3", { textContent: `${group[0].name}, ${SECTION_LABEL[group[0].section].toLowerCase()}` }),
       el("p", { className: "soft", textContent: state.summaries[Core.groupKey(group[0])] || `${group.length} creative. ${group.length > 1 ? "Phân tích xong AI sẽ viết tổng kết ở đây." : "Cần từ 2 creative để viết tổng kết."}` })),
     el("div", { className: "cards" }, ...group.map(card))

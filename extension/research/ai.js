@@ -184,12 +184,13 @@ Không viết ý chung chung kiểu "màu sắc bắt mắt, thu hút người x
 Các trường còn lại là cột Creative Content, mỗi trường tối đa 12 từ, dùng thuật ngữ tiếng Anh như SocialPeta (Gameplay Recording, Stylized 3D, Traffic Control...).
 "content": chủ đề riêng của creative này, 2 đến 6 từ, ví dụ "Tranh chân dung phụ nữ", "Ocean, Pearl", "Xmas".
 "hook": chuyện xảy ra trong 3 giây đầu. "bgm": thể loại nhạc nghe được, hoặc "Không có nhạc". "ui": thành phần UI nhìn thấy. "ending": video kết thúc thế nào.
+"hook_type": xếp 3 giây đầu của video vào đúng một kiểu, chọn kiểu nổi bật nhất: ${Object.entries(Core.HOOK_TYPES).map(([type, meaning]) => `"${type}" (${meaning})`).join(", ")}. Ảnh và playable luôn chọn "Khác".
 "media_seen": true chỉ khi bạn thật sự nhận được file video hoặc ảnh. Không có file thì trả false và để trống các trường khác, tuyệt đối không viết theo mô tả chữ.`;
 
   const FIELDS = ["content", "assets_type", "creative_elements", "art_style", "color_scheme", "video_theme", "core_gameplay", "hook", "vfx", "bgm", "ui", "ending"];
   const list = { type: "array", items: { type: "string" } };
   // media_seen: có nơi trung gian làm rơi file đính kèm mà model vẫn trả lời; bắt model xác nhận để không nhận nội dung bịa.
-  const ANALYSIS_SCHEMA = { type: "object", properties: { media_seen: { type: "boolean" }, ...Object.fromEntries(FIELDS.map((f) => [f, { type: "string" }])), comments: list }, required: ["media_seen", ...FIELDS, "comments"] };
+  const ANALYSIS_SCHEMA = { type: "object", properties: { media_seen: { type: "boolean" }, ...Object.fromEntries(FIELDS.map((f) => [f, { type: "string" }])), hook_type: { type: "string", enum: Object.keys(Core.HOOK_TYPES) }, comments: list }, required: ["media_seen", ...FIELDS, "hook_type", "comments"] };
   const SUMMARY_SCHEMA = { type: "object", properties: { points: list }, required: ["points"] };
 
   const PLAYABLE_NOTE = `Đây là playable, bạn CHỈ có ảnh đại diện, không chơi được. Chỉ nhận xét phần nhìn thấy trong ảnh (chủ đề tranh, màu, cách xếp, UI). Các trường hook, vfx, bgm, ending ghi "Chưa rõ". Không viết gì về độ khó, tốc độ hay luồng vào store.`;

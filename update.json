@@ -1,6 +1,6 @@
 {
-  "version": "2.5.3",
-  "notes": "Bảng của pet có nút chọn tên, bubble hỏi tên mất ngay khi chọn, bỏ ô tên ở màn hình chính",
+  "version": "2.6.0",
+  "notes": "Bảng Research có thêm phần Đối thủ mở đầu video kiểu gì, cho biết kiểu nên thử trước",
   "files": [
     {
       "path": "app.css",
@@ -56,7 +56,7 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "172efb1c8909d38b82d2bc8cef8ff9261b43bfcba3ebbdd20c9e3c59691dd6bf"
+      "sha256": "68db0ed116a21090fd6169cf061ab2caa89fa18945e19704a3702184c9d08a2b"
     },
     {
       "path": "metrics/core.js",
@@ -92,11 +92,11 @@
     },
     {
       "path": "research/ai.js",
-      "sha256": "13d60da3ef8d425363ecd725c7a3970bec003f47581afaeda6e8de8b8ecc7011"
+      "sha256": "2204cd6111399383c43dc94c36a3b99444ec8064a41ca353730517de11613c8d"
     },
     {
       "path": "research/core.js",
-      "sha256": "0ab81bbe097b5adaa98237b5a0b01c42f8c52eca951170e78972b5c100727d4c"
+      "sha256": "5bf475e0f50a2b5bf51862e8ab0440d06ab88667af41973d982d5303ea99b2ff"
     },
     {
       "path": "research/driver.js",
@@ -128,7 +128,7 @@
     },
     {
       "path": "research/panel.js",
-      "sha256": "d26ce32436efb7197b65d53855e408dd13b808aa199d1c06cfb2cc75846bf2e6"
+      "sha256": "2172eda68938c9cbc4a1a76677a9f76fd8227e4d21d2a349ecd35235974d929f"
     },
     {
       "path": "research/sheet.js",

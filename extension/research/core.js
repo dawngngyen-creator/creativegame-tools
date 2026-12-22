@@ -489,6 +489,32 @@ const Core = (() => {
     return { strong: Boolean(record.running) && ratio !== null && ratio >= 1, text: `${compact(record.impression)} impression, ${record.days} ngày, ${record.running ? "còn chạy" : "không còn thấy chạy"}, ${compared}` };
   }
 
+  // Kiểu mở đầu video. AI xếp mỗi video vào một kiểu, phần đếm bên dưới dùng số thật.
+  const HOOK_TYPES = {
+    "Chơi thật": "vào thẳng cảnh chơi bình thường",
+    "Chơi sai, suýt thua": "người chơi đi sai, bị kẹt hoặc sắp thua",
+    "Thách người xem": "có câu đố, câu hỏi hoặc lời thách làm được không",
+    "Đã mắt": "cảnh vỡ, chảy, xếp khít hoặc dọn sạch gây thoả mãn",
+    "Trước và sau": "so sánh hai trạng thái hoặc hai cách chơi",
+    "Khoe thưởng": "tiền, quà, lên cấp hoặc món hiếm",
+    "Người hoặc nhân vật kể chuyện": "người thật nói, hoặc nhân vật có tình huống",
+    "Khác": "không thuộc các kiểu trên"
+  };
+  const MIN_HOOK_VIDEOS = 5, MIN_HOOK_STRONG = 2;
+
+  // Đếm kiểu mở đầu trong bảng, kiểu có nhiều mẫu tín hiệu đứng trước. Chỉ tính video vì ảnh và playable không có 3 giây đầu.
+  function hookTypes(saved, pool) {
+    const videos = unique(saved).filter((r) => r.media === "Video" && HOOK_TYPES[r.ai?.hook_type]).map((record) => ({ record, strong: signal(record, pool).strong }));
+    const rows = Object.keys(HOOK_TYPES).map((type) => {
+      const items = videos.filter(({ record }) => record.ai.hook_type === type).sort((a, b) => b.strong - a.strong || b.record.perDay - a.record.perDay);
+      return { type, count: items.length, strong: items.filter((i) => i.strong).length, apps: new Set(items.map((i) => i.record.game)).size, samples: items.slice(0, 2).map((i) => i.record) };
+    }).filter((row) => row.count).sort((a, b) => b.strong - a.strong || b.count - a.count);
+    const known = rows.filter((row) => row.type !== "Khác");
+    const first = known[0], tied = first && known[1]?.strong === first.strong;
+    const best = videos.length >= MIN_HOOK_VIDEOS && first?.strong >= MIN_HOOK_STRONG && !tied ? first : null;
+    return { total: videos.length, rows, best };
+  }
+
   // Prompt để dán vào Gemini/ChatGPT kèm video, không cần API.
   function prompt(records, myGame, now) {
     const items = records.map((r, i) => [
@@ -650,7 +676,7 @@ const Core = (() => {
     }).join("\n");
   }
 
-  return { SAVED_APPS, SAVED_GAMES, namesOf, briefOf, gamesOfApp, byBrief, exactApp, signal, sheetPicks, SHEET_SECTIONS, SHEET_PICKS, assetId, diversifyWeekly, conciseText, emphasisParts, compactBullets, balanceWeekly, seasonalCalendar, weeklyRows, weekKey, sameWeeklyAsset, angles, observedAge, observation, COLUMNS, SECTIONS, groupApps, appOf, shortName, pick, toRecord, toRow, toTsv, toHtml, aiContent, inherit, table, groupKey, groups, summary, suggest, lifeText, reason, unique, order, insights, prompt, fileName, detailUrl, dateText, compact };
+  return { SAVED_APPS, SAVED_GAMES, namesOf, briefOf, gamesOfApp, byBrief, exactApp, signal, HOOK_TYPES, hookTypes, sheetPicks, SHEET_SECTIONS, SHEET_PICKS, assetId, diversifyWeekly, conciseText, emphasisParts, compactBullets, balanceWeekly, seasonalCalendar, weeklyRows, weekKey, sameWeeklyAsset, angles, observedAge, observation, COLUMNS, SECTIONS, groupApps, appOf, shortName, pick, toRecord, toRow, toTsv, toHtml, aiContent, inherit, table, groupKey, groups, summary, suggest, lifeText, reason, unique, order, insights, prompt, fileName, detailUrl, dateText, compact };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 
