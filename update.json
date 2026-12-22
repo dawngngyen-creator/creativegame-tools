@@ -1,0 +1,110 @@
+{
+  "version": "2.0.0",
+  "notes": "Gộp Research thị trường và Chỉ số creative vào một extension, giao diện mới.",
+  "files": [
+    {
+      "path": "app.css",
+      "sha256": "41acace9c2c6e21044f141d5669c01a585270cb303fb0f107c18fe138a991a70"
+    },
+    {
+      "path": "background.js",
+      "sha256": "dd47b08836d6252cf66d93419ce8e7277977f0c5b12e03a45ac9239f2ff93132"
+    },
+    {
+      "path": "bg.svg",
+      "sha256": "bdb103af60136cd2bf49924fa37e1a2f30efb19571df07ae63f75660d1af9ecc"
+    },
+    {
+      "path": "config.js",
+      "sha256": "3c830bb50fb418c6ac4bf4ace488826467299ec61828957334eadc49883cf9bc"
+    },
+    {
+      "path": "glass.js",
+      "sha256": "a29593859bebb22707f6ee795718542e5c389e8d45d17755886869b644746654"
+    },
+    {
+      "path": "home.html",
+      "sha256": "a7ff03497c4f84c64d6baffd8b0f35f2455b1ed6a954f12cbe7c9565f4b07bc6"
+    },
+    {
+      "path": "home.js",
+      "sha256": "e985cef1f070d87abef4f59b8651510276f4cac78389743fb556a71ad959b500"
+    },
+    {
+      "path": "manifest.json",
+      "sha256": "2ec2afabcd8eb9f10fdfbb0744e396e141aa54f16f18806459cda3ad607c8afd"
+    },
+    {
+      "path": "metrics/core.js",
+      "sha256": "d285d8024032e2d7b6b46b36dd5b62138db8d9c755b508bddec739de50870b95"
+    },
+    {
+      "path": "metrics/panel.js",
+      "sha256": "b4530da533892f9e45152d367e26f297df8fb715224ac515b814e5caf3f64615"
+    },
+    {
+      "path": "metrics/scraper.js",
+      "sha256": "2f2b58cde58adb7b96cd31a0e2f8d76be86f253074f1ecf14a0e19c400a381f2"
+    },
+    {
+      "path": "research/ai.js",
+      "sha256": "297e4b1b03a20b317eb78a56c5eb548e25c43f4dcb58ec7e6b19e2a6e1424f62"
+    },
+    {
+      "path": "research/core.js",
+      "sha256": "6a506a42a63876f8a17355d20f2bbe01175fbcf3a6dba8553477a626cf467842"
+    },
+    {
+      "path": "research/driver.js",
+      "sha256": "82a71f49a7bc0f3446bc95d2e3bc072c74baf9c5fae6974a2ced083b0d9acd1d"
+    },
+    {
+      "path": "research/hook.js",
+      "sha256": "d88041b1262b9c92694b7247eb2fa75c8a95846a8dad201169e51c989942ead1"
+    },
+    {
+      "path": "research/lib/countries.js",
+      "sha256": "94d10a1e32a8d60ea85f0143fc5828feec595dbc28fb3e866391fac5621b6cfc"
+    },
+    {
+      "path": "research/lib/exceljs.LICENSE.txt",
+      "sha256": "2ed526b7e7c7681dc2347995b5036ddf73dc27d0539cdea59b6d4a72b63a57a0"
+    },
+    {
+      "path": "research/lib/exceljs.min.js",
+      "sha256": "7e49da68588e250dbb8bba190d2caa8ab3787cc0284bda1d8b2f805c4df742c9"
+    },
+    {
+      "path": "research/panel.css",
+      "sha256": "a58b01176f57a81882f2fd0145a47270809c7d993a3678f35c5c8a0ef23c1920"
+    },
+    {
+      "path": "research/panel.html",
+      "sha256": "d0d0aa9bf6b37407a1f1b4346b93d3c2e870549c01eea9b19aef7b860fa7a4e0"
+    },
+    {
+      "path": "research/panel.js",
+      "sha256": "a342c3392309577ca7e0d7c875a11d902c2f4cc6ce1237cae51d1e6dbc970391"
+    },
+    {
+      "path": "research/sheet.js",
+      "sha256": "20e7a5dc6a8b2dfd567e7238c83ec2f7329e653a6b33305308780588da848652"
+    },
+    {
+      "path": "research/theme.css",
+      "sha256": "78b4663373457e2b41f3603ca8186f0714145fe4fe05b31249a2c2f1b5392e17"
+    },
+    {
+      "path": "update-page.js",
+      "sha256": "7f5ebab8df76a2c5f04ba93cd40b84f7847ff9034f23226fa1bff6c3447c44c0"
+    },
+    {
+      "path": "update.html",
+      "sha256": "618dc103ef558625c191a1355f483a7f3e7191ea39dd1d7c080dffff2d4ea5b7"
+    },
+    {
+      "path": "updater.js",
+      "sha256": "f81764b992c5a10fe1ebad438f29a74e595913e1ffdf0ab2b6dbd8b7aa1f2c2d"
+    }
+  ]
+}
