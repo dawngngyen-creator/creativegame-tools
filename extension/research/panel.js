@@ -1,5 +1,5 @@
 // Giao diện: Làm bảng -> Bảng tuần, và Chọn mẫu khi muốn tự chọn. Chạy ở thanh bên hoặc toàn màn hình, điều khiển tab SocialPeta cùng cửa sổ.
-const VERSION = "2.4.0"; // phải trùng manifest.json, có test kiểm
+const VERSION = "2.4.1"; // phải trùng manifest.json, có test kiểm
 const SITE = "https://socialpeta.com/";
 const LIST_URL = `${SITE}modules/creative/display-ads`;
 const FULL = new URLSearchParams(location.search).has("full");
@@ -1363,8 +1363,11 @@ $("update").querySelector("button").onclick = () => chrome.runtime.reload();
 
 // Chốt hoặc sửa với pet khi Research đang mở thì xếp lại ngay.
 chrome.storage.local.onChanged.addListener((changes) => {
-  if (!changes.briefs) return;
-  state.brief = Core.briefOf(changes.briefs.newValue);
+  // savedAt về 0 là vừa xoá, từ 0 lên lại cùng lúc với "saved" là vừa hoàn tác: màn hình chính đã đổi dữ liệu nên lấy theo.
+  const outside = changes.savedAt && (!changes.savedAt.newValue || (!changes.savedAt.oldValue && changes.saved)) && !state.busy;
+  if (!changes.briefs && !outside) return;
+  if (outside) for (const key of ["saved", "summaries", "run", "directions", "seen"]) if (changes[key]) state[key] = changes[key].newValue;
+  if (changes.briefs) state.brief = Core.briefOf(changes.briefs.newValue);
   drawForm();
   draw();
 });

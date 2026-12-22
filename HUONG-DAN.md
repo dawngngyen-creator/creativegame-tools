@@ -37,6 +37,8 @@ Chốt xong, Research đưa đối thủ của game đứng trước lên trư�
 3. **Báo cáo creative**: tự có khi **Lấy số** khoảng 7 ngày, gồm ảnh REF, chỉ số, nhận xét và hướng tiếp theo.
 4. Về màn hình chính, xem đủ 3 dấu tích rồi bấm **Xuất file tuần (3 tab)**. Google Drive tự mở, kéo file vừa tải vào đó rồi mở bằng Google Sheets. Không cần đăng nhập thêm nếu Chrome đã có tài khoản Google.
 
+Làm sai thì bấm **Xoá** ngay dưới nút **Xuất** của tab đó rồi làm lại. **Xoá hết dữ liệu tuần này** xoá cả ba tab và kế hoạch chốt với pet, phải bấm hai lần. Bấm nhầm thì chọn **Hoàn tác** ở dòng thông báo. Key AI, đăng nhập, danh sách game và dữ liệu các tuần trước vẫn giữ. Riêng bảng Research đang hiện sẽ bị xoá dù làm từ tuần nào. Cập nhật bản mới không tự xoá dữ liệu.
+
 Không cần đợi đủ cả ba: bước nào có dữ liệu thì có nút **Xuất** riêng. Ví dụ đầu tuần chỉ cần **Lấy số** rồi bấm **Xuất Báo cáo creative** ngay trong bảng Chỉ số.
 
 ## Chỉ số creative

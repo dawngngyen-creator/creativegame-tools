@@ -63,7 +63,11 @@ footer { display: flex; justify-content: space-between; align-items: center; mar
 .step b, .step small { display: block; overflow-wrap: anywhere; }
 .step b { font-size: 15px; font-weight: 600; }
 .step small { margin-top: 2px; font-size: 12.5px; line-height: 1.35; }
-.one { flex: none; margin-right: 10px; padding: 7px 13px; border: 0; border-radius: 14px; background: #fff; color: #1d2a6b; font: 600 12.5px/1.2 inherit; font-family: inherit; cursor: pointer; }
+.acts { flex: none; display: grid; gap: 5px; margin: 7px 10px 7px 0; }
+.drop.one { background: none; color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
+.drop.one:hover { background: rgb(255 255 255 / .2); }
+#weekClear { display: block; margin: 8px auto 0; font-size: 13px; }
+.one { padding: 7px 13px; border: 0; border-radius: 14px; background: #fff; color: #1d2a6b; font: 600 12.5px/1.2 inherit; font-family: inherit; cursor: pointer; }
 
 /* Pet xe bus ở góc: nằm im, thỉnh thoảng chớp mắt, bấm vào thì nhún. */
 .glass > #petToggle { position: absolute; z-index: 1; top: 18px; right: 18px; width: 68px; padding: 0; border: 0; background: none; line-height: 0; filter: drop-shadow(0 6px 10px rgb(8 8 48 / .4)); }

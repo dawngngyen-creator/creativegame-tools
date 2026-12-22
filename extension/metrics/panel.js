@@ -512,6 +512,18 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     report(showTab(message.view === 'order' ? 'order' : 'report'));
     reply({ ok: true });
   });
+  // Xoá ở màn hình chính thì bảng đang mở cũng bỏ theo.
+  chrome.storage.local.onChanged.addListener((changes) => {
+    if (!host.isConnected || !['reports', 'plans', 'briefs'].some((key) => changes[key])) return;
+    const { oldValue, newValue } = changes.reports || {}, week = thisWeek();
+    if (oldValue?.[week] && !newValue?.[week]) {
+      Object.assign(state, { report: null, shots: null, next: null, views: [], failed: [] });
+      $('form').open = true;
+      status('');
+      layout();
+    }
+    report(state.tab === 'order' ? Promise.all([drawTabs(), openPlan()]) : drawTabs());
+  });
   $('close').onclick = () => showPanel(false);
   $('expand').onclick = () => {
     const label = $('panel').classList.toggle('wide') ? 'Thu gọn' : 'Mở rộng';

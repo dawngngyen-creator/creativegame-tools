@@ -117,5 +117,33 @@ const WeekFile = (() => {
     return { failedImages, name: `${FILE_NAME[tab]}-${data.label.replace("Tuần ", "tuan-").replace("/", "-thang-")}.xlsx`, blob: new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) };
   }
 
-  return { collect, checklist, build };
+  // ---------- Xoá để làm lại ----------
+  const without = (map = {}, drop) => Object.fromEntries(Object.entries(map).filter(([key]) => !drop(key)));
+  // Mỗi phần: đọc các key này, trả về giá trị mới. Key AI, đăng nhập, danh sách game và các tuần trước không bị đụng tới.
+  const CLEAR = {
+    research: { keys: ["saved", "summaries", "run", "pickedKeys", "savedAt", "directions", "seen"], next: (s, week) => {
+      const made = dayKey(N.monday(new Date(s.savedAt || Date.now())));
+      return { saved: [], summaries: {}, run: { apps: [], records: [], now: 0, date: "" }, pickedKeys: [], savedAt: 0, directions: without(s.directions, (key) => key === week), seen: without(s.seen, (key) => key === made) };
+    } },
+    // Bỏ luôn số của tuần này trong lịch sử, để số lấy nhầm không thành mốc so sánh cho tuần sau.
+    report: { keys: ["reports", "history"], next: (s, week) => ({ reports: without(s.reports, (key) => key === week), history: (s.history || []).filter((h) => h.at < new Date(`${week}T00:00:00`).getTime()) }) },
+    order: { keys: ["plans"], next: (s, week) => ({ plans: without(s.plans, (key) => key >= week) }) },
+    brief: { keys: ["briefs"], next: (s, week) => ({ briefs: without(s.briefs, (key) => key === week) }) }
+  };
+
+  // tab: một trong ba tab, hoặc "all" là cả ba và kế hoạch chốt với pet. Trả về hàm hoàn tác.
+  async function clear(tab) {
+    const parts = tab === "all" ? Object.values(CLEAR) : [CLEAR[tab]], keys = parts.flatMap((part) => part.keys), week = dayKey(N.monday(new Date()));
+    const before = await chrome.storage.local.get(keys);
+    await chrome.storage.local.set(Object.assign({}, ...parts.map((part) => part.next(before, week))));
+    const after = JSON.stringify(await chrome.storage.local.get(keys));
+    return async () => {
+      if (JSON.stringify(await chrome.storage.local.get(keys)) !== after) throw new Error("đã có dữ liệu mới sau khi xoá.");
+      await chrome.storage.local.set(before);
+      const added = keys.filter((key) => !(key in before));
+      if (added.length) await chrome.storage.local.remove(added);
+    };
+  }
+
+  return { collect, checklist, build, clear };
 })();

@@ -63,10 +63,34 @@ async function drawWeek() {
     return make("li", { className: step.ok ? "done" : step === next ? "next" : "" },
       make("button", { type: "button", className: "step", id: `open-${step.tab}`, onclick: open }, make("i", { textContent: step.ok ? "✓" : i + 1 }),
         make("span", {}, make("b", { textContent: step.name }), make("small", { textContent: step.text }))),
-      ...(step.has ? [make("button", { type: "button", className: "one", textContent: "Xuất", title: `Xuất riêng tab ${step.name}`, onclick: () => exportWeek(step.tab) })] : []));
+      ...(step.has ? [make("div", { className: "acts" }, make("button", { type: "button", className: "one", textContent: "Xuất", title: `Xuất riêng tab ${step.name}`, onclick: () => exportWeek(step.tab) }),
+        make("button", { type: "button", className: "one drop", textContent: "Xoá", title: `Xoá ${step.name} để làm lại`, onclick: () => clearWeek(step.tab, step.name) }))] : []));
   }));
-  $("weekExport").disabled = !data.saved.length && !data.plans.length && !data.reports.length;
+  const empty = !data.saved.length && !data.plans.length && !data.reports.length;
+  $("weekExport").disabled = empty;
+  $("weekClear").hidden = empty && !data.brief;
+  askClear(false);
   return data;
+}
+
+// Xoá xong vẫn hoàn tác được, cho tới khi có thông báo khác hoặc đóng khung này.
+async function clearWeek(tab, name) {
+  try {
+    const undo = await WeekFile.clear(tab);
+    message(`Đã xoá ${name}. `);
+    const back = Object.assign(document.createElement("button"), { type: "button", id: "undo", className: "text", textContent: "Hoàn tác" });
+    back.onclick = () => { back.disabled = true; undo().then(() => message(`Đã lấy lại ${name}.`), (error) => { console.error(error); message(`Không hoàn tác được: ${error.message}`, true); }); };
+    $("message").append(back);
+  } catch (error) {
+    console.error(error);
+    message(`Không xoá được: ${error.message}`, true);
+  }
+}
+
+// Xoá hết thì phải bấm hai lần.
+function askClear(sure) {
+  $("weekClear").dataset.sure = sure ? "1" : "";
+  $("weekClear").textContent = sure ? "Chắc chưa? Bấm lần nữa để xoá hết" : "Xoá hết dữ liệu tuần này";
 }
 
 // Chỉ nạp bộ dựng Excel khi cần, vì nó nặng.
@@ -124,6 +148,8 @@ $("version").textContent = `Phiên bản ${Updater.current()}`;
 $("check").onclick = () => checkUpdate(true);
 $("update").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("update.html") });
 $("weekExport").onclick = () => exportWeek("all");
+$("weekClear").onclick = () => $("weekClear").dataset.sure ? clearWeek("all", "hết dữ liệu tuần này") : askClear(true);
+$("weekClear").onblur = () => askClear(false);
 const asked = new URLSearchParams(location.search).get("export"); // bấm xuất từ bảng Chỉ số hoặc Research
 if (asked) { history.replaceState(null, "", "home.html"); exportWeek(asked); } // bỏ khỏi địa chỉ để tải lại trang không xuất lần nữa
 $("keyOpen").onclick = () => { location.href = "research/panel.html#settings"; };
@@ -133,6 +159,7 @@ Pet.draw();
 drawWeek().catch((error) => { console.error(error); message(`Không đọc được dữ liệu tuần: ${error.message}`, true); });
 chrome.storage.local.onChanged.addListener((changes) => {
   if (changes.aiKey || changes.googleReady) drawSetup().catch(console.error);
+  if (changes.briefs) Pet.draw();
   if (["saved", "savedAt", "plans", "reports", "briefs", "games"].some((key) => changes[key])) drawWeek().catch(console.error);
 });
 checkUpdate(false);

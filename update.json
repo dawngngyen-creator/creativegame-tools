@@ -1,10 +1,10 @@
 {
-  "version": "2.4.0",
-  "notes": "Pet xe bus: bấm vào để chốt game của tuần, Research và Creative Order tự xếp theo. Ba nút màu cho ba tab. Tự nhận game từ tên file, có thanh tiến trình, xuất riêng từng tab, có sẵn 8 đối thủ.",
+  "version": "2.4.1",
+  "notes": "Thêm nút Xoá cho từng tab và Xoá hết dữ liệu tuần này, bấm nhầm thì Hoàn tác được.",
   "files": [
     {
       "path": "app.css",
-      "sha256": "f76e40a2cbb9228cf9c597e0c183ac3ec28eba8385ba0e5ca6a6e63335ccf81e"
+      "sha256": "9863b9d9511ece9deb457026f48eb8ec5daebb600bd4eda47d589451a052caec"
     },
     {
       "path": "background.js",
@@ -24,11 +24,11 @@
     },
     {
       "path": "home.html",
-      "sha256": "e0976ea39fc6bc2c946e41515990217f12121778eda34b9e12e40ac68284b2a0"
+      "sha256": "b14215fb4ec7a26ce874c7d46d0b661fd6993477f955c8ee79d062d4ff4490b9"
     },
     {
       "path": "home.js",
-      "sha256": "ae2bb99d12e3091fee380c6c93d9c54824cd3b4ac6a12ea9836031906a8dd75c"
+      "sha256": "acff639a0ef378bc1ce135b0361fc49edbd042a803a9a037673c9756f22e3a1c"
     },
     {
       "path": "icons/128.png",
@@ -52,7 +52,7 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "443a48bbcfbf1f2680dde3757e3581e5a58a79f1b78d9f934f5ccb4d55ead773"
+      "sha256": "bfa6165dff3f5d4de68886247bc4693b1c721a18069c426235fd4b8ffdb8b22c"
     },
     {
       "path": "metrics/core.js",
@@ -68,7 +68,7 @@
     },
     {
       "path": "metrics/panel.js",
-      "sha256": "ec671b42c172bc11f2833900a37c5f1618bbf30a1b2a429e6ba5ea151dfbd972"
+      "sha256": "616321fa5fe9d166612ba3d9a337529155df2e9f08d2a1ab868c9eb348ccda24"
     },
     {
       "path": "metrics/scraper.js",
@@ -120,7 +120,7 @@
     },
     {
       "path": "research/panel.js",
-      "sha256": "712f21534f658da27799cc753f5e5ad0f3407b84b16a8245e824aa8cf92316e7"
+      "sha256": "677edbf5f12a208f3e0d648a5c4a7340e60e0526438c427c5b1bc643fe70bf63"
     },
     {
       "path": "research/sheet.js",
@@ -144,7 +144,7 @@
     },
     {
       "path": "week-file.js",
-      "sha256": "4ab5d29721d9813659c3f7ee8f1e9fce8ac09822f08d90562d3375f860be82d4"
+      "sha256": "91e882ce66a99db0de5d990d102b645c650dca85949d3eba609fc30110f27fae"
     },
     {
       "path": "worker.html",
