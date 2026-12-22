@@ -1,9 +1,9 @@
 // Giao diện: Làm bảng -> Bảng tuần, và Chọn mẫu khi muốn tự chọn. Chạy ở thanh bên hoặc toàn màn hình, điều khiển tab SocialPeta cùng cửa sổ.
-const VERSION = "2.4.1"; // phải trùng manifest.json, có test kiểm
+const VERSION = "2.5.0"; // phải trùng manifest.json, có test kiểm
 const SITE = "https://socialpeta.com/";
 const LIST_URL = `${SITE}modules/creative/display-ads`;
 const FULL = new URLSearchParams(location.search).has("full");
-const MAX_APPS = 5;
+const MAX_APPS = 15; // đủ để làm một lượt cho cả 5 game
 const PAGE_SIZE = 60;
 const DETAIL_TABS = 3;       // số trang chi tiết mở cùng lúc
 const AI_PARALLEL = 6;       // số creative AI xem cùng lúc
@@ -40,9 +40,9 @@ function icon(name) {
 // saved = các creative đã chọn, cũng chính là bảng kết quả.
 const state = {
   apps: [], recentApps: [], saved: [], summaries: {}, run: { apps: [], records: [], now: 0, date: "" },
-  settings: { networks: ["AppLovin"], limit: "120", capture: true, myGame: "", sheetUrl: "", header: true, aiModel: "" }, aiKey: "", aiModels: [],
+  settings: { networks: ["AppLovin"], limit: "120", capture: true, myGame: "", sheetUrl: "", header: true, aiModel: "", games: [] }, aiKey: "", aiModels: [],
   view: FULL ? "table" : "find", filter: { media: "", app: "", sort: "worth" }, shown: PAGE_SIZE,
-  weekly: {}, weeklyReports: {}, seen: {}, directions: {}, knownApps: {}, brief: null, busy: false, stopped: false
+  weekly: {}, weeklyReports: {}, seen: {}, directions: {}, knownApps: {}, brief: null, busy: false, finding: false, stopped: false
 };
 
 // Gom các lần lưu sát nhau thành một, vì lúc chạy song song dữ liệu đổi liên tục.
@@ -183,24 +183,70 @@ async function lookup(text) {
   }
 }
 
-// Bấm app lưu sẵn: lần đầu hỏi SocialPeta để nhận đúng app, sau đó nhớ luôn.
-async function chooseSaved(saved, button) {
-  const known = state.knownApps[saved.name];
-  if (known) return choose(known);
-  button.disabled = true;
-  button.lastChild.textContent = "Đang tìm…";
-  try {
-    const app = Core.exactApp(await askApps(saved.name), saved);
-    if (!app) throw new Error(`SocialPeta không có app tên đúng "${saved.name}". Gõ vài chữ đầu để tìm.`);
+// Đối thủ lưu sẵn: lần đầu hỏi SocialPeta để nhận đúng app, sau đó nhớ luôn. Không thấy thì trả về null.
+async function resolveSaved(saved) {
+  if (state.knownApps[saved.name]) return state.knownApps[saved.name];
+  const texts = new Set(Core.namesOf(saved).flatMap((name) => [name, Core.shortName(name)]).filter(Boolean));
+  for (const text of texts) {
+    const app = Core.exactApp(await askApps(text), saved);
+    if (!app) continue;
     state.knownApps = { ...state.knownApps, [saved.name]: app };
     save("knownApps");
-    choose(app);
+    return app;
+  }
+  return null;
+}
+
+// Thêm một loạt đối thủ, có thanh tiến trình. App nào không thấy thì báo tên, các app khác vẫn được thêm.
+async function addSaved(list) {
+  if (state.busy || state.finding) return;
+  closeOptions();
+  state.finding = true;
+  $("findNote").replaceChildren();
+  drawForm();
+  const missing = [];
+  let failed = null;
+  try {
+    for (const [i, saved] of list.entries()) {
+      if (!state.knownApps[saved.name]) {
+        $("findBar").hidden = false;
+        $("findBar").value = i / list.length;
+        $("findNote").textContent = `Đang tìm ${saved.name} trên SocialPeta (${i + 1}/${list.length})`;
+      }
+      const app = await resolveSaved(saved);
+      if (!app) missing.push(saved.name);
+      else if (!state.apps.some((a) => a.key === app.key)) {
+        if (state.apps.length >= MAX_APPS) { toast(`Tối đa ${MAX_APPS} app mỗi lượt.`); break; }
+        state.apps = [...state.apps, app];
+        save("apps");
+      }
+      drawForm();
+    }
   } catch (error) {
     console.error(error);
-    toast(lookupError(error));
+    failed = error;
   } finally {
+    state.finding = false;
+    $("findBar").hidden = true;
+    $("findNote").replaceChildren(...(failed ? [`${lookupError(failed)} `, el("button", { type: "button", className: "text", textContent: "Thử lại", onclick: () => addSaved(list) })]
+      : missing.length ? [`Không thấy trên SocialPeta: ${missing.join(", ")}. Gõ vài chữ đầu ở ô bên dưới để tìm.`] : []));
     drawForm();
+    if (state.view === "ai") draw();
   }
+}
+
+// Bật game thì thêm đối thủ của game đó, tắt thì bỏ ra. App tự gõ thêm luôn được giữ.
+function pickGame(game) {
+  if (state.busy || state.finding) return;
+  const { settings } = state, before = settings.games, on = !before.includes(game);
+  settings.games = on ? [...before, game] : before.filter((g) => g !== game);
+  const keep = ({ name }) => { const games = Core.gamesOfApp(name); return !games.length || games.some((g) => settings.games.includes(g)); };
+  state.apps = state.apps.filter(keep);
+  save("settings", "apps");
+  $("findNote").replaceChildren();
+  drawForm();
+  if (state.view === "ai") draw();
+  if (on) return addSaved(Core.SAVED_APPS.filter((s) => s.games.includes(game)));
 }
 
 const logo = (app, className = "logo") => app.logo ? el("img", { src: app.logo, alt: "", className }) : el("span", { className });
@@ -258,10 +304,11 @@ $("query").addEventListener("keydown", (event) => {
 $("query").addEventListener("blur", closeOptions);
 
 function drawForm() {
-  const { settings, recentApps, busy, brief } = state, apps = Core.byBrief(state.apps, brief);
+  const { settings, recentApps, brief } = state, busy = state.busy || state.finding, apps = Core.byBrief(state.apps, brief);
   const remove = (app) => {
     state.apps = apps.filter((a) => a !== app);
-    save("apps");
+    settings.games = settings.games.filter((game) => state.apps.some((a) => Core.gamesOfApp(a.name).includes(game))); // bỏ hết đối thủ của game nào thì tắt game đó
+    save("apps", "settings");
     drawForm();
     if (state.view === "ai") draw();
   };
@@ -269,11 +316,14 @@ function drawForm() {
     el("button", { type: "button", ariaLabel: `Bỏ ${app.name}`, disabled: busy, onclick: () => remove(app) }, icon("close"))));
   const isPicked = (name) => apps.some((a) => a.key === state.knownApps[name]?.key);
   const isSaved = (app) => Object.values(state.knownApps).some((a) => a.key === app.key);
-  $("savedTitle").textContent = brief ? `Đối thủ hay dùng, xếp theo game tuần này: ${brief.order.join(", ")}` : "Đối thủ hay dùng, bấm để thêm";
+  const rank = (game) => brief?.order.includes(game) ? brief.order.indexOf(game) : Infinity;
+  const games = brief ? [...Core.SAVED_GAMES].sort((a, b) => rank(a) === rank(b) ? 0 : rank(a) - rank(b)) : Core.SAVED_GAMES;
+  $("games").replaceChildren(...games.map((game) => el("button", {
+    type: "button", textContent: game, disabled: busy, attrs: { "aria-pressed": String(settings.games.includes(game)) }, onclick: () => pickGame(game)
+  })));
   $("savedApps").replaceChildren(...Core.byBrief(Core.SAVED_APPS, brief).filter((s) => !isPicked(s.name)).map((s) => {
-    const button = el("button", { type: "button", className: "app recent", title: `Thêm ${s.name}`, disabled: busy, onclick: () => chooseSaved(s, button) },
+    return el("button", { type: "button", className: "app recent", title: `Thêm ${s.name}`, disabled: busy, onclick: () => addSaved([s]) },
       state.knownApps[s.name]?.logo && logo(state.knownApps[s.name], ""), el("span", { className: "clip", textContent: s.name }));
-    return button;
   }));
   const recent = recentApps.filter((r) => !isSaved(r) && !apps.some((a) => a.key === r.key)).slice(0, 3)
     .map((app) => el("button", { type: "button", className: "app recent", title: "Thêm lại app đã tìm", disabled: busy, onclick: () => choose(app) },
@@ -291,7 +341,7 @@ function drawForm() {
   $("network-all").disabled = busy || settings.networks.length === NETWORKS.length;
   $("network-none").disabled = busy || !settings.networks.length;
   $("networkSummary").textContent = settings.networks.join(", ") || "tất cả";
-  $("sheetHint").textContent = apps.length ? "Mỗi đối thủ 10 mẫu: 5 mạnh nhất năm, 5 mới ra. Tự bỏ qua mẫu của tuần trước. AI viết nhận xét và chọn hướng đánh." : "Chọn ít nhất một đối thủ ở trên để bắt đầu.";
+  $("sheetHint").textContent = apps.length ? `${apps.length} đối thủ, mỗi đối thủ tối đa 10 mẫu: 5 mạnh nhất năm, 5 mới ra. Làm nhiều game thì bật hết rồi chạy một lần, vì bảng mới sẽ thay bảng cũ.` : "Chọn game ở trên để bắt đầu.";
   const aiStart = $("weekly-start");
   if (aiStart) aiStart.disabled = busy || !apps.length;
   $("query").disabled = $("fromPageButton").disabled = busy;
@@ -1365,6 +1415,8 @@ $("update").querySelector("button").onclick = () => chrome.runtime.reload();
 chrome.storage.local.onChanged.addListener((changes) => {
   // savedAt về 0 là vừa xoá, từ 0 lên lại cùng lúc với "saved" là vừa hoàn tác: màn hình chính đã đổi dữ liệu nên lấy theo.
   const outside = changes.savedAt && (!changes.savedAt.newValue || (!changes.savedAt.oldValue && changes.saved)) && !state.busy;
+  // Khôi phục từ file ở màn hình chính: lấy theo, nếu không lần lưu sau sẽ ghi đè mất.
+  for (const key of ["seen", "directions"]) if (changes[key] && !state.busy && !unsaved.has(key)) state[key] = changes[key].newValue || {};
   if (!changes.briefs && !outside) return;
   if (outside) for (const key of ["saved", "summaries", "run", "directions", "seen"]) if (changes[key]) state[key] = changes[key].newValue;
   if (changes.briefs) state.brief = Core.briefOf(changes.briefs.newValue);

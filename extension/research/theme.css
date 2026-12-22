@@ -57,6 +57,10 @@ button.text { border-radius: 4px; }
 body:not(.full) #notices { display: contents; }
 body:not(.full) #notices > * { margin: 12px 14px 0; }
 body:not(.full) #progress { position: sticky; top: 94px; z-index: 3; box-shadow: 0 8px 20px rgb(18 53 143 / .16); }
-.saved-title { margin: 12px 2px 6px; }
+#games { margin: 8px 0; }
+#findNote { margin: 6px 2px; }
+#findNote:empty { display: none; }
+#find .combo { margin-top: 12px; }
+.saved { margin: 8px 0 0; border-top: 0; }
 #savedApps { display: flex; flex-wrap: wrap; gap: 6px; }
 #savedApps .app { padding-left: 10px; color: var(--ink); border-style: solid; }

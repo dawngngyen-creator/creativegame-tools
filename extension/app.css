@@ -66,7 +66,7 @@ footer { display: flex; justify-content: space-between; align-items: center; mar
 .acts { flex: none; display: grid; gap: 5px; margin: 7px 10px 7px 0; }
 .drop.one { background: none; color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
 .drop.one:hover { background: rgb(255 255 255 / .2); }
-#weekClear { display: block; margin: 8px auto 0; font-size: 13px; }
+#weekClear, #weekRestore { display: block; margin: 8px auto 0; font-size: 13px; }
 .one { padding: 7px 13px; border: 0; border-radius: 14px; background: #fff; color: #1d2a6b; font: 600 12.5px/1.2 inherit; font-family: inherit; cursor: pointer; }
 
 /* Pet xe bus ở góc: nằm im, thỉnh thoảng chớp mắt, bấm vào thì nhún. */

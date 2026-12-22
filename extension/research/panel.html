@@ -36,14 +36,16 @@
 </section>
 
 <form id="find" autocomplete="off">
-  <label class="title" for="query">Đối thủ nào?</label>
+  <span class="title" id="gamesTitle">Làm cho game nào?</span>
+  <div id="games" class="chips" role="group" aria-labelledby="gamesTitle"></div>
+  <progress id="findBar" max="1" hidden></progress>
+  <p id="findNote" class="soft" role="status"></p>
+  <div id="chosen"></div>
   <div class="combo">
-    <input id="query" type="text" role="combobox" aria-expanded="false" aria-controls="options" aria-autocomplete="list" placeholder="Gõ tên app, ví dụ: jam bus">
+    <input id="query" type="text" role="combobox" aria-expanded="false" aria-controls="options" aria-autocomplete="list" aria-label="Thêm đối thủ khác" placeholder="Thêm đối thủ khác: gõ tên app">
     <ul id="options" role="listbox" hidden></ul>
   </div>
-  <div id="chosen"></div>
-  <p id="savedTitle" class="soft saved-title"></p>
-  <div id="savedApps"></div>
+  <details class="fold saved"><summary>Thêm lẻ đối thủ có sẵn</summary><div id="savedApps"></div></details>
 
   <div id="manual-options">
   <div class="sheet-job"><button id="sheetStart" type="button" class="primary wide" disabled>Làm bảng Research tuần</button>

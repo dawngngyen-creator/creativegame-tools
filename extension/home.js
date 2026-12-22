@@ -105,17 +105,41 @@ async function exportWeek(tab) {
     message("Đang chuẩn bị file…");
     for (const src of ["lib/countries.js", "core.js", "lib/exceljs.min.js", "sheet.js"]) await loadScript(`research/${src}`);
     const { blob, name, failedImages } = await WeekFile.build(await WeekFile.collect(), message, tab);
-    const url = URL.createObjectURL(blob);
-    Object.assign(document.createElement("a"), { href: url, download: name }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-    // Dùng tài khoản Google đang đăng nhập trong Chrome, không cần xin quyền gì thêm.
-    await chrome.tabs.create({ url: DRIVE });
-    message(`Đã tải ${name}. Kéo file đó vào trang Drive vừa mở, rồi mở bằng Google Sheets.${failedImages ? ` ${failedImages} ảnh không chèn được.` : ""}`);
+    const lost = failedImages ? ` ${failedImages} ảnh không chèn được.` : "";
+    try {
+      const link = await Drive.save(blob, name, message);
+      message(`Đã lưu ${name} vào thư mục ${Drive.FOLDER} trên Drive của bạn.${lost} `);
+      $("message").append(Object.assign(document.createElement("button"), { type: "button", id: "openFile", className: "text", textContent: "Mở file", onclick: () => chrome.tabs.create({ url: link }) }));
+    } catch (error) {
+      // Không lưu được lên Drive thì file vẫn phải tới tay người dùng.
+      console.error(error);
+      const url = URL.createObjectURL(blob);
+      Object.assign(document.createElement("a"), { href: url, download: name }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      message(`Chưa tự lưu lên Drive được: ${error.message}. File ${name} đã tải về máy để không mất.${lost}`, true);
+    }
   } catch (error) {
     console.error(error);
     message(`Không xuất được file: ${error.message}`, true);
   } finally {
     await drawWeek();
+  }
+}
+
+// Đổi máy hoặc cài lại: lấy lại mẫu đã dùng, hướng đánh và Creative Order các tuần từ file đã để trên Drive.
+async function restoreWeeks(file) {
+  $("weekRestore").disabled = true;
+  try {
+    message("Đang đọc file…");
+    await loadScript("research/lib/exceljs.min.js");
+    const { weeks, items } = await WeekFile.restore(await file.arrayBuffer());
+    message(`Đã lấy lại ${weeks} tuần, ${items} mẫu đã dùng. Lần Research sau sẽ tự bỏ qua các mẫu này.`);
+  } catch (error) {
+    console.error(error);
+    message(`Không khôi phục được: ${error.message}`, true);
+  } finally {
+    $("weekRestore").disabled = false;
+    $("weekFile").value = "";
   }
 }
 
@@ -149,6 +173,8 @@ $("check").onclick = () => checkUpdate(true);
 $("update").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("update.html") });
 $("weekExport").onclick = () => exportWeek("all");
 $("weekClear").onclick = () => $("weekClear").dataset.sure ? clearWeek("all", "hết dữ liệu tuần này") : askClear(true);
+$("weekRestore").onclick = () => $("weekFile").click();
+$("weekFile").onchange = () => { if ($("weekFile").files[0]) restoreWeeks($("weekFile").files[0]); };
 $("weekClear").onblur = () => askClear(false);
 const asked = new URLSearchParams(location.search).get("export"); // bấm xuất từ bảng Chỉ số hoặc Research
 if (asked) { history.replaceState(null, "", "home.html"); exportWeek(asked); } // bỏ khỏi địa chỉ để tải lại trang không xuất lần nữa

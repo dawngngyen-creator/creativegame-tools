@@ -22,7 +22,7 @@ Sau khi cập nhật, tải lại các tab SocialPeta và MGIS đang mở.
 
 ## Chuẩn bị, làm một lần
 
-Ở đầu màn hình chính: bấm **Đăng nhập** để đăng nhập Google (dùng khi đưa file tuần vào Drive), rồi bấm **Nhập key** để dán key của cổng AI iKame. Xong cả hai thì hai tính năng mới mở. Extension chỉ biết đã vào được Drive hay chưa, không đọc email hay file.
+Ở đầu màn hình chính: bấm **Đăng nhập** để đăng nhập Google (để tự lưu file tuần vào Drive của bạn), rồi bấm **Nhập key** để dán key của cổng AI iKame. Xong cả hai thì hai tính năng mới mở. Khi bạn bấm xuất, extension mở trang Drive của bạn, chỉ tìm hoặc tạo thư mục **Data Research** rồi tải file vào đó. Nó không đọc email hay nội dung file khác, không gửi gì của Drive đi đâu.
 
 ## Pet xe bus: 3 câu cho tuần này
 
@@ -32,12 +32,14 @@ Chốt xong, Research đưa đối thủ của game đứng trước lên trư�
 
 ## Mỗi tuần ra một file 3 tab
 
-1. **Research Creative**: mở **Research thị trường**, chọn app đối thủ (có sẵn 8 app hay dùng để bấm, tối đa 5 app mỗi lượt), bấm **Làm bảng Research tuần**. Đầu bảng có **Tuần này nên làm gì?**: vài hướng đánh, mẫu để xem và số làm căn cứ. **Có tín hiệu** là mẫu còn chạy và impression mỗi ngày không thua mức giữa của đối thủ đó. Mẫu chỉ đẹp mà số yếu được ghi là tham khảo visual. Mẫu đã lên bảng ở tuần trước được tự bỏ qua.
+1. **Research Creative**: mở **Research thị trường**, bấm game cần làm, các đối thủ của game đó được tự chọn. Có sẵn Sand Bus, Bus Sand 2, Bus Traffic, Tidy Sort và Card Fall. Lần đầu extension phải tìm từng app trên SocialPeta nên cần đang đăng nhập, từ lần sau có ngay. Bấm lại vào game để bỏ, hoặc gõ tên để thêm app khác (tối đa 15 app mỗi lượt). Làm nhiều game thì bật hết rồi chạy một lần, vì bảng mới thay bảng cũ. Xong bấm **Làm bảng Research tuần**. Đầu bảng có **Tuần này nên làm gì?**: vài hướng đánh, mẫu để xem và số làm căn cứ. **Có tín hiệu** là mẫu còn chạy và impression mỗi ngày không thua mức giữa của đối thủ đó. Mẫu chỉ đẹp mà số yếu được ghi là tham khảo visual. Mẫu đã lên bảng ở tuần trước được tự bỏ qua.
 2. **Creative Order**: bấm nút **Báo cáo creative**, chọn game, **Lấy số**. Sau đó bấm nút **Creative Order**, chọn game rồi lập. Lặp lại cho từng game, cuối cùng copy một lần nếu cần. AI dùng luôn bảng Research ở bước 1, nên hãy làm Research trước.
 3. **Báo cáo creative**: tự có khi **Lấy số** khoảng 7 ngày, gồm ảnh REF, chỉ số, nhận xét và hướng tiếp theo.
-4. Về màn hình chính, xem đủ 3 dấu tích rồi bấm **Xuất file tuần (3 tab)**. Google Drive tự mở, kéo file vừa tải vào đó rồi mở bằng Google Sheets. Không cần đăng nhập thêm nếu Chrome đã có tài khoản Google.
+4. Về màn hình chính, xem đủ 3 dấu tích rồi bấm **Xuất file tuần (3 tab)**. Extension mở Drive, tự tạo thư mục **Data Research** trong Drive của chính bạn (lần sau dùng lại) rồi tự lưu file vào đó, không phải kéo thả. Đợi báo **Đã lưu** rồi hãy đóng tab Drive. Phần này bấm nút trên trang Drive thay bạn, nên khi Google đổi giao diện có thể không chạy; lúc đó file được tải về máy.
 
 Làm sai thì bấm **Xoá** ngay dưới nút **Xuất** của tab đó rồi làm lại. **Xoá hết dữ liệu tuần này** xoá cả ba tab và kế hoạch chốt với pet, phải bấm hai lần. Bấm nhầm thì chọn **Hoàn tác** ở dòng thông báo. Key AI, đăng nhập, danh sách game và dữ liệu các tuần trước vẫn giữ. Riêng bảng Research đang hiện sẽ bị xoá dù làm từ tuần nào. Cập nhật bản mới không tự xoá dữ liệu.
+
+**Không trùng giữa các tuần:** extension nhớ mẫu đã lên bảng của 30 tuần gần nhất và tự bỏ qua ở tuần sau. Mỗi file xuất ra còn có một tab ẩn chứa phần nhớ này, nên mỗi lần xuất là trên Drive có một bản lưu. Khi đổi máy hoặc cài lại, tải file tuần mới nhất từ Drive về (**Tệp > Tải xuống > Microsoft Excel**), rồi bấm **Khôi phục từ file tuần** ở màn hình chính. File lấy lại mẫu đã dùng, hướng đánh và Creative Order; không có key AI. Lịch sử số MGIS để so với tuần trước không nằm trong file.
 
 Không cần đợi đủ cả ba: bước nào có dữ liệu thì có nút **Xuất** riêng. Ví dụ đầu tuần chỉ cần **Lấy số** rồi bấm **Xuất Báo cáo creative** ngay trong bảng Chỉ số.
 

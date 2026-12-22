@@ -63,11 +63,15 @@ const Core = (() => {
     return [...apps.values()];
   }
 
-  // App lưu sẵn chỉ có tên: lấy đúng app trùng tên, nhiều bản trùng thì lấy bản chạy nhiều quảng cáo nhất.
-  function exactApp(apps, { name, developer = "" }) {
-    const same = apps.filter((a) => a.names.includes(normalize(name)));
-    const own = developer ? same.filter((a) => normalize(a.developer) === normalize(developer)) : [];
-    return (own.length ? own : same).sort((a, b) => b.ads90 - a.ads90)[0] || null;
+  // Đối thủ lưu sẵn: names là các tên khác của cùng app (App Store và Google Play hay đặt khác nhau).
+  const namesOf = ({ name, names = [] }) => [name, ...names];
+  const startsLike = (saved, name) => namesOf(saved).some((n) => normalize(name).startsWith(normalize(n)));
+  // Lấy app trùng đúng tên, ưu tiên đúng studio rồi tới bản chạy nhiều quảng cáo nhất. Tên chỉ giống phần đầu thì phải đúng studio mới nhận.
+  function exactApp(apps, saved) {
+    const studios = (saved.studios || []).map(normalize), isOwn = (a) => studios.includes(normalize(a.developer));
+    const same = apps.filter((a) => namesOf(saved).some((n) => a.names.includes(normalize(n)))), own = same.filter(isOwn);
+    const found = own.length ? own : same.length ? same : apps.filter((a) => isOwn(a) && startsLike(saved, a.name));
+    return found.sort((a, b) => b.ads90 - a.ads90)[0] || null;
   }
 
   const appOf = (c) => ({ key: appKey(c.advertiser_name, c.app_developer), name: c.advertiser_name, developer: c.app_developer || "", logo: c.logo_url || "", names: [normalize(c.advertiser_name)], os: [] });
@@ -531,19 +535,25 @@ const Core = (() => {
   }
 
   // Thứ tự dòng trong bảng: gom theo app và phần, trong nhóm thì impression cao đứng trước.
-  // Đối thủ có sẵn để bấm chọn. Tên phải đúng như trên SocialPeta. games: đối thủ này để tham khảo cho game nào của team.
-  const SAND = ["Sand Bus", "Bus Sand 2"], BUS = ["Bus Traffic"], TIDY = ["Tidy Sort"];
+  // Đối thủ của từng game, chọn game là tự thêm. games: đối thủ này để tham khảo cho game nào của team.
+  const SAND = ["Sand Bus", "Bus Sand 2"], BUS = ["Bus Traffic"], TIDY = ["Tidy Sort"], CARD = ["Card Fall"];
   const SAVED_APPS = [
-    { name: "Sand Bus Traffic : Bus Puzzle", games: SAND }, { name: "Jam Bus:Sandfall", developer: "Nova Games Technology Limited", games: SAND }, { name: "Sandy Bus: Masterpiece", developer: "Hyper Surfer Games", games: SAND },
+    { name: "Sand Bus Traffic : Bus Puzzle", games: SAND }, { name: "Jam Bus:Sandfall", studios: ["Nova Games Technology Limited"], games: SAND },
+    { name: "Sandy Bus: Masterpiece", names: ["Sandy Bus: ASMR Masterpiece"], studios: ["Hyper Surfer Games", "Finger Rush Limited"], games: SAND },
     { name: "Bus Traffic Fever!", games: BUS }, { name: "Bus Fever Party!", games: BUS }, { name: "Bus Crowd - Traffic Jam", games: BUS },
-    { name: "Tidy Room!", developer: "Circle Games Teknoloji A.Ş.", games: TIDY }, { name: "Happy Tidy Room", developer: "Brave Labs", games: TIDY }
+    { name: "Tidy Room!", studios: ["Circle Games Teknoloji A.Ş.", "Circle Games Teknoloji Anonim Sirketi"], games: TIDY }, { name: "Happy Tidy Room", studios: ["Brave Labs", "Brave HK Limited"], games: TIDY },
+    { name: "Tidy House", names: ["Tidy House: Room Sort Puzzle", "Tidy House: Clean Room Sort"], studios: ["Shycheese", "SUPLIFE PTE. LTD."], games: TIDY },
+    { name: "Cozy Repair", studios: ["FALCON GAMES", "CONE LIMITED", "CYLINDER GLOBAL PTE. LTD."], games: TIDY }, { name: "Amochi: Rooom Sort", names: ["Amochi: Room Sort", "Amochi"], studios: ["ABF ALPENHOF"], games: TIDY },
+    { name: "Catedrop: Card Puzzle", studios: ["GOODROID,Inc."], games: CARD }, { name: "Cardegory: Picture Sort Tiles", studios: ["ZenEcho Studio", "Glee Gate Limited"], games: CARD },
+    { name: "Cardrop: Sort & Match", studios: ["Iridium Mobile Team", "One Dot Mobile Limited"], games: CARD }
   ];
+  const SAVED_GAMES = [...new Set(SAVED_APPS.flatMap((s) => s.games))];
   // Kế hoạch game chốt với pet cho tuần này. Tuần không dùng pet thì không có, mọi thứ giữ thứ tự mặc định.
   function briefOf(briefs, now = new Date()) {
     const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7);
     return briefs?.[monday.toLocaleDateString("sv-SE")] || null;
   }
-  const gamesOfApp = (name) => SAVED_APPS.find((s) => normalize(s.name) === normalize(name))?.games || [];
+  const gamesOfApp = (name) => SAVED_APPS.find((s) => startsLike(s, name))?.games || [];
   // Đối thủ của game đứng trước thì lên trước; app chưa biết thuộc game nào nằm cuối, giữ nguyên thứ tự.
   function byBrief(items, brief) {
     if (!brief) return items;
@@ -640,7 +650,7 @@ const Core = (() => {
     }).join("\n");
   }
 
-  return { SAVED_APPS, briefOf, gamesOfApp, byBrief, exactApp, signal, sheetPicks, SHEET_SECTIONS, SHEET_PICKS, assetId, diversifyWeekly, conciseText, emphasisParts, compactBullets, balanceWeekly, seasonalCalendar, weeklyRows, weekKey, sameWeeklyAsset, angles, observedAge, observation, COLUMNS, SECTIONS, groupApps, appOf, shortName, pick, toRecord, toRow, toTsv, toHtml, aiContent, inherit, table, groupKey, groups, summary, suggest, lifeText, reason, unique, order, insights, prompt, fileName, detailUrl, dateText, compact };
+  return { SAVED_APPS, SAVED_GAMES, namesOf, briefOf, gamesOfApp, byBrief, exactApp, signal, sheetPicks, SHEET_SECTIONS, SHEET_PICKS, assetId, diversifyWeekly, conciseText, emphasisParts, compactBullets, balanceWeekly, seasonalCalendar, weeklyRows, weekKey, sameWeeklyAsset, angles, observedAge, observation, COLUMNS, SECTIONS, groupApps, appOf, shortName, pick, toRecord, toRow, toTsv, toHtml, aiContent, inherit, table, groupKey, groups, summary, suggest, lifeText, reason, unique, order, insights, prompt, fileName, detailUrl, dateText, compact };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 

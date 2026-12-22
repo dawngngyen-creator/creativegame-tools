@@ -101,6 +101,46 @@ const WeekFile = (() => {
     }
   }
 
+  // ---------- Dữ liệu nhớ của các tuần ----------
+  // Nằm trong một tab ẩn của mọi file xuất ra, nên file trên Drive cũng là bản lưu: đổi máy hay gỡ extension thì lấy lại từ đó.
+  const MEMORY_TAB = "_creative_tools", CELL = 30000; // một ô Excel chứa tối đa 32767 ký tự
+  const WEEK_KEY = /^\d{4}-\d\d-\d\d$/;
+
+  async function memorySheet(book, data) {
+    const { seen = {}, directions = {}, plans = {} } = await chrome.storage.local.get(["seen", "directions", "plans"]);
+    const made = dayKey(N.monday(new Date(data.savedAt || Date.now())));
+    const memory = { version: 1, seen: data.saved.length ? mergeSeen(seen, { [made]: data.saved.map(Core.assetId) }) : seen, directions, plans };
+    const text = JSON.stringify(memory), sheet = book.addWorksheet(MEMORY_TAB, { state: "hidden" });
+    sheet.addRow(["Dữ liệu nhớ của Creative Tools, đừng sửa hay xoá tab này."]);
+    for (let i = 0; i < text.length; i += CELL) sheet.addRow([`#${text.slice(i, i + CELL)}`]); // dấu # để ô không bị hiểu thành số hay công thức
+  }
+
+  function mergeSeen(a, b) {
+    const weeks = [...new Set([...Object.keys(a), ...Object.keys(b)])];
+    return Object.fromEntries(weeks.map((week) => [week, [...new Map([...(a[week] || []), ...(b[week] || [])].map((r) => [r.adKey, r])).values()]]));
+  }
+
+  const weeksOf = (map, isGood) => Object.fromEntries(Object.entries(map || {}).filter(([week, value]) => WEEK_KEY.test(week) && isGood(value)));
+
+  // Gộp dữ liệu nhớ trong file vào máy này. Tuần nào máy đang có rồi thì giữ của máy, riêng mẫu đã dùng thì cộng cả hai.
+  async function restore(buffer) {
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(buffer);
+    const sheet = book.getWorksheet(MEMORY_TAB);
+    if (!sheet) throw new Error("file này không có dữ liệu nhớ. Chọn file tuần do Creative Tools bản 2.5.0 trở lên xuất ra.");
+    let text = "";
+    sheet.eachRow((row, number) => { if (number > 1) text += String(row.getCell(1).value).slice(1); });
+    let file;
+    try { file = JSON.parse(text); } catch (error) { throw new Error("tab dữ liệu nhớ trong file đã bị sửa nên không đọc được.", { cause: error }); }
+    const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+    const seen = weeksOf(file.seen, (items) => Array.isArray(items) && items.every((r) => typeof r?.adKey === "string"));
+    const directions = weeksOf(file.directions, Array.isArray), plans = weeksOf(file.plans, isObject);
+    const mine = await chrome.storage.local.get(["seen", "directions", "plans"]);
+    const next = { seen: mergeSeen(mine.seen || {}, seen), directions: { ...directions, ...mine.directions }, plans: { ...plans, ...mine.plans } };
+    await chrome.storage.local.set(next);
+    return { weeks: Object.keys(seen).length, items: Object.values(seen).flat().length };
+  }
+
   const FILE_NAME = { all: "creative", research: "research-creative", order: "creative-order", report: "bao-cao-creative" };
 
   // tab: "all" là đủ ba tab, còn lại là xuất riêng một tab.
@@ -113,8 +153,11 @@ const WeekFile = (() => {
     onProgress("Đang ghép bảng");
     if (wants("order")) orderSheet(book, data.plans);
     if (wants("report")) await reportSheet(book, data.label, data.reports);
+    await memorySheet(book, data);
     const buffer = await book.xlsx.writeBuffer();
-    return { failedImages, name: `${FILE_NAME[tab]}-${data.label.replace("Tuần ", "tuan-").replace("/", "-thang-")}.xlsx`, blob: new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) };
+    const now = new Date(), two = (n) => String(n).padStart(2, "0");
+    const stamp = `${two(now.getDate())}-${two(now.getMonth() + 1)}_${two(now.getHours())}h${two(now.getMinutes())}m${two(now.getSeconds())}`; // mỗi lần xuất một tên, để không ghi đè file đã sửa trên Drive
+    return { failedImages, name: `${FILE_NAME[tab]}-${data.label.replace("Tuần ", "tuan-").replace("/", "-thang-")}_${stamp}.xlsx`, blob: new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) };
   }
 
   // ---------- Xoá để làm lại ----------
@@ -123,7 +166,8 @@ const WeekFile = (() => {
   const CLEAR = {
     research: { keys: ["saved", "summaries", "run", "pickedKeys", "savedAt", "directions", "seen"], next: (s, week) => {
       const made = dayKey(N.monday(new Date(s.savedAt || Date.now())));
-      return { saved: [], summaries: {}, run: { apps: [], records: [], now: 0, date: "" }, pickedKeys: [], savedAt: 0, directions: without(s.directions, (key) => key === week), seen: without(s.seen, (key) => key === made) };
+      return { saved: [], summaries: {}, run: { apps: [], records: [], now: 0, date: "" }, pickedKeys: [], savedAt: 0, directions: without(s.directions, (key) => key === week),
+        seen: made === week ? without(s.seen, (key) => key === week) : s.seen || {} }; // bảng của tuần cũ: vẫn nhớ mẫu, để không lấy lại
     } },
     // Bỏ luôn số của tuần này trong lịch sử, để số lấy nhầm không thành mốc so sánh cho tuần sau.
     report: { keys: ["reports", "history"], next: (s, week) => ({ reports: without(s.reports, (key) => key === week), history: (s.history || []).filter((h) => h.at < new Date(`${week}T00:00:00`).getTime()) }) },
@@ -145,5 +189,5 @@ const WeekFile = (() => {
     };
   }
 
-  return { collect, checklist, build, clear };
+  return { collect, checklist, build, clear, restore };
 })();

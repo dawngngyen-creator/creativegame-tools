@@ -22,7 +22,7 @@
     <p id="setupHint" class="soft">Làm xong 2 bước này là bắt đầu dùng được. Chỉ cần làm một lần.</p>
   </section>
   <section id="pet" aria-label="Kế hoạch game của tuần" hidden></section>
-  <section id="week"><strong id="weekTitle"></strong><ul id="weekList"></ul><button id="weekExport" class="pill" type="button">Xuất file tuần (3 tab)</button><button id="weekClear" class="text" type="button">Xoá hết dữ liệu tuần này</button></section>
+  <section id="week"><strong id="weekTitle"></strong><ul id="weekList"></ul><button id="weekExport" class="pill" type="button">Xuất file tuần (3 tab)</button><button id="weekClear" class="text" type="button">Xoá hết dữ liệu tuần này</button><button id="weekRestore" class="text" type="button" title="Dùng khi đổi máy hoặc cài lại extension">Khôi phục từ file tuần</button><input id="weekFile" type="file" accept=".xlsx" hidden></section>
   <p id="message" role="status"></p>
   <section id="new" hidden><strong id="newTitle"></strong><p id="newNotes" class="soft"></p><button id="update" class="pill" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>Cập nhật</button></section>
   <footer><span id="version" class="soft"></span><button id="check" class="text" type="button">Kiểm tra bản mới</button></footer>
@@ -32,6 +32,7 @@
 <script src="metrics/core.js"></script>
 <script src="metrics/next.js"></script>
 <script src="week-file.js"></script>
+<script src="drive.js"></script>
 <script src="pet.js"></script>
 <script src="home.js"></script>
 <script src="glass.js"></script>
