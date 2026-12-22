@@ -171,10 +171,6 @@ chrome.storage.session.onChanged.addListener((changes) => followRequest(changes.
 $("version").textContent = `Phiên bản ${Updater.current()}`;
 $("check").onclick = () => checkUpdate(true);
 $("update").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("update.html") });
-// Chưa có tên thì pet hỏi bằng một bubble nhỏ.
-const askName = () => $("petToggle").classList.toggle("nameless", !$("userName").value.trim());
-chrome.storage.local.get("userName").then(({ userName }) => { $("userName").value = userName || ""; askName(); });
-$("userName").oninput = () => { chrome.storage.local.set({ userName: $("userName").value.trim() }); askName(); };
 $("weekExport").onclick = () => exportWeek("all");
 $("weekClear").onclick = () => $("weekClear").dataset.sure ? clearWeek("all", "hết dữ liệu tuần này") : askClear(true);
 $("weekRestore").onclick = () => $("weekFile").click();
@@ -195,7 +191,7 @@ Pet.draw();
 drawWeek().catch((error) => { console.error(error); message(`Không đọc được dữ liệu tuần: ${error.message}`, true); });
 chrome.storage.local.onChanged.addListener((changes) => {
   if (changes.aiKey || changes.googleReady) drawSetup().catch(console.error);
-  if (changes.briefs) Pet.draw();
+  if (changes.briefs || changes.userName) Pet.draw();
   if (["saved", "savedAt", "plans", "reports", "briefs", "games"].some((key) => changes[key])) drawWeek().catch(console.error);
 });
 checkUpdate(false);

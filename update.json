@@ -1,10 +1,10 @@
 {
-  "version": "2.5.2",
-  "notes": "Báo cáo gộp mỗi theme một dòng, Creative Order chi tiết hơn có người làm và deadline, tên file mới, chỉ hiện model AI chạy được, nút Làm tiếp.",
+  "version": "2.5.3",
+  "notes": "Bảng của pet có nút chọn tên, bubble hỏi tên mất ngay khi chọn, bỏ ô tên ở màn hình chính",
   "files": [
     {
       "path": "app.css",
-      "sha256": "d56904fcf33fc8dcd4f02aa81d6a365af2c75f0d4f4caf8d85d4d3f3e007881e"
+      "sha256": "f27e1397bd4a593280119bd5baac880ca3e6ba3ded8688e3c7d8a818da5dedee"
     },
     {
       "path": "background.js",
@@ -16,7 +16,7 @@
     },
     {
       "path": "config.js",
-      "sha256": "3c830bb50fb418c6ac4bf4ace488826467299ec61828957334eadc49883cf9bc"
+      "sha256": "63a12d54175332c3081bab4bffbbd7d98d687db79aa0810977862c1df1f146b3"
     },
     {
       "path": "drive.js",
@@ -28,11 +28,11 @@
     },
     {
       "path": "home.html",
-      "sha256": "0b8308a2eab388b6caaee33d56d4e10b1e0fa4adb5bc60797e9ed605c1cab450"
+      "sha256": "56e7fb62db264e9a4784a6d8764fdbcbe47df4aac9b29576fac1f1834f14a2e9"
     },
     {
       "path": "home.js",
-      "sha256": "bbf25a2fff4928c31274985e49a4f0f3c59179cf9fd1df6f2c4eef2fd30193f6"
+      "sha256": "281fab02716a01f4b1b7796fdeac5a96f0e14201650b4aa33d20723085780f95"
     },
     {
       "path": "icons/128.png",
@@ -56,7 +56,7 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "2a4d6919234933a62c18a7bff705be8967a0a3968dde7ca23461aee53c1cf58c"
+      "sha256": "172efb1c8909d38b82d2bc8cef8ff9261b43bfcba3ebbdd20c9e3c59691dd6bf"
     },
     {
       "path": "metrics/core.js",
@@ -88,7 +88,7 @@
     },
     {
       "path": "pet.js",
-      "sha256": "474c32b9a0415afa9936b07a4193f4192360f0ff5a4241f590fb1d3fe30fe1e7"
+      "sha256": "bf5868d98d27c56a57d43c400d6441756e3e356ac6b150f7bc963de42a598d5b"
     },
     {
       "path": "research/ai.js",
@@ -128,7 +128,7 @@
     },
     {
       "path": "research/panel.js",
-      "sha256": "19576817379693caab64da67328a32ec62c35aac378dfb338f9238959950be44"
+      "sha256": "d26ce32436efb7197b65d53855e408dd13b808aa199d1c06cfb2cc75846bf2e6"
     },
     {
       "path": "research/sheet.js",

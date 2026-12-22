@@ -24,9 +24,9 @@ Sau khi cập nhật, tải lại các tab SocialPeta và MGIS đang mở.
 
 Ở đầu màn hình chính: bấm **Đăng nhập** để đăng nhập Google (để tự lưu file tuần vào Drive của bạn), rồi bấm **Nhập key** để dán key của cổng AI iKame. Xong cả hai thì hai tính năng mới mở. Khi bạn bấm xuất, extension mở trang Drive của bạn, chỉ tìm hoặc tạo thư mục **Data Research** rồi tải file vào đó. Nó không đọc email hay nội dung file khác, không gửi gì của Drive đi đâu.
 
-## Pet: 3 câu cho tuần này
+## Pet: 4 câu cho tuần này
 
-Pet nằm ở góc màn hình chính. Có 10 bạn, mỗi máy mở lần đầu được random một bạn, muốn bạn khác thì bấm vào pet rồi chọn **Đổi bạn khác**. Bấm vào pet mới hỏi: tuần này ưu tiên game nào, thứ tự các game cần làm, bạn pic chính game nào. Bấm chọn rồi **Chốt tuần này**. Riêng thứ 2, nếu chưa trả lời thì pet có chấm đỏ và icon Creative Tools có dấu **?**. Muốn đổi thì bấm lại vào pet, chọn **Sửa**. Sang tuần mới, bấm vào pet là hỏi lại từ đầu.
+Pet nằm ở góc màn hình chính. Có 10 bạn, mỗi máy mở lần đầu được random một bạn, muốn bạn khác thì bấm vào pet rồi chọn **Đổi bạn khác**. Bấm vào pet mới hỏi: bạn là ai (Đăng, Hạnh hay Tú), tuần này ưu tiên game nào, thứ tự các game cần làm, bạn pic chính game nào. Bấm chọn rồi **Chốt tuần này**. Riêng thứ 2, nếu chưa trả lời thì pet có chấm đỏ và icon Creative Tools có dấu **?**. Muốn đổi thì bấm lại vào pet, chọn **Sửa**. Sang tuần mới, bấm vào pet là hỏi lại từ đầu.
 
 Pet che mất chỗ nào thì kéo nó đi chỗ khác trên màn hình chính, lần sau mở lại vẫn ở đó.
 
@@ -38,7 +38,7 @@ Chốt xong, Research đưa đối thủ của game đứng trước lên trư�
 2. **Creative Order**: bấm nút **Báo cáo creative**, chọn game, **Lấy số**. Sau đó bấm nút **Creative Order**, chọn game rồi lập. Lặp lại cho từng game, cuối cùng copy một lần nếu cần. AI dùng luôn bảng Research ở bước 1, nên hãy làm Research trước.
 3. **Báo cáo creative**: tự có khi **Lấy số** khoảng 7 ngày, gồm ảnh REF, chỉ số, nhận xét và hướng tiếp theo. Mỗi theme chỉ một dòng, Playable và Video nằm cạnh nhau; theme chưa đủ số được gom xuống dưới cho gọn.
 
-Ô **Tên bạn** ở màn hình chính được ghi vào tên file, ví dụ `Plan Creative Tuần 4 Tháng 12 - Lan`. Xuất lại trong tuần thì file sau có thêm "(bản 2)", không đè lên file cũ.
+Tên bạn chọn trong bảng của pet được ghi vào tên file, ví dụ `Plan Creative Tuần 4 Tháng 12 - Hạnh`. Xuất lại trong tuần thì file sau có thêm "(bản 2)", không đè lên file cũ.
 4. Về màn hình chính, xem đủ 3 dấu tích rồi bấm **Xuất file tuần (3 tab)**. Extension mở Drive, tự tạo thư mục **Data Research** trong Drive của chính bạn (lần sau dùng lại) rồi tự lưu file vào đó, không phải kéo thả. Đợi báo **Đã lưu** rồi hãy đóng tab Drive. Phần này bấm nút trên trang Drive thay bạn, nên khi Google đổi giao diện có thể không chạy; lúc đó file được tải về máy.
 
 Xong mỗi bước có nút **Làm tiếp** dẫn thẳng sang việc kế tiếp: Research, rồi lấy số các game còn thiếu, rồi Creative Order, cuối cùng là xuất file tuần. Muốn về màn hình chính thì bấm mũi tên quay lại.

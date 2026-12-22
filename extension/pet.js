@@ -1,10 +1,11 @@
-// Pet (hình ở pet-kinds.js, mỗi máy random một bạn rồi giữ): nằm im, kéo đặt đâu cũng được, bấm vào mới hỏi 3 câu của tuần. Sang tuần mới thì hỏi lại từ đầu. Riêng thứ 2 có chấm nhắc nếu tuần đó chưa trả lời.
+// Pet (hình ở pet-kinds.js, mỗi máy random một bạn rồi giữ): nằm im, kéo đặt đâu cũng được, bấm vào mới hỏi tên và 3 câu của tuần. Sang tuần mới thì hỏi lại từ đầu. Riêng thứ 2 có chấm nhắc nếu tuần đó chưa trả lời.
 // Câu trả lời lưu ở storage "briefs" theo thứ 2 của tuần, Creative Order dùng để xếp game.
 const Pet = (() => {
   const C = globalThis.MgisCore, N = globalThis.MgisNext, KEEP_WEEKS = 4;
   const box = document.getElementById("pet"), toggle = document.getElementById("petToggle");
   let draft = null, extra = []; // extra: game gõ thêm, chưa có trong "Sửa game"
   let kind = PetKinds.KINDS[0];
+  let owner = ""; // người dùng máy này, ghi vào tên file; chưa có thì pet hỏi bằng bubble nhỏ
   let shownWeek = ""; // tuần đang hiện trong khung: để mở qua đêm sang tuần mới thì bỏ câu trả lời cũ
   const thisWeek = () => N.monday(new Date()).toLocaleDateString("sv-SE");
 
@@ -12,7 +13,8 @@ const Pet = (() => {
   const run = (work) => work.catch((error) => { console.error(error); box.querySelector(".pet-note")?.replaceChildren(`Không lưu được: ${error.message}`); });
 
   async function load() {
-    const stored = await chrome.storage.local.get(["briefs", "games"]);
+    const stored = await chrome.storage.local.get(["briefs", "games", "userName"]);
+    owner = TEAM.includes(stored.userName) ? stored.userName : "";
     const start = N.monday(new Date());
     return { key: start.toLocaleDateString("sv-SE"), label: N.weekLabel(start), briefs: stored.briefs || {}, games: C.gamesOf(stored.games).map((g) => g.name) };
   }
@@ -39,13 +41,17 @@ const Pet = (() => {
     const names = [...new Set([...week.games, ...extra, ...draft.order])], redraw = () => drawQuestions(week);
     const set = (change) => { draft = change(draft); redraw(); };
     const add = make("input", { placeholder: "Thêm game khác", ariaLabel: "Tên game khác", maxLength: 40 });
-    const save = make("button", { type: "button", className: "save", textContent: "Chốt tuần này", disabled: !N.briefReady(draft), onclick: () => run(store(week)) });
+    const people = chips("Bạn là ai", TEAM.map((name) => ({ text: name, name, on: owner === name, pick: () => run(setOwner(name, week)) })));
+    people.classList.add("names");
+    const save = make("button", { type: "button", className: "save", textContent: "Chốt tuần này", disabled: !N.briefReady(draft) || !owner, onclick: () => run(store(week)) });
     bubble(
       make("strong", { textContent: `${kind.hello} ${week.label} mình làm gì nhỉ?` }),
-      make("p", { textContent: "1. Tuần này có ưu tiên game nào không?" }),
+      make("p", { textContent: "1. Bạn là ai? Tên này ghi vào tên file." }),
+      people,
+      make("p", { textContent: "2. Tuần này có ưu tiên game nào không?" }),
       chips("Game ưu tiên", [{ text: "Không có", name: "", on: draft.priority === "", pick: () => set((d) => ({ ...d, priority: "" })) },
         ...names.map((name) => ({ text: name, name, on: draft.priority === name, pick: () => set((d) => N.setPriority(d, name)) }))]),
-      make("p", { textContent: "2. Thứ tự các game cần làm? Bấm lần lượt, bấm lại để bỏ." }),
+      make("p", { textContent: "3. Thứ tự các game cần làm? Bấm lần lượt, bấm lại để bỏ." }),
       chips("Thứ tự game", names.map((name) => { const at = draft.order.indexOf(name); return { text: at < 0 ? name : `${at + 1}. ${name}`, name, on: at >= 0, pick: () => set((d) => N.toggleGame(d, name)) }; })),
       make("form", { className: "add", onsubmit: (event) => {
         event.preventDefault();
@@ -55,11 +61,18 @@ const Pet = (() => {
         if (known === name) extra = [...extra, name];
         set((d) => d.order.includes(known) ? d : N.toggleGame(d, known));
       } }, add, make("button", { textContent: "Thêm" })),
-      make("p", { textContent: "3. Bạn phải pic chính game nào?" }),
+      make("p", { textContent: "4. Bạn phải pic chính game nào?" }),
       chips("Game pic chính", names.map((name) => ({ text: name, name, on: draft.main === name, pick: () => set((d) => N.setMain(d, name)) }))),
       make("div", { className: "end" }, save, make("button", { type: "button", className: "later", textContent: "Để sau", onclick: close }), swap()),
       make("p", { className: "pet-note" })
     );
+  }
+
+  async function setOwner(name, week) {
+    await chrome.storage.local.set({ userName: name });
+    owner = name;
+    toggle.classList.remove("nameless");
+    if (draft) drawQuestions(week);
   }
 
   async function store(week) {
@@ -74,13 +87,14 @@ const Pet = (() => {
   async function draw() {
     const week = await load(), brief = week.briefs[week.key];
     if (shownWeek !== week.key) { shownWeek = week.key; draft = null; extra = []; }
+    toggle.classList.toggle("nameless", !owner);
     toggle.classList.toggle("nudge", N.needsBrief(week.briefs));
-    toggle.title = toggle.ariaLabel = brief ? "Xem kế hoạch game tuần này" : "Trả lời 3 câu cho tuần này";
+    toggle.title = toggle.ariaLabel = brief ? "Xem kế hoạch game tuần này" : "Trả lời 4 câu cho tuần này";
     if (box.hidden) return;
     const edit = () => { draft = brief || N.EMPTY_BRIEF; drawQuestions(week); };
     if (draft) return drawQuestions(week);
-    if (!brief) return edit();
-    bubble(...[`Ưu tiên: ${brief.priority || "không có"}`, `Thứ tự: ${brief.order.join(", ")}`, `Bạn pic chính: ${brief.main}`].map((line) => make("div", { textContent: line })),
+    if (!brief || !owner) return edit(); // chưa có tên thì hỏi nốt, bubble mới mất được
+    bubble(...[`Người làm: ${owner}`, `Ưu tiên: ${brief.priority || "không có"}`, `Thứ tự: ${brief.order.join(", ")}`, `Bạn pic chính: ${brief.main}`].map((line) => make("div", { textContent: line })),
       make("p", { textContent: "Research và Creative Order đang xếp theo thứ tự này." }),
       make("div", { className: "end" }, make("button", { type: "button", className: "later", textContent: "Sửa", onclick: edit }), swap()),
       make("p", { className: "pet-note" }));
@@ -132,7 +146,7 @@ const Pet = (() => {
   toggle.onclick = (event) => {
     if (dragged) { dragged = false; return; } // vừa thả pet xuống, không phải bấm
     const at = toggle.getBoundingClientRect(), onBubble = event.detail && (event.clientX < at.left || event.clientX > at.right || event.clientY < at.top || event.clientY > at.bottom); // bubble thò ra ngoài pet
-    if (onBubble) return document.getElementById("userName").focus();
+    if (onBubble) return show(true); // bubble hỏi tên thì mở bảng có nút chọn tên
     toggle.classList.remove("hop");
     void toggle.offsetWidth; // cho nhún lại từ đầu mỗi lần bấm
     toggle.classList.add("hop");

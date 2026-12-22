@@ -100,8 +100,6 @@ footer { display: flex; justify-content: space-between; align-items: center; mar
 @media (prefers-reduced-motion: reduce) { #petToggle, #petToggle .eyes { animation: none !important; } }
 
 /* Tên ghi vào cuối tên file xuất ra. */
-#owner{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;margin:10px 0;font-size:13px;color:#fff}
-#owner input{min-width:0;padding:8px 14px;border:1px solid #c3d1ee;border-radius:18px;background:#fff;color:#14234a;font:inherit}
 #petToggle.nameless::before { content: 'bạn tên gì zạ :">'; position: absolute; top: calc(100% + 5px); right: 0; padding: 4px 9px; border-radius: 12px 3px 12px 12px; background: #fff; color: #1d2a6b; font: 700 12px/16px "Segoe UI", system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
 #petToggle.nameless.left::before { right: auto; left: 0; border-radius: 3px 12px 12px 12px; }
 #petToggle.nameless.low::before { top: auto; bottom: calc(100% + 5px); }
