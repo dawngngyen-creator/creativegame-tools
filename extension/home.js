@@ -1,10 +1,8 @@
-// Màn hình chọn tính năng. Thêm tính năng mới: thêm một mục vào FEATURES.
+// Màn hình chính: chuẩn bị một lần, rồi ba việc của tuần.
 const MGIS = "https://mgis-upload.ikameglobal.com/";
 const SOCIALPETA = "https://socialpeta.com/", SOCIALPETA_LIST = `${SOCIALPETA}modules/creative/display-ads`;
-const FEATURES = [
-  { id: "research", title: "Research thị trường", note: "Làm bảng Research tuần từ SocialPeta", icon: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20", open: openResearch },
-  { id: "metrics", title: "Chỉ số creative", note: "Đọc số trên MGIS và lên Creative Order tuần", icon: "M4 20h16M7 16v-5M12 16V6M17 16v-8", open: openMetrics }
-];
+// Mỗi tab của file tuần là một nút. Trạng thái và chữ dưới nút lấy từ WeekFile.checklist().
+const OPEN = { research: openResearch, report: () => openMetrics("report"), order: () => openMetrics("order") };
 const $ = (id) => document.getElementById(id);
 
 function message(text, isError = false) {
@@ -24,33 +22,21 @@ async function openResearch() {
 }
 
 // Bảng chỉ số nằm ngay trong trang MGIS, nên mở xong thì đóng thanh bên cho rộng chỗ. Tab mở từ trước khi cài/cập nhật chưa có bảng thì tải lại, trang đọc "openReport" rồi tự mở.
-async function openMetrics() {
+async function openMetrics(view) {
   const url = `${MGIS}?view=media`;
   const tabs = await chrome.tabs.query({ currentWindow: true, url: `${MGIS}*` });
   const tab = tabs.find((t) => new URL(t.url).searchParams.get("view") === "media") || tabs[0];
   const onMedia = tab && new URL(tab.url).searchParams.get("view") === "media";
   if (onMedia) {
     await chrome.tabs.update(tab.id, { active: true });
-    const reply = await chrome.tabs.sendMessage(tab.id, { type: "open-report" }).catch(() => null); // trang chưa có bảng
+    const reply = await chrome.tabs.sendMessage(tab.id, { type: "open-report", view }).catch(() => null); // trang chưa có bảng
     if (reply?.ok) return window.close();
   }
-  await chrome.storage.local.set({ openReport: Date.now() });
+  await chrome.storage.local.set({ openReport: Date.now(), openView: view });
   if (onMedia) await chrome.tabs.reload(tab.id);
   else if (tab) await chrome.tabs.update(tab.id, { url, active: true });
   else await chrome.tabs.create({ url });
   window.close();
-}
-
-function drawFeatures() {
-  $("features").append(...FEATURES.map((f) => {
-    const button = Object.assign(document.createElement("button"), { type: "button", className: "feature rim liquid", id: `open-${f.id}` });
-    Object.assign(button.dataset, { bend: 16, blur: 1 }); // glass.js đọc
-    button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${f.icon}"/></svg><span><b></b><small></small></span>`;
-    button.querySelector("b").textContent = f.title;
-    button.querySelector("small").textContent = f.note;
-    button.onclick = () => Promise.resolve(f.open()).catch((error) => { console.error(error); message(`Không mở được: ${error.message}`, true); });
-    return button;
-  }));
 }
 
 // ---------- Chuẩn bị: Google để xuất file vào Drive, key AI cho cả hai tính năng ----------
@@ -63,8 +49,7 @@ async function drawSetup() {
   $("keyOpen").disabled = !googleReady; // đúng thứ tự: Google trước, key sau
   $("keyOpen").textContent = aiKey ? "Đổi key" : "Nhập key";
   $("setupHint").hidden = $("googleRow").hidden = ready; // lần sau vào là dùng luôn, chỉ còn chỗ đổi key
-  $("week").hidden = !ready;
-  for (const button of document.querySelectorAll(".feature")) button.disabled = !ready;
+  $("week").hidden = $("petToggle").hidden = !ready;
 }
 
 // ---------- File tuần ----------
@@ -73,12 +58,12 @@ async function drawWeek() {
   const steps = WeekFile.checklist(data), next = steps.find((step) => !step.ok);
   $("weekTitle").textContent = `Việc ${data.label.toLowerCase()}`;
   $("weekList").replaceChildren(...steps.map((step, i) => {
-    const item = document.createElement("li"), button = Object.assign(document.createElement("button"), { type: "button" });
-    item.className = step.ok ? "ok" : step === next ? "next" : "";
-    button.append(...[["i", step.ok ? "✓" : i + 1], ["b", step.name], ["span", step === next ? `${step.text} · Làm ngay` : step.text]].map(([tag, textContent]) => Object.assign(document.createElement(tag), { textContent })));
-    button.onclick = () => $(`open-${step.feature}`).click(); // chưa chuẩn bị xong thì nút tính năng đang khoá nên không chạy
-    item.append(button);
-    return item;
+    const make = (tag, props, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
+    const open = () => Promise.resolve(OPEN[step.tab]()).catch((error) => { console.error(error); message(`Không mở được: ${error.message}`, true); });
+    return make("li", { className: step.ok ? "done" : step === next ? "next" : "" },
+      make("button", { type: "button", className: "step", id: `open-${step.tab}`, onclick: open }, make("i", { textContent: step.ok ? "✓" : i + 1 }),
+        make("span", {}, make("b", { textContent: step.name }), make("small", { textContent: step.text }))),
+      ...(step.has ? [make("button", { type: "button", className: "one", textContent: "Xuất", title: `Xuất riêng tab ${step.name}`, onclick: () => exportWeek(step.tab) })] : []));
   }));
   $("weekExport").disabled = !data.saved.length && !data.plans.length && !data.reports.length;
   return data;
@@ -90,12 +75,12 @@ const loadScript = (src) => new Promise((resolve, reject) => {
   document.body.append(Object.assign(document.createElement("script"), { src, async: false, onload: resolve, onerror: () => reject(new Error(`Không nạp được ${src}`)) }));
 });
 
-async function exportWeek() {
+async function exportWeek(tab) {
   $("weekExport").disabled = true;
   try {
     message("Đang chuẩn bị file…");
     for (const src of ["lib/countries.js", "core.js", "lib/exceljs.min.js", "sheet.js"]) await loadScript(`research/${src}`);
-    const { blob, name, failedImages } = await WeekFile.build(await WeekFile.collect(), message);
+    const { blob, name, failedImages } = await WeekFile.build(await WeekFile.collect(), message, tab);
     const url = URL.createObjectURL(blob);
     Object.assign(document.createElement("a"), { href: url, download: name }).click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -138,14 +123,16 @@ chrome.storage.session.onChanged.addListener((changes) => followRequest(changes.
 $("version").textContent = `Phiên bản ${Updater.current()}`;
 $("check").onclick = () => checkUpdate(true);
 $("update").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("update.html") });
-$("weekExport").onclick = exportWeek;
+$("weekExport").onclick = () => exportWeek("all");
+const asked = new URLSearchParams(location.search).get("export"); // bấm xuất từ bảng Chỉ số hoặc Research
+if (asked) { history.replaceState(null, "", "home.html"); exportWeek(asked); } // bỏ khỏi địa chỉ để tải lại trang không xuất lần nữa
 $("keyOpen").onclick = () => { location.href = "research/panel.html#settings"; };
 $("googleOpen").onclick = () => chrome.tabs.create({ url: DRIVE }).catch((error) => { console.error(error); message(`Không mở được Google: ${error.message}`, true); });
-drawFeatures();
 drawSetup().catch((error) => { console.error(error); message(`Không đọc được phần chuẩn bị: ${error.message}`, true); });
+Pet.draw();
 drawWeek().catch((error) => { console.error(error); message(`Không đọc được dữ liệu tuần: ${error.message}`, true); });
 chrome.storage.local.onChanged.addListener((changes) => {
   if (changes.aiKey || changes.googleReady) drawSetup().catch(console.error);
-  if (["saved", "savedAt", "plans", "reports"].some((key) => changes[key])) drawWeek().catch(console.error);
+  if (["saved", "savedAt", "plans", "reports", "briefs", "games"].some((key) => changes[key])) drawWeek().catch(console.error);
 });
 checkUpdate(false);

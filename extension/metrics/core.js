@@ -39,6 +39,14 @@
     return { wanted: [...wanted.values()], ignored };
   }
 
+  const keywordsOf = (game) => game.keywords.split(',').map((k) => k.trim()).filter(Boolean);
+
+  // Mã trong tên file nói file thuộc game nào (ISB là Sand Bus). Mục nào không có mã thì phải tìm ở mọi game đã khai báo.
+  function gamesFor(wanted, games) {
+    const own = wanted.map((w) => games.filter((g) => w.files.some((f) => matchesKeyword(f, keywordsOf(g)))));
+    return own.every((list) => list.length) ? games.filter((g) => own.some((list) => list.includes(g))) : games;
+  }
+
   function parseCount(text) {
     const clean = text.trim().replace(/,/g, '');
     if (!/^\d+$/.test(clean)) throw new Error(`Không đọc được số "${text}"`);
@@ -69,7 +77,8 @@
   const MIN_LEAN = 30;    // đủ để nói đang nghiêng về đâu
   function classify(row, benchmark) {
     if (row.impr === 0) return 'idle';
-    if (benchmark === null || row.impr < MIN_LEAN) return 'thin';
+    if (row.impr < MIN_LEAN) return 'thin';
+    if (benchmark === null) return 'alone';
     const [low, high] = wilson(row.clicks, row.impr);
     if (row.impr >= MIN_SAMPLE && low > benchmark) return row.impr >= SOLID ? 'good' : 'potential';
     if (row.impr >= MIN_SAMPLE && high < benchmark) return 'weak';
@@ -87,9 +96,24 @@
     return candidates[0] || null;
   }
 
+  const hasTheme = (codes) => (r, w) => themeOf(r.name, codes).toLowerCase() === w.theme.toLowerCase();
+
+  // Có playable trong danh sách mà Axon chỉ có video cùng theme (hoặc ngược lại) thì vẫn là thiếu.
+  function findMissing(rows, wanted = [], codes) {
+    const isWanted = hasTheme(codes), missing = [];
+    let foundThemes = 0;
+    for (const w of wanted) {
+      const types = new Set(rows.filter((r) => isWanted(r, w)).map((r) => r.type));
+      if (!types.size) { missing.push(w.theme); continue; }
+      foundThemes += 1;
+      for (const t of w.types) if (!types.has(t)) missing.push(`${w.theme} (bản ${t}, Axon chỉ có ${[...types].join(', ')} cùng theme)`);
+    }
+    return { missing, foundThemes };
+  }
+
   // wanted: chỉ báo cáo các theme này, nhưng mức CTR chuẩn vẫn tính trên cả game.
   function analyze(rawRows, { baseline, wanted, codes } = {}) {
-    const isWanted = (r, w) => themeOf(r.name, codes).toLowerCase() === w.theme.toLowerCase();
+    const isWanted = hasTheme(codes);
     const old = new Map((baseline?.rows || []).map((r) => [r.id, r]));
     const groups = {};
     const rows = [];
@@ -109,16 +133,7 @@
       groups[type] = { count: items.length, sampled: sampled.length, impr, clicks, ctr: impr ? clicks / impr : 0, benchmark };
       rows.push(...items);
     }
-    // Có playable trong danh sách mà Axon chỉ có video cùng theme (hoặc ngược lại) thì vẫn là thiếu.
-    const missing = [];
-    let foundThemes = 0;
-    for (const w of wanted || []) {
-      const types = new Set(rows.filter((r) => isWanted(r, w)).map((r) => r.type));
-      if (!types.size) { missing.push(w.theme); continue; }
-      foundThemes += 1;
-      for (const t of w.types) if (!types.has(t)) missing.push(`${w.theme} (bản ${t}, Axon chỉ có ${[...types].join(', ')} cùng theme)`);
-    }
-    return { rows, groups, missing, foundThemes, insights: buildInsights(rows, groups, baseline) };
+    return { rows, groups, ...findMissing(rows, wanted, codes), insights: buildInsights(rows, groups, baseline) };
   }
 
   const num = (n) => n.toLocaleString('en-US');
@@ -171,7 +186,7 @@
   }
 
   const VERDICTS = {
-    good: 'CTR cao', average: 'Trung bình', weak: 'CTR thấp', potential: 'Tiềm năng', leanHigh: 'Tạm cao', leanLow: 'Tạm thấp', thin: 'Vừa lên', idle: 'Chưa chạy',
+    good: 'CTR cao', average: 'Trung bình', weak: 'CTR thấp', potential: 'Tiềm năng', leanHigh: 'Tạm cao', leanLow: 'Tạm thấp', thin: 'Vừa lên', idle: 'Chưa chạy', alone: 'Chưa có mức so',
   };
 
   function toCsv(rows, missing = []) {
@@ -196,5 +211,16 @@
       ...(report.missing.length ? [`\nKHÔNG THẤY TRÊN AXON\n${report.missing.map((m) => `- ${m}`).join('\n')}`] : [])].join('\n');
   }
 
-  globalThis.MgisCore = { matchesKeyword, themeOf, parseNames, parseCount, median, wilson, classify, findBaseline, analyze, toCsv, toText, num, pct, short, VERDICTS };
+  const DEFAULT_GAMES = [
+    { name: 'Sand Bus', project: 'iB Sand Bus', keywords: 'ISB, BegaSand' },
+    { name: 'Bus Traffic', project: 'iB Bus Traffic', keywords: 'IBT' },
+    { name: 'Card Fall', project: 'iB Card Fall', keywords: 'ICF' },
+    { name: 'Tidy Sort', project: 'iB Tidify Sort', keywords: 'ITS, TidySort' },
+  ];
+  // Bản trước gộp ICF vào Bus Traffic. Chỉ tách khi người dùng chưa tự sửa mục này.
+  const splitCardFall = (games) => games.some((g) => keywordsOf(g).includes('ICF') && g.keywords !== 'IBT, ICF') ? games
+    : games.flatMap((g) => g.keywords === 'IBT, ICF' ? [{ ...g, keywords: 'IBT' }, DEFAULT_GAMES.find((d) => d.keywords === 'ICF')] : [g]);
+  const gamesOf = (saved) => saved?.length ? splitCardFall(saved) : DEFAULT_GAMES;
+
+  globalThis.MgisCore = { gamesOf, keywordsOf, gamesFor, matchesKeyword, themeOf, parseNames, parseCount, median, wilson, classify, findBaseline, findMissing, analyze, toCsv, toText, num, pct, short, VERDICTS };
 })();

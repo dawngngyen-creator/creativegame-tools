@@ -12,23 +12,31 @@ const WeekFile = (() => {
 
   // Những gì đã có cho tuần này. Creative Order lấy cả tuần sau nếu đã lập sớm.
   async function collect(now = new Date()) {
-    const stored = await chrome.storage.local.get(["saved", "summaries", "savedAt", "plans", "reports"]);
-    const week = dayKey(N.monday(now));
-    const plans = Object.entries(stored.plans || {}).filter(([key, games]) => key >= week && Object.keys(games).length).sort(([a], [b]) => a.localeCompare(b));
+    const stored = await chrome.storage.local.get(["saved", "summaries", "savedAt", "plans", "reports", "briefs", "games"]);
+    const week = dayKey(N.monday(now)), brief = stored.briefs?.[week];
+    const plans = Object.entries(stored.plans || {}).filter(([key, games]) => key >= week && Object.keys(games).length).sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, games]) => [key, N.rankPlans(games, stored.briefs?.[key])]);
     return {
       week, label: N.weekLabel(N.monday(now)), saved: stored.saved || [], summaries: stored.summaries || {}, savedAt: stored.savedAt,
       stale: Boolean(stored.savedAt) && dayKey(N.monday(new Date(stored.savedAt))) < week,
-      plans, reports: Object.entries(stored.reports?.[week] || {})
+      brief, games: globalThis.MgisCore.gamesOf(stored.games).map((g) => g.name),
+      plans, reports: Object.entries(N.rankPlans(stored.reports?.[week] || {}, brief))
     };
   }
 
-  // Ba bước của tuần, cũng là ba tab của file: { feature, name, ok, text }.
+  // Ba bước của tuần, cũng là ba tab của file: { tab, name, has: có gì để xuất, ok: xong cho tuần này, text }.
   function checklist(data) {
     const orders = [...new Set(data.plans.flatMap(([, games]) => Object.keys(games)))];
+    const games = data.reports.map(([game]) => game), left = games.filter((game) => !orders.includes(game) && game !== N.OTHER_GAME);
+    // Đã trả lời 3 câu đầu tuần thì phải đủ các game đã chốt mới tính là xong.
+    const noReport = N.briefLeft(data.brief, data.games, games), noOrder = N.briefLeft(data.brief, data.games, orders);
     return [
-      { feature: "research", name: "Tìm mẫu đối thủ", ok: data.saved.length > 0 && !data.stale, text: !data.saved.length ? "chưa làm" : `${data.saved.length} mẫu${data.savedAt ? `, ngày ${day(data.savedAt)}` : ""}${data.stale ? " (tuần cũ)" : ""}` },
-      { feature: "metrics", name: "Đọc số creative", ok: data.reports.length > 0, text: data.reports.map(([game]) => game).join(", ") || "chưa làm" },
-      { feature: "metrics", name: "Lập Creative Order", ok: orders.length > 0, text: orders.join(", ") || "chưa làm" }
+      { tab: "research", name: "Research Creative", has: data.saved.length > 0, ok: data.saved.length > 0 && !data.stale,
+        text: !data.saved.length ? "Chưa làm. Bấm để tìm mẫu đối thủ" : data.stale ? "Bảng của tuần cũ. Bấm để làm bảng mới" : `Xong: ${data.saved.length} mẫu${data.savedAt ? `, ngày ${day(data.savedAt)}` : ""}` },
+      { tab: "report", name: "Báo cáo creative", has: games.length > 0, ok: games.length > 0 && !noReport.length,
+        text: noReport.length && games.length ? `Đã có: ${games.join(", ")}. Còn: ${noReport.join(", ")}` : games.length ? `Xong: ${games.join(", ")}` : "Chưa làm. Bấm để lấy số trên MGIS" },
+      { tab: "order", name: "Creative Order", has: orders.length > 0, ok: orders.length > 0 && !noOrder.length,
+        text: noOrder.length && orders.length ? `Đã có: ${orders.join(", ")}. Còn: ${noOrder.join(", ")}` : orders.length ? `Xong: ${orders.join(", ")}${left.length ? `. Chưa lập: ${left.join(", ")}` : ""}` : games.length ? "Chưa làm. Bấm để lập" : "Cần có Báo cáo creative trước" }
     ];
   }
 
@@ -93,14 +101,20 @@ const WeekFile = (() => {
     }
   }
 
-  async function build(data, onProgress) {
-    const book = new ExcelJS.Workbook();
-    const failedImages = await Sheet.addResearch(book, { records: Core.table(data.saved), date: Core.dateText((data.savedAt || Date.now()) / 1000), summaries: data.summaries }, onProgress);
-    onProgress("Đang ghép Creative Order và Báo cáo");
-    orderSheet(book, data.plans);
-    await reportSheet(book, data.label, data.reports);
+  const FILE_NAME = { all: "creative", research: "research-creative", order: "creative-order", report: "bao-cao-creative" };
+
+  // tab: "all" là đủ ba tab, còn lại là xuất riêng một tab.
+  async function build(data, onProgress, tab = "all") {
+    if (!FILE_NAME[tab]) throw new Error(`Không có tab "${tab}".`);
+    if (tab !== "all" && !checklist(data).find((step) => step.tab === tab).has) throw new Error("Phần này tuần này chưa có dữ liệu.");
+    const book = new ExcelJS.Workbook(), wants = (name) => tab === "all" || tab === name;
+    let failedImages = 0;
+    if (wants("research")) failedImages = await Sheet.addResearch(book, { records: Core.table(data.saved, data.brief), date: Core.dateText((data.savedAt || Date.now()) / 1000), summaries: data.summaries }, onProgress);
+    onProgress("Đang ghép bảng");
+    if (wants("order")) orderSheet(book, data.plans);
+    if (wants("report")) await reportSheet(book, data.label, data.reports);
     const buffer = await book.xlsx.writeBuffer();
-    return { failedImages, name: `creative-${data.label.replace("Tuần ", "tuan-").replace("/", "-thang-")}.xlsx`, blob: new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) };
+    return { failedImages, name: `${FILE_NAME[tab]}-${data.label.replace("Tuần ", "tuan-").replace("/", "-thang-")}.xlsx`, blob: new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) };
   }
 
   return { collect, checklist, build };

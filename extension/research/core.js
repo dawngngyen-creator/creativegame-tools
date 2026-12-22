@@ -63,6 +63,13 @@ const Core = (() => {
     return [...apps.values()];
   }
 
+  // App lưu sẵn chỉ có tên: lấy đúng app trùng tên, nhiều bản trùng thì lấy bản chạy nhiều quảng cáo nhất.
+  function exactApp(apps, { name, developer = "" }) {
+    const same = apps.filter((a) => a.names.includes(normalize(name)));
+    const own = developer ? same.filter((a) => normalize(a.developer) === normalize(developer)) : [];
+    return (own.length ? own : same).sort((a, b) => b.ads90 - a.ads90)[0] || null;
+  }
+
   const appOf = (c) => ({ key: appKey(c.advertiser_name, c.app_developer), name: c.advertiser_name, developer: c.app_developer || "", logo: c.logo_url || "", names: [normalize(c.advertiser_name)], os: [] });
 
   // Creative thuộc đúng app: khớp cả tên lẫn nhà phát triển.
@@ -524,7 +531,26 @@ const Core = (() => {
   }
 
   // Thứ tự dòng trong bảng: gom theo app và phần, trong nhóm thì impression cao đứng trước.
-  const table = (records) => groups(records).flatMap((g) => order(g, "impression"));
+  // Đối thủ có sẵn để bấm chọn. Tên phải đúng như trên SocialPeta. games: đối thủ này để tham khảo cho game nào của team.
+  const SAND = ["Sand Bus", "Bus Sand 2"], BUS = ["Bus Traffic"], TIDY = ["Tidy Sort"];
+  const SAVED_APPS = [
+    { name: "Sand Bus Traffic : Bus Puzzle", games: SAND }, { name: "Jam Bus:Sandfall", developer: "Nova Games Technology Limited", games: SAND }, { name: "Sandy Bus: Masterpiece", developer: "Hyper Surfer Games", games: SAND },
+    { name: "Bus Traffic Fever!", games: BUS }, { name: "Bus Fever Party!", games: BUS }, { name: "Bus Crowd - Traffic Jam", games: BUS },
+    { name: "Tidy Room!", developer: "Circle Games Teknoloji A.Ş.", games: TIDY }, { name: "Happy Tidy Room", developer: "Brave Labs", games: TIDY }
+  ];
+  // Kế hoạch game chốt với pet cho tuần này. Tuần không dùng pet thì không có, mọi thứ giữ thứ tự mặc định.
+  function briefOf(briefs, now = new Date()) {
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7);
+    return briefs?.[monday.toLocaleDateString("sv-SE")] || null;
+  }
+  const gamesOfApp = (name) => SAVED_APPS.find((s) => normalize(s.name) === normalize(name))?.games || [];
+  // Đối thủ của game đứng trước thì lên trước; app chưa biết thuộc game nào nằm cuối, giữ nguyên thứ tự.
+  function byBrief(items, brief) {
+    if (!brief) return items;
+    const at = ({ name }) => { const i = brief.order.findIndex((game) => gamesOfApp(name).includes(game)); return i < 0 ? brief.order.length : i; };
+    return [...items].sort((a, b) => at(a) - at(b));
+  }
+  const table = (records, brief) => byBrief(groups(records).flatMap((g) => order(g, "impression")), brief);
 
   // Bảng Research mỗi tuần: mỗi app lấy các mẫu mạnh nhất năm, rồi tới các mẫu mới 30 ngày.
   // used là mẫu của các tuần trước: cùng quảng cáo, cùng hình hoặc cùng file thì bỏ qua.
@@ -614,7 +640,7 @@ const Core = (() => {
     }).join("\n");
   }
 
-  return { signal, sheetPicks, SHEET_SECTIONS, SHEET_PICKS, assetId, diversifyWeekly, conciseText, emphasisParts, compactBullets, balanceWeekly, seasonalCalendar, weeklyRows, weekKey, sameWeeklyAsset, angles, observedAge, observation, COLUMNS, SECTIONS, groupApps, appOf, shortName, pick, toRecord, toRow, toTsv, toHtml, aiContent, inherit, table, groupKey, groups, summary, suggest, lifeText, reason, unique, order, insights, prompt, fileName, detailUrl, dateText, compact };
+  return { SAVED_APPS, briefOf, gamesOfApp, byBrief, exactApp, signal, sheetPicks, SHEET_SECTIONS, SHEET_PICKS, assetId, diversifyWeekly, conciseText, emphasisParts, compactBullets, balanceWeekly, seasonalCalendar, weeklyRows, weekKey, sameWeeklyAsset, angles, observedAge, observation, COLUMNS, SECTIONS, groupApps, appOf, shortName, pick, toRecord, toRow, toTsv, toHtml, aiContent, inherit, table, groupKey, groups, summary, suggest, lifeText, reason, unique, order, insights, prompt, fileName, detailUrl, dateText, compact };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 

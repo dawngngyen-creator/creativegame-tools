@@ -28,7 +28,7 @@
 <section id="notices">
   <div id="update" hidden><strong>Có bản mới</strong><p>Chrome vẫn đang chạy bản cũ. Bấm cập nhật, khung này sẽ đóng lại. Sau đó bấm icon extension để mở lại.</p><button type="button" class="primary wide">Cập nhật ngay</button></div>
   <div id="progress" hidden>
-    <div class="line"><span id="status" role="status"></span><button id="stop" class="text" type="button">Dừng</button></div>
+    <div class="line"><span id="status" role="status"></span><span id="elapsed" class="soft"></span><button id="stop" class="text" type="button">Dừng</button></div>
     <progress id="bar" max="1"></progress>
     <button id="resume" class="primary wide" type="button" hidden>Đã đăng nhập, chạy tiếp</button>
   </div>
@@ -42,6 +42,8 @@
     <ul id="options" role="listbox" hidden></ul>
   </div>
   <div id="chosen"></div>
+  <p id="savedTitle" class="soft saved-title"></p>
+  <div id="savedApps"></div>
 
   <div id="manual-options">
   <div class="sheet-job"><button id="sheetStart" type="button" class="primary wide" disabled>Làm bảng Research tuần</button>
@@ -71,6 +73,7 @@
   <h3>AI viết nhận xét</h3>
   <label class="field">API key cổng AI iKame <input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."></label>
   <button id="saveKey" type="button">Lưu và kiểm tra</button>
+  <div id="keyProgress" role="status" hidden><small>Đang hỏi cổng AI xem key dùng được không</small><progress></progress></div>
   <label class="field" id="modelRow" hidden>Model <select id="aiModel"></select><small>Model có chữ "lite" nhanh hơn nhưng nhận xét sơ sài hơn.</small></label>
   <details class="fold"><summary>Tuỳ chọn khác</summary>
   <h3>Khi tìm và phân tích</h3>

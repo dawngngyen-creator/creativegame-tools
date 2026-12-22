@@ -3,7 +3,7 @@
 (() => {
   const { matchesKeyword, parseCount } = globalThis.MgisCore;
   const PAGE_SIZE = 12;
-  const MAX_PAGES = 80;
+  const MAX_PAGES = 80, THEME_PAGES = 15;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const text = (el) => (el?.innerText || '').trim();
   const buttons = () => [...document.querySelectorAll('button')];
@@ -88,8 +88,9 @@
 
   async function selectApp(project) {
     if (text(appButton()).replace(/^App\s*/, '') === project) return;
-    appButton().click();
-    const box = await until(() => document.querySelector('input[placeholder="Search project..."]'), 'Không mở được danh sách app.');
+    const findBox = () => document.querySelector('input[placeholder="Search project..."]');
+    if (!findBox()) appButton().click(); // lần trước không thấy app thì danh sách vẫn đang mở
+    const box = await until(findBox, 'Không mở được danh sách app.');
     setValue(box, project);
     const option = await until(() => buttons().find((b) => b !== appButton() && text(b) === project),
       `Không thấy app "${project}". Kiểm tra lại tên, hoặc tài khoản của bạn chưa có quyền xem app này.`, 6000);
@@ -105,19 +106,19 @@
   }
 
   // Tìm một từ khoá trong tab đang mở và đọc hết các trang kết quả.
-  async function searchAll({ type, keyword, range, onPage }) {
+  async function searchAll({ type, keyword, range, onPage, maxPages = MAX_PAGES }) {
     const box = await until(searchBox, 'Không thấy ô tìm kiếm.');
     setValue(box, keyword);
     await sleep(200);
     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true, cancelable: true }));
     const seen = new Map();
     let total = 0;
-    for (let page = 0; page < MAX_PAGES; page++) {
+    for (let page = 0; page < maxPages; page++) {
       await waitForPage({ resourceType: TABS[type].resourceType, range, search: keyword, offset: page * PAGE_SIZE }, keyword);
       const info = pagination();
       total = info?.total || 0;
       if (!total) break;
-      if (total > MAX_PAGES * PAGE_SIZE) throw new Error(`Từ khoá "${keyword}" ra tới ${total} file. Hãy dùng từ khoá hẹp hơn.`);
+      if (total > maxPages * PAGE_SIZE) throw Object.assign(new Error(`Từ khoá "${keyword}" ra tới ${total} file. Hãy dùng từ khoá hẹp hơn.`), { code: 'TOO_MANY' });
       for (const row of readRows(type)) seen.set(row.id, row);
       onPage?.(info);
       if (info.to >= total) break;
@@ -129,7 +130,8 @@
 
   async function scrape({ project, keywords, range, onProgress }) {
     await until(() => document.querySelector('select[aria-label="Network"]') && appButton(),
-      'Hãy mở trang Media Libraries (?view=media) và đăng nhập trước.', 12000);
+      'Hãy mở trang Media Libraries (?view=media) và đăng nhập trước.', 12000).catch((error) => { throw Object.assign(error, { code: 'NOT_READY' }); });
+    performance.clearResourceTimings(); // quét nhiều game liên tiếp thì không nhận nhầm yêu cầu của game trước
     const network = document.querySelector('select[aria-label="Network"]');
     if (network.value !== 'AXON') setValue(network, 'AXON');
     await selectApp(project);
@@ -153,5 +155,24 @@
     return { rows: [...found.values()], updated };
   }
 
-  globalThis.MgisScraper = { scrape };
+  // Các game dùng chung tài khoản Axon, nên theme của game chưa khai báo vẫn tìm được theo tên. Chạy sau scrape() nên bộ lọc đã đúng.
+  async function searchThemes({ themes, isTheme, range, onProgress }) {
+    const found = new Map(), skipped = [];
+    performance.clearResourceTimings();
+    for (const type of ['playable', 'video']) {
+      await openTab(type);
+      for (const theme of themes) {
+        onProgress?.(`${TABS[type].tab} · ${theme}`);
+        try {
+          for (const row of await searchAll({ type, keyword: theme, range, maxPages: THEME_PAGES })) if (isTheme(row.name, theme)) found.set(row.id, row);
+        } catch (error) {
+          if (error.code !== 'TOO_MANY') throw error;
+          skipped.push(theme); // tên quá chung, ví dụ "Cat" khớp hàng trăm file
+        }
+      }
+    }
+    return { rows: [...found.values()], skipped: [...new Set(skipped)] };
+  }
+
+  globalThis.MgisScraper = { scrape, searchThemes };
 })();

@@ -24,17 +24,25 @@ Sau khi cập nhật, tải lại các tab SocialPeta và MGIS đang mở.
 
 Ở đầu màn hình chính: bấm **Đăng nhập** để đăng nhập Google (dùng khi đưa file tuần vào Drive), rồi bấm **Nhập key** để dán key của cổng AI iKame. Xong cả hai thì hai tính năng mới mở. Extension chỉ biết đã vào được Drive hay chưa, không đọc email hay file.
 
+## Pet xe bus: 3 câu cho tuần này
+
+Pet xe bus vàng nằm ở góc màn hình chính, bấm vào mới hỏi: tuần này ưu tiên game nào, thứ tự các game cần làm, bạn pic chính game nào. Bấm chọn rồi **Chốt tuần này**. Riêng thứ 2, nếu chưa trả lời thì pet có chấm đỏ và icon Creative Tools có dấu **?**. Muốn đổi thì bấm lại vào pet, chọn **Sửa**.
+
+Chốt xong, Research đưa đối thủ của game đứng trước lên trước (cả chỗ chọn app, bảng tuần và file xuất), còn Creative Order xếp game theo thứ tự này. Tuần nào không dùng pet thì giữ thứ tự mặc định. Nút của tab chỉ chuyển xanh khi đủ các game đã chốt. Game gõ thêm mà chưa khai trong **Sửa game** thì chưa đọc số được nên không tính.
+
 ## Mỗi tuần ra một file 3 tab
 
-1. **Research Creative**: mở **Research thị trường**, chọn app đối thủ, bấm **Làm bảng Research tuần**. Đầu bảng có **Tuần này nên làm gì?**: vài hướng đánh, mẫu để xem và số làm căn cứ. **Có tín hiệu** là mẫu còn chạy và impression mỗi ngày không thua mức giữa của đối thủ đó. Mẫu chỉ đẹp mà số yếu được ghi là tham khảo visual. Mẫu đã lên bảng ở tuần trước được tự bỏ qua.
-2. **Creative Order**: mở **Chỉ số creative**, chọn game, **Lấy số**, mở **Creative Order tuần** rồi lập. Lặp lại cho từng game, cuối cùng copy một lần nếu cần. AI dùng luôn bảng Research ở bước 1, nên hãy làm Research trước.
+1. **Research Creative**: mở **Research thị trường**, chọn app đối thủ (có sẵn 8 app hay dùng để bấm, tối đa 5 app mỗi lượt), bấm **Làm bảng Research tuần**. Đầu bảng có **Tuần này nên làm gì?**: vài hướng đánh, mẫu để xem và số làm căn cứ. **Có tín hiệu** là mẫu còn chạy và impression mỗi ngày không thua mức giữa của đối thủ đó. Mẫu chỉ đẹp mà số yếu được ghi là tham khảo visual. Mẫu đã lên bảng ở tuần trước được tự bỏ qua.
+2. **Creative Order**: bấm nút **Báo cáo creative**, chọn game, **Lấy số**. Sau đó bấm nút **Creative Order**, chọn game rồi lập. Lặp lại cho từng game, cuối cùng copy một lần nếu cần. AI dùng luôn bảng Research ở bước 1, nên hãy làm Research trước.
 3. **Báo cáo creative**: tự có khi **Lấy số** khoảng 7 ngày, gồm ảnh REF, chỉ số, nhận xét và hướng tiếp theo.
 4. Về màn hình chính, xem đủ 3 dấu tích rồi bấm **Xuất file tuần (3 tab)**. Google Drive tự mở, kéo file vừa tải vào đó rồi mở bằng Google Sheets. Không cần đăng nhập thêm nếu Chrome đã có tài khoản Google.
 
+Không cần đợi đủ cả ba: bước nào có dữ liệu thì có nút **Xuất** riêng. Ví dụ đầu tuần chỉ cần **Lấy số** rồi bấm **Xuất Báo cáo creative** ngay trong bảng Chỉ số.
+
 ## Chỉ số creative
 
-1. Bấm **Chỉ số creative**. Trang MGIS mở ra cùng bảng nhỏ ở góc phải, khung Creative Tools tự đóng. Bấm mũi tên trên bảng để quay lại.
-2. Chọn game. Ở **Phạm vi**, chọn cả game, hoặc **Creative của tôi** rồi chọn thư mục hay nhập theme.
+1. Bấm nút **Báo cáo creative** (xanh lá là đã xong, vàng là việc nên làm tiếp). Trang MGIS mở ra cùng bảng nhỏ ở góc phải, khung Creative Tools tự đóng. Bấm mũi tên trên bảng để quay lại.
+2. Ở **Phạm vi**, chọn cả một game, hoặc **Creative của tôi** rồi chọn thư mục hay nhập theme. Với creative của tôi thì không cần chọn game: extension đọc mã trong tên file (ISB là Sand Bus, IBT là Bus Traffic, ICF là Card Fall, ITS là Tidy Sort) rồi chỉ quét game đó. Chỉ nhập theme, không có mã, thì tìm ở mọi game trong **Sửa game**. Mỗi game một nút để xem riêng. Theme của game chưa có trong **Sửa game** nằm ở nhóm **Game khác**, có số nhưng không có mức so sánh.
 3. Bấm **Lấy số** và chờ 10–35 giây, đừng bấm vào trang trong lúc chạy.
 
 CTR được so với mức giữa của các file cùng loại. Creative mới chạy ít vẫn có nhận định: **Tiềm năng** là đã cao rõ, **Tạm cao** / **Tạm thấp** là đang nghiêng về đó nhưng còn có thể đổi, **Vừa lên** là dưới 30 impression. Trang MGIS không có install, chi phí hay ROAS, nên CTR cao chưa chắc là file có lãi. Nên chạy cùng một ngày mỗi tuần để có số so sánh.
@@ -43,13 +51,13 @@ CTR được so với mức giữa của các file cùng loại. Creative mới 
 
 - **Copy bảng**: mỗi creative một dòng kèm ảnh REF, tối đa 40 ảnh. Nơi dán không nhận ảnh thì dùng file tuần.
 - **Gợi ý hướng tiếp theo**: AI đề xuất hướng làm tiếp từ creative có tín hiệu, và việc nên research thêm.
-- **Creative Order tuần**: nhập số video, số PLA và mục tiêu (nếu có), chọn model, bấm **Lập Creative Order**. Mỗi game một dòng, copy ra đúng 11 cột của tab Creative Order. Người làm và deadline để trống cho bạn điền.
+- Nút **Creative Order**: chọn game đã lấy số trong tuần, nhập số video, số PLA và mục tiêu (nếu có), chọn model, bấm **Lập Creative Order**. Mỗi game một dòng, copy ra đúng 11 cột của tab Creative Order. Người làm và deadline để trống cho bạn điền.
 
 Hai phần AI dùng key của cổng AI iKame, bấm **Nhập key** ở màn hình chính rồi dán một lần là nhớ. Số liệu, ảnh creative và creative đối thủ đã lưu được gửi tới cổng này.
 
 ## Dành cho người ra bản mới
 
-1. Sửa code trong `extension/`. Thêm tính năng: thêm một mục vào `FEATURES` trong `extension/home.js`.
+1. Sửa code trong `extension/`. Ba nút của màn hình chính nằm ở `checklist()` trong `extension/week-file.js` và `OPEN` trong `extension/home.js`.
 2. Chạy `node build.mjs 2.1.0 "Có gì mới"`.
 3. Đưa cả thư mục lên nhánh `main` của repo ghi trong `extension/config.js`. Máy khác thấy bản mới sau vài phút.
 

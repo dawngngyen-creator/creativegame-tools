@@ -1,6 +1,7 @@
 // Dữ liệu cho bảng có ảnh và cho AI, cùng phần kiểm lại câu trả lời của AI. Không đụng tới trang nên kiểm thử được.
 (() => {
   const C = globalThis.MgisCore;
+  const OTHER_GAME = "Game khác"; // theme tìm được nhưng game chưa có trong “Sửa game”
   const SIGNALS = ["good", "potential", "leanHigh"];
   const LABEL = { playable: "Playable", video: "Video" };
   const MAX_SHOTS = 40, MAX_AI_IMAGES = 8, MAX_OWN = 40, MAX_COMPETITORS = 40;
@@ -27,11 +28,12 @@
   const ACTION = {
     good: "Làm thêm variant: giữ theme, đổi một yếu tố (hook, độ khó hoặc màu).", potential: "Theo dõi thêm, chuẩn bị sẵn 1–2 variant cùng theme.",
     average: "Giữ chạy, chưa cần làm thêm.", weak: "Dừng làm thêm theme này. Xem ROAS trước khi tắt.", leanHigh: "Chờ thêm số, xem lại sau vài ngày.",
-    leanLow: "Chờ thêm số, chưa tắt vội.", thin: "Chờ thêm số.", idle: "Kiểm tra vì sao chưa chạy."
+    leanLow: "Chờ thêm số, chưa tắt vội.", thin: "Chờ thêm số.", idle: "Kiểm tra vì sao chưa chạy.", alone: "Xem số trực tiếp, chưa kết luận được cao hay thấp."
   };
 
   function remark(r, benchmark) {
-    if (r.verdict === "thin" || benchmark === null) return "Số còn quá ít để so sánh.";
+    if (r.verdict === "thin") return "Số còn quá ít để so sánh.";
+    if (benchmark === null) return `CTR ${C.pct(r.ctr)}. Chưa đủ file cùng loại để có mức so sánh.`;
     const compared = `CTR ${C.pct(r.ctr)}, mức giữa của game là ${C.pct(benchmark)}`;
     return { good: `${compared}. Cao hơn rõ, số đã đủ chắc.`, potential: `${compared}. Cao hơn rõ dù mới chạy ít.`, average: `${compared}. Chênh lệch chưa rõ.`,
       weak: `${compared}. Thấp hơn rõ.`, leanHigh: `${compared}. Đang nghiêng về cao, số còn ít.`, leanLow: `${compared}. Đang nghiêng về thấp, số còn ít.` }[r.verdict];
@@ -41,7 +43,7 @@
   function snapshot(report, { images = {}, urls = {} }, next, codes) {
     const rows = report.rows.filter((r) => r.impr).map((r) => ({ id: r.id, type: r.type, theme: C.themeOf(r.name, codes), name: C.short(r.name), impr: r.impr, clicks: r.clicks, ctr: r.ctr, prev: r.prev, verdict: r.verdict, url: urls[r.id] || "", image: images[r.id] || "" }));
     const follow = Object.fromEntries((next?.follow || []).flatMap((f) => f.based_on.map((r) => [r.id, `Follow: ${f.title}. Đổi để test: ${f.change}`])));
-    return { game: report.game, mine: report.mine, rangeLabel: report.rangeLabel, updated: report.updated, groups: report.groups, idle: report.rows.length - rows.length, missing: report.missing, rows, follow };
+    return { game: report.game, mine: report.mine, rangeLabel: report.rangeLabel, updated: report.updated, groups: report.groups, idle: report.rows.length - rows.length, missing: report.missing, rows, follow, next: next && { follow: next.follow, research: next.research, avoid: next.avoid } };
   }
 
   function reportGroups(report) {
@@ -144,5 +146,25 @@
     return Object.entries(plans).map(([game, p], i) => [i ? "" : label, ...planCells(game, p)].map(cell).join("\t")).join("\n");
   }
 
-  globalThis.MgisNext = { PLAN_HEAD, monday, weekLabel, checkPlan, planCells, planHtml, planTsv, shotRows, aiRows, REPORT_COLUMNS, snapshot, reportGroups, reportCells, reportHtml, aiInput, checkAnswer, toLines };
+  // ---------- 3 câu trả lời đầu tuần: { priority: tên game, "" là không có; order: thứ tự game cần làm; main: game pic chính } ----------
+  const EMPTY_BRIEF = { priority: null, order: [], main: null };
+  const briefReady = (b) => b.priority !== null && b.order.length > 0 && Boolean(b.main);
+  // Game ưu tiên luôn đứng đầu; đổi ý thì game ưu tiên cũ rút khỏi danh sách.
+  const setPriority = (b, name) => ({ ...b, priority: name, order: [name, ...b.order.filter((g) => g !== name && (g !== b.priority || g === b.main))] });
+  // Pic chính mà chưa có trong danh sách thì chen ngay sau game ưu tiên. Đã xếp rồi thì giữ đúng chỗ người dùng xếp.
+  const setMain = (b, name) => ({ ...b, main: name, order: b.order.includes(name) ? b.order : b.priority ? [b.priority, name, ...b.order.filter((g) => g !== b.priority)] : [name, ...b.order] });
+  // Bỏ một game khỏi danh sách thì nó cũng thôi là ưu tiên hay pic chính, phải chọn lại.
+  const toggleGame = (b, name) => !b.order.includes(name) ? { ...b, order: [...b.order, name] }
+    : { priority: b.priority === name ? null : b.priority, main: b.main === name ? null : b.main, order: b.order.filter((g) => g !== name) };
+
+  const needsBrief = (briefs, now = new Date()) => now.getDay() === 1 && !briefs?.[monday(now).toLocaleDateString("sv-SE")]; // chỉ nhắc vào thứ 2
+
+  const rankGames = (names, brief) => { const order = brief?.order || [], at = (n) => order.includes(n) ? order.indexOf(n) : order.length; return [...names].sort((a, b) => at(a) - at(b)); };
+  const rankPlans = (plans, brief) => Object.fromEntries(rankGames(Object.keys(plans), brief).map((game) => [game, plans[game]]));
+  // Game đã chốt cho tuần mà chưa làm. Game gõ thêm nhưng chưa khai trong “Sửa game” thì chưa đọc số được nên không tính.
+  const briefLeft = (brief, configured, done) => (brief?.order || []).filter((game) => configured.includes(game) && !done.includes(game));
+  const briefTag = (game, brief) => { const tags = [brief?.priority === game && "ưu tiên", brief?.main === game && "bạn pic chính"].filter(Boolean); return tags.length ? ` (${tags.join(", ")})` : ""; };
+  const briefFocus = (game, brief) => brief ? { is_priority: brief.priority === game, is_main: brief.main === game, rank: brief.order.indexOf(game) + 1 || null, games_this_week: brief.order.length } : null;
+
+  globalThis.MgisNext = { needsBrief, EMPTY_BRIEF, briefReady, setPriority, setMain, toggleGame, rankGames, rankPlans, briefLeft, briefTag, briefFocus, OTHER_GAME, PLAN_HEAD, monday, weekLabel, checkPlan, planCells, planHtml, planTsv, shotRows, aiRows, REPORT_COLUMNS, snapshot, reportGroups, reportCells, reportHtml, aiInput, checkAnswer, toLines };
 })();

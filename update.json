@@ -1,14 +1,14 @@
 {
-  "version": "2.3.0",
-  "notes": "Dễ dùng hơn cho người mới: đăng nhập Google, nhập key, rồi 3 việc mỗi tuần. Research còn một nút, tự bỏ mẫu tuần trước, đưa ra hướng đánh kèm số.",
+  "version": "2.4.0",
+  "notes": "Pet xe bus: bấm vào để chốt game của tuần, Research và Creative Order tự xếp theo. Ba nút màu cho ba tab. Tự nhận game từ tên file, có thanh tiến trình, xuất riêng từng tab, có sẵn 8 đối thủ.",
   "files": [
     {
       "path": "app.css",
-      "sha256": "6da7d6822e28ed3c53dba9cd9c5b81e61d99e616a1cd7dae8ba771b76453ffbe"
+      "sha256": "f76e40a2cbb9228cf9c597e0c183ac3ec28eba8385ba0e5ca6a6e63335ccf81e"
     },
     {
       "path": "background.js",
-      "sha256": "000ff74f25f8753eb55d154a262c668646cc5e2de52677fe79fd02dd369ea91b"
+      "sha256": "d8a62430d8a517aa78b2b7b46e2e61a69e2fc31a418919c7a17ad04ca9323101"
     },
     {
       "path": "bg.svg",
@@ -24,11 +24,11 @@
     },
     {
       "path": "home.html",
-      "sha256": "60687bd066afe27a25721e0eb9ffc374a1197b53ebba23287a15c7c0a79bd75b"
+      "sha256": "e0976ea39fc6bc2c946e41515990217f12121778eda34b9e12e40ac68284b2a0"
     },
     {
       "path": "home.js",
-      "sha256": "42cfc24302b92c452c627c1f108af85f4505e99ccf9fe5ed5cca29f0030b65e6"
+      "sha256": "ae2bb99d12e3091fee380c6c93d9c54824cd3b4ac6a12ea9836031906a8dd75c"
     },
     {
       "path": "icons/128.png",
@@ -52,11 +52,11 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "09509d2269e23c33099410c733f56b4edfada36fe6e2792d55f4e9ce3e983509"
+      "sha256": "443a48bbcfbf1f2680dde3757e3581e5a58a79f1b78d9f934f5ccb4d55ead773"
     },
     {
       "path": "metrics/core.js",
-      "sha256": "dfdd07615805881d608ec7e2139dccc6fceaa2b96fd2a5242b3bb4e642fb3863"
+      "sha256": "39f974978703477ecd7b3894cc401dc9e10bc2802144d31a556e5157607ffab4"
     },
     {
       "path": "metrics/hook.js",
@@ -64,27 +64,31 @@
     },
     {
       "path": "metrics/next.js",
-      "sha256": "a199b306118b96eb6ba07a6dac4d7c91e9f6491247c4d09e25bc9b8399f7ad5b"
+      "sha256": "cc7154804768ee9c7555943eb0925494b33929031a38bbc517c8b2cb610f2709"
     },
     {
       "path": "metrics/panel.js",
-      "sha256": "888756adc824dbc1a43028ef44f641aa8d2b32f918fa292ffe5145e96e65a3fa"
+      "sha256": "ec671b42c172bc11f2833900a37c5f1618bbf30a1b2a429e6ba5ea151dfbd972"
     },
     {
       "path": "metrics/scraper.js",
-      "sha256": "2f2b58cde58adb7b96cd31a0e2f8d76be86f253074f1ecf14a0e19c400a381f2"
+      "sha256": "db4d39144c8f5047076d1bb7d49bc73e11f271a263fa3c3a53cadfbf4b2f0e8d"
     },
     {
       "path": "metrics/thumbs.js",
       "sha256": "8aab732e9276a9544db68d9db5c77a4600f83fe88a6797c1f67630fb49af6cae"
     },
     {
+      "path": "pet.js",
+      "sha256": "c866af707894a9d8611196df841b6e8d42a44e69a4b29daff8e6cbb31373b9d6"
+    },
+    {
       "path": "research/ai.js",
-      "sha256": "c38f2ec95932c00a7bd3e4d957ee21b50f4673f606d3888e81b34c8c8aac7dff"
+      "sha256": "fdc47598a9441ecc945dc5b7b1df0fb2c06677e5a653eab9859b84d5290be507"
     },
     {
       "path": "research/core.js",
-      "sha256": "e06c7fd05db122b9dc15bd816ffa0059a4f3d23743e614a977417fd477916f31"
+      "sha256": "f5ae1483ea6342324e81c0ec7cea1b8ab1ab8bee9759829fea9cad0036238d1f"
     },
     {
       "path": "research/driver.js",
@@ -112,11 +116,11 @@
     },
     {
       "path": "research/panel.html",
-      "sha256": "462353bfaa928ff26538c5c9ef5bd22b20c47e1c86312d260f10ae3aaf855a44"
+      "sha256": "2d9feb60231327c972ec65e50ee57fa7e126aeae9362c42076bee04d9c45a70b"
     },
     {
       "path": "research/panel.js",
-      "sha256": "4f8aad7a61cbdf1a7ffdc20c7f29598f8c2536cf82b68d44f36b5e08fa6d675a"
+      "sha256": "712f21534f658da27799cc753f5e5ad0f3407b84b16a8245e824aa8cf92316e7"
     },
     {
       "path": "research/sheet.js",
@@ -124,7 +128,7 @@
     },
     {
       "path": "research/theme.css",
-      "sha256": "24064a4c3d29476f5ba51e3ea1f4dd6b239269963350d72d11f89d68f45e4298"
+      "sha256": "cf5c774a865e462f8e8fef2fad29090d0cf7c5331726ae44df39232f2706b8b5"
     },
     {
       "path": "update-page.js",
@@ -140,7 +144,7 @@
     },
     {
       "path": "week-file.js",
-      "sha256": "b11169d5dd399d0e1dc8f03b5f796d22d4831d534325d412472379fc4e332b3f"
+      "sha256": "4ab5d29721d9813659c3f7ee8f1e9fce8ac09822f08d90562d3375f860be82d4"
     },
     {
       "path": "worker.html",

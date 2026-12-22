@@ -1,3 +1,5 @@
+importScripts("metrics/core.js", "metrics/next.js");
+
 chrome.action.onClicked.addListener((tab) => {
   if (tab.windowId !== undefined) chrome.sidePanel.open({ windowId: tab.windowId }).catch(console.error);
 });
@@ -14,6 +16,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   // Phải gọi open() ngay, chờ việc khác là Chrome coi như không phải người dùng bấm.
   if (message?.type === "open-home") chrome.sidePanel.open({ windowId: sender.tab.windowId }).catch(console.error);
   if (message?.type === "open-ai-settings") chrome.tabs.create({ url: chrome.runtime.getURL("research/panel.html?full#settings") });
+  if (message?.type === "export") chrome.tabs.create({ url: chrome.runtime.getURL(`home.html?export=${encodeURIComponent(message.tab)}`) });
   if (message?.type !== "worker-start") return false;
   starting ??= openWorker().finally(() => { starting = undefined; });
   starting.then(() => reply({ ok: true }), (error) => { console.error(error); reply({ ok: false, message: error.message }); });
@@ -25,3 +28,16 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 chrome.tabs.onUpdated.addListener((_id, change, tab) => {
   if (change.status === "complete" && tab.url?.startsWith("https://drive.google.com/drive")) chrome.storage.local.set({ googleReady: true });
 });
+
+// Thứ 2 mà chưa trả lời 3 câu của pet thì icon có dấu "?". Ngày khác không nhắc.
+async function markWeek() {
+  const { briefs } = await chrome.storage.local.get("briefs"), nudge = globalThis.MgisNext.needsBrief(briefs);
+  await chrome.action.setBadgeBackgroundColor({ color: "#fcd34d" });
+  await chrome.action.setBadgeText({ text: nudge ? "?" : "" });
+}
+const refreshMark = () => markWeek().catch(console.error);
+chrome.alarms.create("week", { periodInMinutes: 60 });
+chrome.alarms.onAlarm.addListener(refreshMark);
+chrome.runtime.onStartup.addListener(refreshMark);
+chrome.storage.local.onChanged.addListener((changes) => { if (changes.briefs) refreshMark(); });
+refreshMark();

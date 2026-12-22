@@ -3,17 +3,14 @@
   if (document.getElementById('mgis-report-host')) return;
   const C = globalThis.MgisCore;
   const N = globalThis.MgisNext;
+  const { keywordsOf } = C;
+  const { OTHER_GAME } = N;
   const RANGES = { last_7d: '7 ngày gần nhất', yesterday: 'Hôm qua', last_month: 'Tháng (Last month)' };
-  const DEFAULT_GAMES = [
-    { name: 'Sand Bus', project: 'iB Sand Bus', keywords: 'ISB, BegaSand' },
-    { name: 'Bus Traffic', project: 'iB Bus Traffic', keywords: 'IBT, ICF' },
-    { name: 'Tidy Sort', project: 'iB Tidify Sort', keywords: 'ITS, TidySort' },
-  ];
   const MAX_HISTORY = 60, KEEP_WEEKS = 4;
   const JOB_KEY = 'mgis-report-job';
   const JOB_TTL = 2 * 60 * 1000;
   const OPEN_TTL = 5 * 60 * 1000; // đủ thời gian đăng nhập
-  const state = { games: DEFAULT_GAMES, report: null, shots: null, next: null, sort: 'impr' };
+  const state = { games: C.gamesOf(), report: null, shots: null, next: null, views: [], failed: [], tab: 'report', sort: 'impr' };
 
   const host = document.createElement('div');
   host.id = 'mgis-report-host';
@@ -37,9 +34,17 @@ header button{background:#ffffff26;border-color:#ffffff66;border-radius:18px;pad
 header button{display:grid;place-items:center;width:32px;height:32px;padding:0!important;border-radius:50%!important}svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 h1{font-size:15px;margin:0;flex:1}h2{font-size:15px;margin:24px 0 8px}
 .bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 16px}.bar .full{grid-column:1/-1}.bar .go{grid-column:1/-1;display:flex;gap:8px}.go .primary{flex:1;min-height:38px;border-radius:19px}
-#panel select{width:100%}#status:empty{display:none}#status{grid-column:1/-1}
-summary{cursor:pointer;font-size:15px;font-weight:700;padding:4px 0}#plan{margin-top:18px}
+#panel select{width:100%}#progress{flex:none;order:9;padding:10px 16px 14px;background:#fff;border-top:1px solid #dbe5fa;box-shadow:0 -8px 20px #12358f1a;font-size:13px}#progress div{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}#elapsed{flex:none;color:#4b5563;font-variant-numeric:tabular-nums}
+#progress i{display:block;height:8px;border-radius:8px;background:#dbe5fa;overflow:hidden}#progress i::after{content:"";display:block;width:35%;height:100%;border-radius:8px;background:linear-gradient(90deg,#4a32c4,#2a6fe8);animation:run 1.3s ease-in-out infinite}@keyframes run{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
+#status:empty{display:none}#status{padding:10px 16px 0}
+summary{cursor:pointer;font-size:15px;font-weight:700;padding:4px 0}
 .planform{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px}.planform .full{grid-column:1/-1}.planform input{width:100%}
+#views{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#views [aria-pressed=true]{background:#2355d4;border-color:#2355d4;color:#fff}
+#tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px 0}#tabs button{text-align:left;padding:9px 12px;border-radius:14px;border:2px solid transparent;background:#e3e8f4;color:#33415f}#tabs b,#tabs small{display:block}#tabs small{font-size:12px;line-height:16px;margin-top:2px;overflow-wrap:anywhere}
+#tabs .todo{background:#fcd34d;color:#3b2500}#tabs .done{background:#15803d;color:#fff}#tabs [aria-selected=true]{border-color:#14234a;box-shadow:0 0 0 2px #fff inset}
+#form{padding:8px 0 0}#form>summary{padding:4px 16px;font-size:14px}#order{overflow:auto;min-height:0;padding:4px 16px 20px;font-size:13px;line-height:20px}
+#result details,#more{margin-top:12px;border-top:1px solid #dbe5fa;padding-top:8px}#more .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.verdict{margin:12px 0 0;padding:10px 14px;border-radius:14px;background:#eef0f3}.verdict b{display:block;font-size:14px}.verdict.do{background:#dcfce7;color:#0f5128}.verdict.stop{background:#fee2e2;color:#8a1c1c}
 #tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .idea{padding:12px 14px;margin:0 0 10px;border-radius:14px;background:#eef3ff}.idea h3{font-size:14px;line-height:20px;margin:0 0 6px}.idea dl{display:grid;grid-template-columns:88px 1fr;gap:4px 10px;margin:0}.idea dt{color:#4b5563}.idea dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}
 label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#4b5563}
@@ -53,38 +58,76 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
 .note{color:#4b5563;font-size:12px}.game{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #dbe5fa}.game input{min-width:0;width:100%}
 @container (min-width:700px){.game{grid-template-columns:1fr 1.3fr 1.6fr auto;border:0}.bar{grid-template-columns:repeat(3,1fr)}.bar .full{grid-column:auto}}
 @container (max-width:699px){th,td{padding:6px 5px;font-size:12px}}
-@media (prefers-reduced-motion:reduce){#panel{transition:none}}
+@media (prefers-reduced-motion:reduce){#panel{transition:none}#progress i::after{animation-duration:4s}}
 </style>
 <button id="open" class="primary">Báo cáo creative</button>
 <section id="panel" role="dialog" aria-label="Báo cáo creative" hidden>
   <header><button id="back" title="Về Creative Tools" aria-label="Về Creative Tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Chỉ số creative</h1><button id="expand" hidden title="Mở rộng" aria-label="Mở rộng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6"/></svg></button><button id="close" title="Đóng" aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div id="tabs" role="tablist"><button id="tabReport" role="tab"><b>1. Báo cáo creative</b><small></small></button><button id="tabOrder" role="tab"><b>2. Creative Order</b><small></small></button></div>
+  <span id="status" role="status"></span>
+  <details id="form" open><summary>Chọn creative cần xem số</summary>
   <div class="bar">
-    <label>Game<select id="game"></select></label>
-    <label>Khoảng thời gian<select id="range"></select></label>
-    <label class="full">Phạm vi<select id="scope"><option value="all">Tất cả creative của game</option><option value="mine">Creative của tôi</option></select></label>
-    <div class="go"><button id="run" class="primary">Lấy số</button><button id="edit">Sửa game</button></div><span id="status" role="status"></span>
+    <label class="full">Phạm vi<select id="scope"><option value="all">Tất cả creative của một game</option><option value="mine">Creative của tôi, ở mọi game</option></select></label>
+    <label id="gameField">Game<select id="game"></select></label>
+    <label id="rangeField">Khoảng thời gian<select id="range"></select></label>
+    <div class="go"><button id="run" class="primary">Lấy số</button><button id="edit">Sửa game</button></div>
   </div>
   <div id="mine" class="mine" hidden>
     <label>Theme hoặc tên file, mỗi dòng một mục<textarea id="names" spellcheck="false" placeholder="Otter&#10;Blossom_IBT_D1_EN.mp4"></textarea></label>
     <div class="acts"><button id="pick">Chọn thư mục</button><input id="folder" type="file" webkitdirectory multiple hidden><button id="clear">Xoá danh sách</button><span id="count" class="note"></span></div>
   </div>
-  <div id="body" hidden><div id="games" hidden></div><div id="tools" hidden><button id="next" class="primary">Gợi ý hướng tiếp theo</button><button id="copyTable">Copy bảng</button><button id="copy">Copy chữ</button><button id="csv">Tải CSV</button></div><div id="ideas"></div>
-  <details id="plan" hidden><summary>Creative Order tuần</summary>
-    <div class="planform"><label>Tuần<select id="planWeek"></select></label><label>Model phân tích<select id="planModel"><option value="">Chưa có key AI</option></select></label>
-      <label>Số video<input id="planVideo" type="number" min="0" max="99" value="12"></label><label>Số PLA<input id="planPla" type="number" min="0" max="99" value="12"></label>
+  </details>
+  <div id="progress" role="status" hidden><div><span id="doing"></span><span id="elapsed"></span></div><i></i></div>
+  <div id="body" hidden><div id="games" hidden></div><div id="views" role="group" aria-label="Game đang xem" hidden></div><div id="quick"></div>
+    <div id="tools" hidden><button id="next" class="primary">Gợi ý hướng tiếp theo</button><button id="exportReport">Xuất Báo cáo creative</button><button id="toOrder">Sang Creative Order</button></div>
+    <div id="ideas"></div><div id="result"></div>
+    <details id="more" hidden><summary>Copy và xuất kiểu khác</summary><div class="row"><button id="exportAll">Xuất file tuần (3 tab)</button><button id="copyTable">Copy bảng</button><button id="copy">Copy chữ</button><button id="csv">Tải CSV</button></div></details></div>
+  <div id="order" hidden>
+    <div id="planEmpty" hidden><h2>Cần có số trước</h2><p>Creative Order dựa vào creative nào của bạn đang chạy tốt. Lấy số 7 ngày của game trước, rồi quay lại đây.</p><button id="toReport" class="primary">Sang Báo cáo creative</button></div>
+    <div id="planForm" class="planform"><label>Game<select id="planGame"></select></label><label>Tuần<select id="planWeek"></select></label>
+      <label>Số video cần làm<input id="planVideo" type="number" min="0" max="99" value="12"></label><label>Số PLA cần làm<input id="planPla" type="number" min="0" max="99" value="12"></label>
       <label class="full">Mục tiêu tuần này, bỏ trống thì AI đề xuất<input id="planGoal" placeholder="Ví dụ: Scale sản phẩm, dò tín hiệu creative win"></label>
-      <button id="planRun" class="primary full">Lập Creative Order</button></div><div id="planOut"></div></details><div id="result"></div></div>
+      <label class="full">Model phân tích<select id="planModel"><option value="">Chưa có key AI</option></select></label>
+      <button id="planRun" class="primary full">Lập Creative Order</button></div><p id="planWait" class="note"></p><div id="planOut"></div></div>
 </section>`;
   const $ = (id) => root.getElementById(id);
   const el = (tag, props = {}, ...children) => { const n = Object.assign(document.createElement(tag), props); n.append(...children); return n; };
 
-  function status(message, isError = false) { $('status').textContent = message; $('status').className = isError ? 'err' : ''; }
+  function status(message, isError = false) { $('status').textContent = $('doing').textContent = message; $('status').className = isError ? 'err' : ''; }
 
   // Chưa có gì để xem thì bảng chỉ còn phần chọn, cho đỡ che trang.
   function layout() {
     $('panel').classList.toggle('report', !!state.report);
-    $('tools').hidden = $('expand').hidden = $('plan').hidden = !state.report;
-    $('body').hidden = !state.report && $('games').hidden;
+    const order = state.tab === 'order';
+    $('tools').hidden = $('more').hidden = $('expand').hidden = !state.report;
+    $('form').hidden = order;
+    $('order').hidden = !order;
+    $('body').hidden = order || (!state.report && $('games').hidden);
+    $('tabReport').setAttribute('aria-selected', String(!order));
+    $('tabOrder').setAttribute('aria-selected', String(order));
+  }
+
+  const thisWeek = () => N.monday(new Date()).toLocaleDateString('sv-SE');
+  const weekReports = async () => (await chrome.storage.local.get('reports')).reports?.[thisWeek()] || {};
+
+  // Xanh lá là xong, vàng là việc nên làm tiếp.
+  async function drawTabs() {
+    const brief = await briefOf(thisWeek()), names = state.games.map((g) => g.name);
+    const games = Object.keys(await weekReports()), plans = await plansOf();
+    const orders = [...new Set(Object.entries(plans).filter(([week]) => week >= thisWeek()).flatMap(([, list]) => Object.keys(list)))];
+    const set = (id, done, todo, text) => { $(id).className = done ? 'done' : todo ? 'todo' : ''; $(id).querySelector('small').textContent = text; };
+    const noReport = N.briefLeft(brief, names, games), noOrder = N.briefLeft(brief, names, orders);
+    const progress = (done, left) => left.length ? `Đã có: ${done.join(', ')}. Còn: ${left.join(', ')}` : `✓ Xong: ${done.join(', ')}`;
+    set('tabReport', games.length && !noReport.length, true, games.length ? progress(games, noReport) : 'Chưa làm');
+    set('tabOrder', orders.length && !noOrder.length, games.length, orders.length ? progress(orders, noOrder) : games.length ? 'Chưa làm, làm tiếp ở đây' : 'Cần có báo cáo trước');
+  }
+
+  async function showTab(tab) {
+    state.tab = tab;
+    status('');
+    layout();
+    await drawTabs();
+    if (tab === 'order') await openPlan();
   }
 
   function showPanel(open) { $('panel').hidden = !open; $('open').hidden = open; }
@@ -114,7 +157,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
       if (!games.length || games.some((g) => !g.name || !g.project || !g.keywords.split(',').some((k) => k.trim()))) return status('Mỗi game cần đủ tên, app và từ khoá.', true);
       if (new Set(games.map((g) => g.name)).size !== games.length) return status('Tên game bị trùng.', true);
       await chrome.storage.local.set({ games });
-      state.games = games; fillGames(); box.hidden = true; layout(); status('Đã lưu danh sách game.');
+      state.games = games; fillGames(); refreshNames(); box.hidden = true; layout(); status('Đã lưu danh sách game.');
     };
     box.replaceChildren(el('h2', { textContent: 'Danh sách game' }),
       el('p', { className: 'note', textContent: 'Tài khoản Axon dùng chung cho nhiều game, nên file được lọc theo từ khoá. Từ khoá phải là một cụm trọn trong tên file, ví dụ ISB trong Cute1_ISB_P1.' }),
@@ -122,24 +165,18 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     box.hidden = false; layout();
   }
 
-  const keywordsOf = (g) => g.keywords.split(',').map((k) => k.trim()).filter(Boolean);
   const allCodes = () => state.games.flatMap(keywordsOf);
   const readNames = () => C.parseNames($('names').value.split('\n'), allCodes());
 
   function refreshNames() {
-    $('mine').hidden = $('scope').value !== 'mine';
+    const mine = $('scope').value === 'mine';
+    $('mine').hidden = !mine;
+    $('gameField').hidden = mine; // chỉ cần đúng theme, game nào cũng được quét
+    $('rangeField').classList.toggle('full', mine);
     const { wanted, ignored } = readNames();
     const folder = ignored.find((x) => /[\\/]/.test(x) && !/\.[a-z0-9]{2,5}$/i.test(x));
     $('count').textContent = folder ? 'Chrome không cho đọc thư mục từ đường dẫn dán vào. Bấm “Chọn thư mục” để trỏ tới nó.'
-      : `${wanted.length} theme${wanted.length ? `: ${wanted.map((w) => w.theme).join(', ')}` : ''}${ignored.length ? `. Bỏ qua ${ignored.length} dòng không phải mp4/html/zip` : ''}. Chỉ đọc tên file, không tải file lên đâu cả.`;
-  }
-
-  // Đoán game theo mã trong tên file để khỏi phải chọn tay.
-  function guessGame() {
-    const { wanted } = readNames();
-    const score = (g) => wanted.flatMap((w) => w.files).filter((f) => C.matchesKeyword(f, keywordsOf(g))).length;
-    const best = state.games.map((g) => ({ g, n: score(g) })).sort((a, b) => b.n - a.n)[0];
-    if (best?.n) $('game').value = best.g.name;
+      : `${wanted.length} theme${wanted.length ? `: ${wanted.map((w) => w.theme).join(', ')}` : ''}${ignored.length ? `. Bỏ qua ${ignored.length} dòng không phải mp4/html/zip` : ''}${wanted.length ? `. Sẽ tìm ở ${C.gamesFor(wanted, state.games).map((g) => g.name).join(', ')}` : ''}. Chỉ đọc tên file, không tải file lên đâu cả.`;
   }
 
   function addFolder(files) {
@@ -147,7 +184,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     if (!names.length) return status('Thư mục này không có file mp4, html hay zip.', true);
     const lines = $('names').value.split('\n').map((l) => l.trim()).filter(Boolean);
     $('names').value = [...new Set([...lines, ...names])].join('\n');
-    guessGame(); refreshNames(); status(`Đã thêm ${names.length} file từ thư mục.`);
+    refreshNames(); status(`Đã thêm ${names.length} file từ thư mục.`);
   }
 
   function table(type) {
@@ -169,18 +206,30 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     sort.value = state.sort;
     const compare = rep.baselineAt ? `So với lần lấy số ngày ${new Date(rep.baselineAt).toLocaleDateString('vi-VN')}.`
       : 'Chưa có số tuần trước để so. Tiện ích so được khi có lần chạy “7 ngày” cách đây 6–15 ngày trên máy này.';
-    const nodes = [el('h2', { textContent: `${rep.game} · ${rep.mine ? 'Creative của tôi · ' : ''}${rep.rangeLabel}` }), el('p', { className: 'note', textContent: `Trang cập nhật số lúc ${rep.updated}. ${compare}` }),
-      el('h2', { textContent: 'Phân tích' }), el('ul', { className: 'ins' }, ...rep.insights.map((i) => el('li', {}, el('b', { textContent: i.title }), i.text))),
-      el('p', { className: 'note', textContent: 'Đánh giá so CTR từng file với CTR ở giữa của các file cùng loại. “Tạm cao”, “Tạm thấp” là file mới chạy, số còn ít nên có thể đổi. Trang không có install, chi phí hay ROAS, nên CTR cao chưa chắc là file có lãi.' }), sort];
-    if (rep.missing.length) {
-      nodes.splice(2, 0, el('h2', { textContent: `Không thấy trên Axon · ${rep.missing.length}` }),
-        el('ul', {}, ...rep.missing.map((m) => el('li', { textContent: m }))), el('p', { className: 'note', textContent: 'Không có file nào của game này mang theme trên. Có thể chưa upload, đã đổi theme khi upload, hoặc thuộc game khác.' }));
-    }
-    for (const [type, label] of [['playable', 'Playable'], ['video', 'Video']]) {
-      const g = rep.groups[type];
-      nodes.push(el('h2', { textContent: `${label} · ${g.count} file · ${C.num(g.impr)} impr · CTR ${C.pct(g.ctr)}` }), g.count ? table(type) : el('p', { textContent: 'Không có file nào.' }));
-    }
+    const fold = (title, ...children) => el('details', {}, el('summary', { textContent: title }), ...children);
+    const nodes = [fold('Phân tích', el('p', { className: 'note', textContent: `${rep.rangeLabel}. Trang cập nhật số lúc ${rep.updated}. ${compare}` }),
+      el('ul', { className: 'ins' }, ...rep.insights.map((i) => el('li', {}, el('b', { textContent: i.title }), i.text))),
+      el('p', { className: 'note', textContent: 'Đánh giá so CTR từng file với CTR ở giữa của các file cùng loại. “Tạm cao”, “Tạm thấp” là file mới chạy, số còn ít nên có thể đổi. Trang không có install, chi phí hay ROAS, nên CTR cao chưa chắc là file có lãi.' }))];
+    if (rep.missing.length) nodes.push(fold(`Không thấy trên Axon · ${rep.missing.length}`, el('ul', {}, ...rep.missing.map((m) => el('li', { textContent: m }))),
+      el('p', { className: 'note', textContent: 'Đã tìm theo tên trong cả tài khoản Axon. Có thể chưa upload, hoặc đã đổi theme khi upload.' })));
+    if (state.failed.length) nodes.push(fold('Chưa đọc được', el('ul', {}, ...state.failed.map((text) => el('li', { textContent: text })))));
+    const groups = [['playable', 'Playable'], ['video', 'Video']].filter(([type]) => rep.groups[type].count);
+    nodes.push(fold('Bảng số từng file', sort, ...groups.flatMap(([type, label]) => { const g = rep.groups[type]; return [el('h2', { textContent: `${label} · ${g.count} file · ${C.num(g.impr)} impr · CTR ${C.pct(g.ctr)}` }), table(type)]; })));
+    const open = [...$('result').children].filter((d) => d.open).map((d) => d.firstChild.textContent); // vẽ lại thì giữ phần đang mở
+    for (const node of nodes) node.open = open.includes(node.firstChild.textContent);
+    renderQuick();
     $('result').replaceChildren(...nodes);
+  }
+
+  // Ba câu cần biết ngay: làm thêm gì, dừng gì, còn lại thì sao.
+  function renderQuick() {
+    const rows = state.report.rows, by = (...verdicts) => rows.filter((r) => verdicts.includes(r.verdict)).sort((a, b) => b.impr - a.impr);
+    const text = (list) => list.slice(0, 4).map((r) => `${C.themeOf(r.name, allCodes())} (${r.type === 'video' ? 'video' : 'PLA'}, ${C.num(r.impr)} impr, CTR ${C.pct(r.ctr)})`).join(', ') + (list.length > 4 ? ` và ${list.length - 4} file khác` : '');
+    const good = by('good', 'potential'), weak = by('weak'), rest = rows.length - good.length - weak.length;
+    const box = (kind, title, body) => el('div', { className: `verdict ${kind}` }, el('b', { textContent: title }), body);
+    $('quick').replaceChildren(el('h2', { textContent: `${state.report.game}${state.report.mine ? ', creative của tôi' : ''}: ${rows.length} file` }),
+      box('do', 'Nên làm thêm', good.length ? text(good) : 'Chưa có file nào nổi bật rõ.'),
+      ...(weak.length ? [box('stop', 'Nên dừng làm thêm', text(weak))] : []), ...(rest ? [box('', 'Còn lại', `${rest} file bình thường hoặc còn ít số, xem lại sau vài ngày.`)] : []));
   }
 
   // Tải lại trang để lấy số mới nhất, rồi tự chạy tiếp từ việc đã ghi trong sessionStorage.
@@ -203,43 +252,98 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     run(job);
   }
 
+  // Đọc cả game để có mức CTR giữa, rồi mới lọc theo theme.
+  async function readGame(game, range, wanted, onProgress) {
+    const keywords = keywordsOf(game);
+    const { rows, updated } = await globalThis.MgisScraper.scrape({ project: game.project, keywords, range, onProgress });
+    if (!rows.length) throw new Error('Không có file nào khớp từ khoá. Kiểm tra lại danh sách game.');
+    const now = Date.now(), gameKey = `${game.project}|${keywords.join(',').toLowerCase()}`;
+    const { history = [] } = await chrome.storage.local.get('history');
+    const baseline = C.findBaseline(history, gameKey, range, now);
+    const slim = rows.map(({ id, impr, clicks }) => ({ id, impr, clicks }));
+    const sameDay = (h) => h.gameKey === gameKey && h.range === range && new Date(h.at).toDateString() === new Date(now).toDateString();
+    await chrome.storage.local.set({ history: [...history.filter((h) => !sameDay(h)), { gameKey, range, at: now, rows: slim }].slice(-MAX_HISTORY) });
+    return { game: game.name, range, rangeLabel: RANGES[range], updated, baselineAt: baseline?.at, mine: !!wanted, ...C.analyze(rows, { baseline, wanted, codes: allCodes() }) };
+  }
+
+  // Mỗi game một báo cáo riêng, có ảnh và gợi ý riêng. Đổi game thì cất phần đang xem lại.
+  function openView(index) {
+    const current = state.views.find((v) => v.report === state.report);
+    if (current) Object.assign(current, { shots: state.shots, next: state.next });
+    Object.assign(state, state.views[index]);
+    $('views').hidden = state.views.length < 2;
+    $('views').replaceChildren(...state.views.map(({ report }, i) => {
+      const button = el('button', { textContent: `${report.game} · ${report.rows.length} file`, onclick: () => openView(i) });
+      button.setAttribute('aria-pressed', String(i === index));
+      return button;
+    }));
+    render(); renderNext(); layout();
+  }
+
   async function run({ range, scope }) {
-    const game = state.games.find((g) => g.name === $('game').value);
     const wanted = scope === 'mine' ? readNames().wanted : undefined;
+    const games = wanted ? C.gamesFor(wanted, state.games) : state.games.filter((g) => g.name === $('game').value);
     await busy(async () => {
       status('Đang mở app… Đừng bấm vào trang trong lúc chạy.');
-      const keywords = keywordsOf(game);
-      const { rows, updated } = await globalThis.MgisScraper.scrape({ project: game.project, keywords, range, onProgress: status });
-      if (!rows.length) throw new Error('Không có file nào khớp từ khoá. Kiểm tra lại danh sách game.');
-      const now = Date.now();
-      const gameKey = `${game.project}|${keywords.join(',').toLowerCase()}`;
-      const { history = [] } = await chrome.storage.local.get('history');
-      const baseline = C.findBaseline(history, gameKey, range, now);
-      Object.assign(state, { shots: null, next: null });
-      state.report = { game: game.name, range, rangeLabel: RANGES[range], updated, baselineAt: baseline?.at, mine: !!wanted, ...C.analyze(rows, { baseline, wanted, codes: allCodes() }) };
-      const slim = rows.map(({ id, impr, clicks }) => ({ id, impr, clicks }));
-      const sameDay = (h) => h.gameKey === gameKey && h.range === range && new Date(h.at).toDateString() === new Date(now).toDateString();
-      await chrome.storage.local.set({ history: [...history.filter((h) => !sameDay(h)), { gameKey, range, at: now, rows: slim }].slice(-MAX_HISTORY) });
-      render(); renderNext(); layout();
+      const reports = [], failed = [];
+      async function readOtherGames(missing) {
+        const lost = wanted.filter((w) => missing.includes(w.theme));
+        if (!lost.length) return;
+        const { rows, skipped } = await globalThis.MgisScraper.searchThemes({ range, themes: lost.map((w) => w.theme), onProgress: (text) => status(`Tìm ở game khác · ${text}`),
+          isTheme: (name, theme) => C.themeOf(name, allCodes()).toLowerCase() === theme.toLowerCase() });
+        if (skipped.length) failed.push(`Game khác: tên ${skipped.join(', ')} quá chung, hãy nhập tên đầy đủ hơn.`);
+        if (rows.length) reports.push({ game: OTHER_GAME, range, rangeLabel: RANGES[range], updated: reports[0].updated, mine: true, ...C.analyze(rows, { wanted: lost, codes: allCodes() }) });
+      }
+      for (const [i, game] of games.entries()) {
+        const step = games.length > 1 ? `${game.name} (${i + 1}/${games.length}) · ` : '';
+        try {
+          reports.push(await readGame(game, range, wanted, (text) => status(step + text)));
+        } catch (error) {
+          if (!wanted || error.code === 'NOT_READY') throw error;
+          console.error('[Chỉ số creative]', game.name, error); // một game lỗi thì vẫn đọc tiếp các game khác
+          failed.push(`${game.name}: ${error.message}`);
+        }
+      }
+      if (!reports.length) throw new Error(failed.join(' '));
+      const first = C.findMissing(reports.flatMap((r) => r.rows), wanted, allCodes());
+      if (first.missing.length) await readOtherGames(first.missing);
+      const found = reports.filter((r) => r.rows.length), total = C.findMissing(reports.flatMap((r) => r.rows), wanted, allCodes());
+      if (!found.length) throw new Error(`Không thấy theme nào trên Axon. Kiểm tra lại tên theme.${failed.length ? ` Chưa đọc được ${failed.join(' ')}` : ''}`);
+      for (const r of found) r.missing = total.missing; // theme thiếu là thiếu ở mọi game, không phải ở riêng game nào
+      Object.assign(state, { failed, views: found.map((report) => ({ report, shots: null, next: null })) });
+      openView(0);
       let kept = '';
+      $('form').open = false;
       if (range === 'last_7d') {
-        try { await takeShots(); } catch (error) { console.warn('[Chỉ số creative] Lưu báo cáo không có ảnh', error); kept = ' Chưa chụp được ảnh.'; }
-        await keepForWeek();
+        for (const i of state.views.keys()) {
+          openView(i);
+          try { await takeShots(); } catch (error) { console.warn('[Chỉ số creative] Lưu báo cáo không có ảnh', error); kept = ' Chưa chụp đủ ảnh.'; }
+          await keepForWeek();
+        }
+        openView(0);
         kept += ' Đã đưa vào file tuần.';
       }
-      status((wanted ? `Xong: thấy ${state.report.foundThemes}/${wanted.length} theme${state.report.missing.length ? `, thiếu ${state.report.missing.length} mục` : ''}.` : `Xong: ${rows.length} file.`) + kept);
+      const where = found.map((r) => `${r.game} ${r.rows.length} file`).join(', ');
+      status((wanted ? `Xong: thấy ${total.foundThemes}/${wanted.length} theme (${where})${total.missing.length ? `, thiếu ${total.missing.length} mục` : ''}.${failed.length ? ` Có ${failed.length} chỗ chưa đọc được, xem ở dưới.` : ''}` : `Xong: ${found[0].rows.length} file.`) + kept);
     });
   }
 
-  const CONTROLS = ['run', 'edit', 'game', 'range', 'scope', 'names', 'pick', 'clear', 'next', 'planRun', 'copyTable', 'copy', 'csv'];
+  const CONTROLS = ['run', 'edit', 'game', 'range', 'scope', 'tabReport', 'tabOrder', 'toOrder', 'planGame', 'names', 'pick', 'clear', 'next', 'planRun', 'exportReport', 'exportAll', 'copyTable', 'copy', 'csv'];
   async function busy(work) {
     CONTROLS.forEach((id) => { $(id).disabled = true; });
+    const started = Date.now(), tick = () => { $('elapsed').textContent = `${Math.round((Date.now() - started) / 1000)} giây`; };
+    tick();
+    const timer = setInterval(tick, 1000);
+    $('doing').textContent = 'Đang chuẩn bị…';
+    $('progress').hidden = false; $('status').hidden = true; // đang chạy thì chỉ hiện ở thanh tiến trình
     try {
       await work();
     } catch (error) {
       console.error('[Chỉ số creative]', error);
       status(error.message, true);
     } finally {
+      clearInterval(timer);
+      $('progress').hidden = true; $('status').hidden = false;
       CONTROLS.forEach((id) => { $(id).disabled = false; });
     }
   }
@@ -268,11 +372,15 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   // Báo cáo 7 ngày được cất theo tuần để màn hình chính ghép vào file tuần. Chỉ giữ vài tuần gần nhất vì có ảnh.
   async function keepForWeek() {
     if (state.report.range !== 'last_7d') return false;
-    const week = N.monday(new Date()).toLocaleDateString('sv-SE'), { reports = {} } = await chrome.storage.local.get('reports');
+    const week = thisWeek(), { reports = {} } = await chrome.storage.local.get('reports');
     const next = { ...reports, [week]: { ...reports[week], [state.report.game]: snapshot() } };
     await chrome.storage.local.set({ reports: Object.fromEntries(Object.entries(next).sort(([a], [b]) => b.localeCompare(a)).slice(0, KEEP_WEEKS)) });
+    await drawTabs();
     return true;
   }
+
+  // Dựng Excel ở trang của extension, vì trang MGIS không được mở Drive hay tải ảnh từ SocialPeta.
+  const exportFile = (tab) => chrome.runtime.sendMessage({ type: 'export', tab }).then(() => status('Đang xuất file ở tab mới.'), (e) => { console.error('[Chỉ số creative]', e); status('Không xuất được. Tải lại trang rồi thử lại.', true); });
 
   const copyTable = () => busy(async () => {
     await takeShots();
@@ -283,25 +391,34 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   });
 
   // Gom số liệu, creative đối thủ đã lưu và ảnh cho AI. Trả về null nếu chưa có key (đã mở trang cài đặt).
-  async function aiMaterial() {
+  async function aiMaterial(report, getImages) {
     const stored = await chrome.storage.local.get(['aiKey', 'settings', 'saved', 'summaries', 'directions', 'run', 'apps', 'recentApps']);
     if (!stored.aiKey || !stored.settings?.aiModel) {
       await chrome.runtime.sendMessage({ type: 'open-ai-settings' });
       status('Dán key AI vào trang vừa mở, bấm lưu, rồi quay lại bấm nút này lần nữa.', true);
       return null;
     }
-    const input = N.aiInput(state.report, stored);
+    const input = N.aiInput(report, stored);
     if (!input.own.length) throw new Error('Chưa creative nào có impression nên chưa có gì để phân tích.');
-    const { images } = await globalThis.MgisThumbs.capture(N.aiRows(state.report), status);
-    return { input, images: Object.entries(images).map(([id, image]) => ({ id, image })), access: { key: stored.aiKey, model: stored.settings.aiModel } };
+    return { input, images: await getImages(), access: { key: stored.aiKey, model: stored.settings.aiModel } };
   }
 
   // ---------- Kế hoạch tuần ----------
   const planWeeks = () => [0, 1].map((ahead) => { const start = N.monday(new Date(), ahead); return { key: start.toLocaleDateString('sv-SE'), label: N.weekLabel(start), ahead }; });
   const plansOf = async () => (await chrome.storage.local.get('plans')).plans || {};
 
+  const briefOf = async (week) => (await chrome.storage.local.get('briefs')).briefs?.[week]; // 3 câu trả lời đầu tuần, pet.js ghi
+
   async function openPlan() {
-    if (!$('plan').open) return;
+    const week = $('planWeek').value, brief = await briefOf(week), planned = (await plansOf())[week] || {};
+    const games = N.rankGames(Object.keys(await weekReports()).filter((game) => game !== OTHER_GAME), brief);
+    const chosen = $('planGame').value || games.find((game) => !planned[game]);
+    const waiting = N.briefLeft(brief, state.games.map((g) => g.name), games);
+    $('planWait').textContent = waiting.length ? `Tuần này còn ${waiting.join(', ')} chưa có số. Lấy số ở Báo cáo creative trước.` : '';
+    $('planEmpty').hidden = games.length > 0;
+    $('planForm').hidden = !games.length;
+    $('planGame').replaceChildren(...games.map((name) => el('option', { value: name, textContent: name + N.briefTag(name, brief) })));
+    if (games.includes(chosen)) $('planGame').value = chosen;
     await renderPlan();
     const { aiKey, planModel, settings } = await chrome.storage.local.get(['aiKey', 'planModel', 'settings']);
     if (!aiKey || $('planModel').options.length > 1) return;
@@ -314,41 +431,45 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   const makePlan = () => busy(async () => {
     const quantity = { video: $('planVideo').valueAsNumber, pla: $('planPla').valueAsNumber };
     if (!Object.values(quantity).every((n) => Number.isInteger(n) && n >= 0) || !(quantity.video + quantity.pla)) throw new Error('Nhập số video và số PLA cần làm trong tuần.');
-    const material = await aiMaterial();
+    // Dùng số và ảnh đã lấy trong tuần, nên không phải mở lại từng game.
+    const game = $('planGame').value, report = (await weekReports())[game];
+    const material = await aiMaterial(report, async () => N.aiRows(report).filter((r) => r.image).map(({ id, image }) => ({ id, image })));
     if (!material) return;
-    const game = state.report.game, week = $('planWeek').value, goal = $('planGoal').value.trim(), plans = await plansOf();
+    const week = $('planWeek').value, goal = $('planGoal').value.trim(), plans = await plansOf();
     const before = Object.keys(plans).filter((key) => key < week && plans[key][game]).sort().at(-1);
     const model = $('planModel').value || material.access.model;
     status(`${model} đang phân tích sâu, có thể mất vài phút…`);
     const answer = await worker('plan', { ...material, access: { ...material.access, model },
-      input: { ...material.input, goal, quantity, next_steps: state.next && { follow: state.next.follow, research: state.next.research, avoid: state.next.avoid }, previous_plan: before ? plans[before][game] : null } });
+      input: { ...material.input, goal, quantity, next_steps: report.next || null, week_focus: N.briefFocus(game, await briefOf(week)), previous_plan: before ? plans[before][game] : null } });
     const latest = await plansOf(); // đọc lại vì tab khác có thể vừa lưu game khác
     await chrome.storage.local.set({ planModel: model, plans: { ...latest, [week]: { ...latest[week], [game]: N.checkPlan(answer, { goal, quantity }) } } });
-    await renderPlan();
-    status('Đã có kế hoạch tuần. Lấy số game khác rồi lập tiếp, các game cùng tuần được gom vào một bảng.');
+    await renderPlan(); await drawTabs();
+    const left = [...$('planGame').options].map((o) => o.value).filter((name) => !(name in (latest[week] || {})) && name !== game);
+    if (left.length) $('planGame').value = left[0];
+    status(`Đã lập Creative Order cho ${game}.${left.length ? ` Còn ${left.join(', ')}.` : ' Bấm Xuất Creative Order để lấy file.'}`);
   });
 
   async function renderPlan() {
-    const week = $('planWeek').value, label = $('planWeek').selectedOptions[0].textContent, all = await plansOf(), plans = all[week] || {};
-    if (!Object.keys(plans).length) return $('planOut').replaceChildren(el('p', { className: 'note', textContent: 'Tuần này chưa có kế hoạch. Mỗi game là một dòng trong bảng.' }));
-    const remove = async (game) => { const { [game]: _, ...rest } = plans; await chrome.storage.local.set({ plans: { ...all, [week]: rest } }); await renderPlan(); };
+    const week = $('planWeek').value, label = $('planWeek').selectedOptions[0].textContent, all = await plansOf(), plans = N.rankPlans(all[week] || {}, await briefOf(week));
+    if (!Object.keys(plans).length) return $('planOut').replaceChildren('');
+    const remove = async (game) => { const { [game]: _, ...rest } = plans; await chrome.storage.local.set({ plans: { ...all, [week]: rest } }); await renderPlan(); await drawTabs(); };
     const cards = Object.entries(plans).map(([game, p]) => {
       const cells = N.planCells(game, p), list = el('dl');
       [1, 2, 3, 5, 9].filter((i) => cells[i]).forEach((i) => list.append(el('dt', { textContent: N.PLAN_HEAD[i + 1] }), el('dd', { textContent: cells[i] })));
       list.append(el('dt', { textContent: 'Vì sao' }), el('dd', { textContent: p.packs.map((k, i) => `Pack ${i + 1}: ${k.why}`).join('\n') }));
-      return el('div', { className: 'idea' }, el('h3', { textContent: game }), list, el('button', { textContent: 'Bỏ game này', style: 'margin-top:8px', onclick: () => remove(game) }));
+      return el('details', { className: 'idea', open: Object.keys(plans).length === 1 }, el('summary', { textContent: `✓ ${game}` }), list, el('button', { textContent: 'Bỏ game này', style: 'margin-top:8px', onclick: () => remove(game) }));
     });
     const copy = async () => {
       const blob = (type, text) => new Blob([text], { type });
       await navigator.clipboard.write([new ClipboardItem({ 'text/html': blob('text/html', N.planHtml(label, plans)), 'text/plain': blob('text/plain', N.planTsv(label, plans)) })]);
       status(`Đã copy ${cards.length} game. Bấm ô cột Date của dòng trống trong sheet rồi Ctrl+V.`);
     };
-    $('planOut').replaceChildren(...cards, el('button', { id: 'planCopy', className: 'primary', textContent: `Copy ${label} vào Sheets`, onclick: () => busy(copy) }),
+    $('planOut').replaceChildren(...cards, el('button', { id: 'planCopy', className: 'primary', textContent: `Copy ${label} vào Sheets`, onclick: () => busy(copy) }), ' ', el('button', { textContent: 'Xuất Creative Order', onclick: () => exportFile('order') }),
       el('p', { className: 'note', textContent: 'Người làm và deadline để trống cho bạn điền. Đây là đề xuất của AI, đọc lại trước khi chốt.' }));
   }
 
   const suggestNext = () => busy(async () => {
-    const material = await aiMaterial();
+    const material = await aiMaterial(state.report, async () => Object.entries((await globalThis.MgisThumbs.capture(N.aiRows(state.report), status)).images).map(([id, image]) => ({ id, image })));
     if (!material) return;
     const { input, images } = material;
     status('AI đang phân tích, thường mất dưới một phút…');
@@ -388,6 +509,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   chrome.runtime.onMessage.addListener((message, _sender, reply) => {
     if (message?.type !== 'open-report' || !host.isConnected) return;
     openPanel();
+    report(showTab(message.view === 'order' ? 'order' : 'report'));
     reply({ ok: true });
   });
   $('close').onclick = () => showPanel(false);
@@ -403,7 +525,6 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   $('run').onclick = start;
   $('scope').onchange = refreshNames;
   $('names').oninput = refreshNames;
-  $('names').onchange = guessGame;
   $('pick').onclick = () => $('folder').click();
   $('folder').onchange = (e) => { addFolder(e.target.files); e.target.value = ''; };
   $('clear').onclick = () => { $('names').value = ''; refreshNames(); };
@@ -411,18 +532,24 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   $('csv').onclick = downloadCsv;
   $('copy').onclick = () => copyText(C.toText(state.report), 'Đã copy báo cáo dạng chữ.');
   $('copyTable').onclick = copyTable;
+  $('exportReport').onclick = () => {
+    if (state.report.range !== 'last_7d') return status('File tuần dùng số 7 ngày. Chọn “7 ngày gần nhất” rồi Lấy số trước.', true);
+    exportFile('report');
+  };
+  $('exportAll').onclick = () => exportFile('all');
   $('next').onclick = suggestNext;
   const report = (work) => work.catch((e) => { console.error('[Chỉ số creative]', e); status(e.message, true); });
   $('planWeek').replaceChildren(...planWeeks().map(({ key, label, ahead }) => el('option', { value: key, textContent: label, title: ahead ? 'Tuần sau' : 'Tuần này' })));
-  $('planWeek').onchange = () => report(renderPlan());
-  $('plan').ontoggle = () => report(openPlan());
+  $('planWeek').onchange = () => report(openPlan());
+  $('tabReport').onclick = $('toReport').onclick = () => report(showTab('report'));
+  $('tabOrder').onclick = $('toOrder').onclick = () => report(showTab('order'));
   $('planRun').onclick = makePlan;
   $('range').replaceChildren(...Object.entries(RANGES).map(([value, textContent]) => el('option', { value, textContent })));
 
-  chrome.storage.local.get(['games', 'names', 'openReport']).then(({ games, names, openReport }) => {
-    if (games?.length) state.games = games;
+  chrome.storage.local.get(['games', 'names', 'openReport', 'openView']).then(({ games, names, openReport, openView }) => {
+    state.games = C.gamesOf(games);
     if (names) $('names').value = names;
-    fillGames(); refreshNames(); document.body.append(host); resume();
-    if (openReport) { chrome.storage.local.remove('openReport'); if (Date.now() - openReport < OPEN_TTL) openPanel(); }
+    fillGames(); refreshNames(); document.body.append(host); report(drawTabs()); resume();
+    if (openReport) { chrome.storage.local.remove(['openReport', 'openView']); if (Date.now() - openReport < OPEN_TTL) { openPanel(); if (openView === 'order') report(showTab('order')); } }
   });
 })();

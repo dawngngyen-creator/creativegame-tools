@@ -50,3 +50,13 @@ button.text { border-radius: 4px; }
 .sample em { position: absolute; left: 3px; bottom: 3px; padding: 0 4px; border-radius: 5px; background: rgb(0 0 0 / .7); color: #fff; font-size: 10px; font-style: normal; }
 .sample small { white-space: normal; line-height: 1.4; }
 #page button { flex: none; white-space: nowrap; }
+#progress .line #status { flex: 1; }
+#elapsed { flex: none; font-variant-numeric: tabular-nums; }
+#progress progress, #keyProgress progress { height: 8px; }
+/* Cuộn tới đâu vẫn thấy thanh tiến trình. */
+body:not(.full) #notices { display: contents; }
+body:not(.full) #notices > * { margin: 12px 14px 0; }
+body:not(.full) #progress { position: sticky; top: 94px; z-index: 3; box-shadow: 0 8px 20px rgb(18 53 143 / .16); }
+.saved-title { margin: 12px 2px 6px; }
+#savedApps { display: flex; flex-wrap: wrap; gap: 6px; }
+#savedApps .app { padding-left: 10px; color: var(--ink); border-style: solid; }

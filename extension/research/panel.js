@@ -1,5 +1,5 @@
 // Giao diện: Làm bảng -> Bảng tuần, và Chọn mẫu khi muốn tự chọn. Chạy ở thanh bên hoặc toàn màn hình, điều khiển tab SocialPeta cùng cửa sổ.
-const VERSION = "2.3.0"; // phải trùng manifest.json, có test kiểm
+const VERSION = "2.4.0"; // phải trùng manifest.json, có test kiểm
 const SITE = "https://socialpeta.com/";
 const LIST_URL = `${SITE}modules/creative/display-ads`;
 const FULL = new URLSearchParams(location.search).has("full");
@@ -42,7 +42,7 @@ const state = {
   apps: [], recentApps: [], saved: [], summaries: {}, run: { apps: [], records: [], now: 0, date: "" },
   settings: { networks: ["AppLovin"], limit: "120", capture: true, myGame: "", sheetUrl: "", header: true, aiModel: "" }, aiKey: "", aiModels: [],
   view: FULL ? "table" : "find", filter: { media: "", app: "", sort: "worth" }, shown: PAGE_SIZE,
-  weekly: {}, weeklyReports: {}, seen: {}, directions: {}, busy: false, stopped: false
+  weekly: {}, weeklyReports: {}, seen: {}, directions: {}, knownApps: {}, brief: null, busy: false, stopped: false
 };
 
 // Gom các lần lưu sát nhau thành một, vì lúc chạy song song dữ liệu đổi liên tục.
@@ -156,25 +156,50 @@ function showOptions(children) {
 }
 const note = (text) => el("li", { className: "note", textContent: text });
 
+async function askApps(text, current = () => true) {
+  const tabs = await chrome.tabs.query({ currentWindow: true, url: LIST_URL + "*" });
+  const eligible = tabs.filter((t) => new URL(t.url).pathname === new URL(LIST_URL).pathname);
+  const tab = eligible.find((t) => t.active) || eligible[0];
+  const tabId = tab?.id ?? await openList();
+  if (!current()) return [];
+  return Core.groupApps(await send(tabId, { command: "lookup", names: [text, Core.shortName(text)].filter(Boolean) }));
+}
+const lookupError = (error) => error.code === "LOGGED_OUT" ? "SocialPeta chưa đăng nhập. Đăng nhập ở tab SocialPeta rồi thử lại." : error.message;
+
 async function lookup(text) {
   const turn = ++lookupTurn;
   const current = () => turn === lookupTurn && $("query").value.trim() === text;
   showOptions([note("Đang hỏi SocialPeta")]);
   try {
-    const tabs = await chrome.tabs.query({ currentWindow: true, url: LIST_URL + "*" });
-    const eligible = tabs.filter((t) => new URL(t.url).pathname === new URL(LIST_URL).pathname);
-    const tab = eligible.find((t) => t.active) || eligible[0];
-    const tabId = tab?.id ?? await openList();
+    const found = await askApps(text, current);
     if (!current()) return;
-    const found = await send(tabId, { command: "lookup", names: [text, Core.shortName(text)].filter(Boolean) });
-    if (!current()) return;
-    options = Core.groupApps(found);
+    options = found;
     active = options.length ? 0 : -1;
     if (options.length) drawOptions();
     else showOptions([note(`SocialPeta không có app nào khớp "${text}". Thử ít chữ hơn.`)]);
   } catch (error) {
     if (!current() || error.code === "CANCELLED") return;
-    showOptions([note(error.code === "LOGGED_OUT" ? "SocialPeta chưa đăng nhập. Đăng nhập ở tab SocialPeta rồi gõ lại." : error.message)]);
+    showOptions([note(lookupError(error))]);
+  }
+}
+
+// Bấm app lưu sẵn: lần đầu hỏi SocialPeta để nhận đúng app, sau đó nhớ luôn.
+async function chooseSaved(saved, button) {
+  const known = state.knownApps[saved.name];
+  if (known) return choose(known);
+  button.disabled = true;
+  button.lastChild.textContent = "Đang tìm…";
+  try {
+    const app = Core.exactApp(await askApps(saved.name), saved);
+    if (!app) throw new Error(`SocialPeta không có app tên đúng "${saved.name}". Gõ vài chữ đầu để tìm.`);
+    state.knownApps = { ...state.knownApps, [saved.name]: app };
+    save("knownApps");
+    choose(app);
+  } catch (error) {
+    console.error(error);
+    toast(lookupError(error));
+  } finally {
+    drawForm();
   }
 }
 
@@ -233,7 +258,7 @@ $("query").addEventListener("keydown", (event) => {
 $("query").addEventListener("blur", closeOptions);
 
 function drawForm() {
-  const { settings, apps, recentApps, busy } = state;
+  const { settings, recentApps, busy, brief } = state, apps = Core.byBrief(state.apps, brief);
   const remove = (app) => {
     state.apps = apps.filter((a) => a !== app);
     save("apps");
@@ -242,7 +267,15 @@ function drawForm() {
   };
   const chosen = apps.map((app) => el("span", { className: "app" }, logo(app, ""), el("span", { className: "clip", textContent: app.name }),
     el("button", { type: "button", ariaLabel: `Bỏ ${app.name}`, disabled: busy, onclick: () => remove(app) }, icon("close"))));
-  const recent = recentApps.filter((r) => !apps.some((a) => a.key === r.key)).slice(0, 3)
+  const isPicked = (name) => apps.some((a) => a.key === state.knownApps[name]?.key);
+  const isSaved = (app) => Object.values(state.knownApps).some((a) => a.key === app.key);
+  $("savedTitle").textContent = brief ? `Đối thủ hay dùng, xếp theo game tuần này: ${brief.order.join(", ")}` : "Đối thủ hay dùng, bấm để thêm";
+  $("savedApps").replaceChildren(...Core.byBrief(Core.SAVED_APPS, brief).filter((s) => !isPicked(s.name)).map((s) => {
+    const button = el("button", { type: "button", className: "app recent", title: `Thêm ${s.name}`, disabled: busy, onclick: () => chooseSaved(s, button) },
+      state.knownApps[s.name]?.logo && logo(state.knownApps[s.name], ""), el("span", { className: "clip", textContent: s.name }));
+    return button;
+  }));
+  const recent = recentApps.filter((r) => !isSaved(r) && !apps.some((a) => a.key === r.key)).slice(0, 3)
     .map((app) => el("button", { type: "button", className: "app recent", title: "Thêm lại app đã tìm", disabled: busy, onclick: () => choose(app) },
       logo(app, ""), el("span", { className: "clip", textContent: app.name })));
   $("chosen").replaceChildren(...chosen, ...recent);
@@ -266,6 +299,7 @@ function drawForm() {
 
 // ---------- Chạy việc ----------
 const setStatus = (text) => { $("status").textContent = text; };
+const waitAi = (text) => { setStatus(text); $("bar").removeAttribute("value"); }; // không biết bao giờ AI trả lời, nên thanh chạy liên tục
 const warn = (text, label, action) => $("warnings").append(el("li", {}, text, label && " ", label && el("button", { className: "text", textContent: label, onclick: action })));
 let toastTimer;
 function toast(text, label, action) {
@@ -284,6 +318,9 @@ async function job(work, ...args) {
   $("progress").hidden = false;
   $("bar").removeAttribute("value");
   setStatus("Đang bắt đầu");
+  const started = Date.now(), tick = () => { $("elapsed").textContent = `${Math.round((Date.now() - started) / 1000)} giây`; };
+  tick();
+  const timer = setInterval(tick, 1000);
   drawForm();
   draw();
   try {
@@ -294,6 +331,7 @@ async function job(work, ...args) {
       warn(error.message);
     }
   } finally {
+    clearInterval(timer);
     state.busy = false;
     $("progress").hidden = true;
     flush();
@@ -407,7 +445,7 @@ async function remember() {
 // Làm trọn bảng Research của tuần: tìm, tự chọn mẫu chưa dùng, cap chỉ số, AI viết và rút ra hướng đánh. Bảng cũ chỉ bị thay khi đã tìm được mẫu mới.
 async function sheetResearch() {
   if (state.saved.length) await remember();
-  const { records, apps } = await research(false, state.apps, true), week = Core.weekKey();
+  const { records, apps } = await research(false, Core.byBrief(state.apps, state.brief), true), week = Core.weekKey();
   const used = [...Object.entries(state.seen), ...Object.entries(state.weekly).map(([key, items]) => [key, items.map(Core.assetId)])].filter(([key]) => key !== week).flatMap(([, items]) => items);
   const picks = Core.sheetPicks(records, apps, used);
   if (!picks.length) throw new Error(records.length ? "Mọi mẫu tìm được đều đã có ở các tuần trước. Thêm đối thủ hoặc network khác." : "Không tìm được mẫu nào. Thử thêm đối thủ hoặc network khác.");
@@ -431,10 +469,10 @@ async function writeDirections() {
   const pool = [...state.run.records, ...state.saved], week = Core.weekKey();
   const records = state.saved.filter((r) => r.ai).map((r) => ({ ...r, signal: Core.signal(r, pool) }));
   if (records.length < 2) return;
-  setStatus("AI đang chọn hướng đánh tuần này");
+  waitAi("AI đang chọn hướng đánh tuần này");
   try {
     const previous = Object.entries(state.directions).filter(([key]) => key !== week).sort(([a], [b]) => b.localeCompare(a)).slice(0, 4).flatMap(([, items]) => items.map((d) => d.title));
-    state.directions = { ...state.directions, [week]: await AI.directions(aiAccess(), records, previous, () => state.stopped) };
+    state.directions = { ...state.directions, [week]: await AI.directions(aiAccess(), records, previous, state.brief, () => state.stopped) };
     save("directions");
   } catch (error) {
     checkStop();
@@ -477,8 +515,8 @@ async function analyze(records, tick) {
     tick();
   });
   const changed = new Set(records.map((r) => r.adKey));
-  const groups = Core.groups(Core.table(state.saved).filter((r) => r.ai)).filter((g) => g.length > 1 && g.some((r) => changed.has(r.adKey)));
-  if (groups.length) setStatus("AI đang viết tổng kết");
+  const groups = Core.groups(Core.table(state.saved, state.brief).filter((r) => r.ai)).filter((g) => g.length > 1 && g.some((r) => changed.has(r.adKey)));
+  if (groups.length) waitAi("AI đang viết tổng kết");
   await pool(groups, AI_PARALLEL, async (group) => {
     const facts = Core.insights(state.run.records.filter((r) => r.game === group[0].game)).map((x) => `${x.title}: ${x.proof}`).join("\n");
     state.summaries[Core.groupKey(group[0])] = await AI.summarize(aiAccess(), group[0].name, facts, group.map((r) => ({ ...r, firstSeenText: Core.dateText(r.firstSeen) })), isStopped);
@@ -732,7 +770,7 @@ async function runWeekly() {
   });
   checkStop();
   if (!inspected.length) throw new Error("AI chưa đọc được media của mẫu nào. Kiểm tra model hỗ trợ video/ảnh.");
-  setStatus("AI đang chọn creative và viết brief tuần");
+  waitAi("AI đang chọn creative và viết brief tuần");
   const remaining = desired;
   const report = await AI.weeklyReport(aiAccess(), inspected, remaining, stopped);
   checkStop();
@@ -834,7 +872,7 @@ async function enrichWeekly(week, records) {
 }
 
 async function refreshWeeklyIdeas(week, items) {
-  setStatus("AI đang làm mới gợi ý từ creative đã lưu");
+  waitAi("AI đang làm mới gợi ý từ creative đã lưu");
   const references = items.map((item) => ({ record: { ...item, impression: item.impressions },
     visual: { video_theme: item.angle, content: item.content, comments: item.visual || [], notes: item.creativeContent } }));
   const report = await AI.weeklyReport(aiAccess(), references, items.length, () => state.stopped);
@@ -861,7 +899,7 @@ async function exportWeeklyExcel(week, items) {
 }
 
 async function runSeason(week, items, scanned = []) {
-  setStatus("AI đang lên kế hoạch event");
+  waitAi("AI đang lên kế hoạch event");
   const date = new Date();
   const calendar = Core.seasonalCalendar(date);
   const previousWeeks = Object.keys(state.weeklyReports).filter((key) => key < week).sort().reverse().slice(0, 3)
@@ -1108,7 +1146,7 @@ function card(record) {
 
 function tableView() {
   if (!state.saved.length) return [empty("Bảng đang trống", "Chọn đối thủ rồi bấm Làm bảng Research tuần. Muốn thêm mẫu mình thích thì bấm + Chọn trên trang SocialPeta.", !FULL && "Làm bảng", () => show("find"))];
-  return [directionBox(), ...Core.groups(Core.table(state.saved)).flatMap((group) => [
+  return [directionBox(), ...Core.groups(Core.table(state.saved, state.brief)).flatMap((group) => [
     el("section", { className: "sum" }, el("h3", { textContent: `${group[0].name}, ${SECTION_LABEL[group[0].section].toLowerCase()}` }),
       el("p", { className: "soft", textContent: state.summaries[Core.groupKey(group[0])] || `${group.length} creative. ${group.length > 1 ? "Phân tích xong AI sẽ viết tổng kết ở đây." : "Cần từ 2 creative để viết tổng kết."}` })),
     el("div", { className: "cards" }, ...group.map(card))
@@ -1141,7 +1179,8 @@ function drawCounts() {
   }
   const item = (title, text, action) => el("button", { type: "button", disabled: busy, onclick: () => { menu.open = false; action(); } }, el("b", { textContent: title }), el("small", { textContent: text }));
   const menu = el("details", { className: "menu" }, el("summary", { textContent: waiting.length ? "Xuất bảng" : "Xuất kiểu khác" }), el("div", {},
-    item("File Excel", "Có ảnh REF và ảnh cap chỉ số", exportExcel),
+    item("File Excel", "Chỉ tab Research, có ảnh REF", exportExcel),
+    item("File tuần 3 tab", "Gộp cả Creative Order và Báo cáo", async () => { await flush(); location.href = "../home.html?export=all"; }),
     item("Prompt viết kịch bản", "Dán vào Gemini hoặc ChatGPT kèm video", copyPrompt),
     item("Tải file gốc", "Video, ảnh, playable về máy", downloadFiles)));
   $("actions").replaceChildren(line(waiting.length ? `${count} creative, ${waiting.length} chưa phân tích` : `${count} creative`),
@@ -1222,6 +1261,7 @@ $("aiModel").onchange = () => { state.settings.aiModel = $("aiModel").value; sav
 $("saveKey").onclick = async () => {
   const key = $("aiKey").value.trim(), label = $("saveKey").textContent;
   Object.assign($("saveKey"), { disabled: true, textContent: "Đang kiểm tra" });
+  $("keyProgress").hidden = false;
   try {
     const models = key ? await AI.models(key) : [];
     if (key && !models.length) throw new Error("Key đúng nhưng không có model Gemini nào để xem video. Nhờ team cổng AI mở thêm.");
@@ -1237,6 +1277,7 @@ $("saveKey").onclick = async () => {
     toast(error.message, "Sửa key", () => $("settings").showModal());
   } finally {
     Object.assign($("saveKey"), { disabled: false, textContent: label });
+    $("keyProgress").hidden = true;
     drawKey();
   }
 };
@@ -1245,7 +1286,7 @@ const aiAccess = () => ({ key: state.aiKey, model: state.settings.aiModel });
 const today = () => Core.dateText(nowSeconds());
 
 async function copySheet() {
-  await writeSheetClipboard(Core.table(state.saved), today(), state.summaries);
+  await writeSheetClipboard(Core.table(state.saved, state.brief), today(), state.summaries);
 }
 
 async function writeSheetClipboard(records, date, summaries) {
@@ -1260,7 +1301,7 @@ async function writeSheetClipboard(records, date, summaries) {
 }
 
 const exportExcel = () => job(async () => {
-  const { buffer, failedImages } = await Sheet.build({ records: Core.table(state.saved), now: nowSeconds(), date: today(), summaries: state.summaries }, setStatus);
+  const { buffer, failedImages } = await Sheet.build({ records: Core.table(state.saved, state.brief), now: nowSeconds(), date: today(), summaries: state.summaries }, setStatus);
   const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
   el("a", { href: url, download: `research-creative-${today()}.xlsx` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -1269,7 +1310,7 @@ const exportExcel = () => job(async () => {
 });
 
 async function copyPrompt() {
-  const items = Core.table(state.saved).slice(0, 10);
+  const items = Core.table(state.saved, state.brief).slice(0, 10);
   await navigator.clipboard.writeText(Core.prompt(items, state.settings.myGame, nowSeconds()));
   toast(`Đã copy prompt cho ${items.length} creative. Dán vào Gemini hoặc ChatGPT và đính kèm video.`);
 }
@@ -1320,13 +1361,23 @@ chrome.tabs.onUpdated.addListener((_id, change) => { if (change.status || change
 const outdated = () => chrome.runtime.getManifest().version !== VERSION;
 $("update").querySelector("button").onclick = () => chrome.runtime.reload();
 
+// Chốt hoặc sửa với pet khi Research đang mở thì xếp lại ngay.
+chrome.storage.local.onChanged.addListener((changes) => {
+  if (!changes.briefs) return;
+  state.brief = Core.briefOf(changes.briefs.newValue);
+  drawForm();
+  draw();
+});
+
 (async () => {
   document.body.classList.toggle("full", FULL);
   document.body.classList.toggle("outdated", outdated());
   $("update").hidden = !outdated();
   if (outdated()) return;
   const other = await chrome.runtime.sendMessage({ type: "hello", from: me }).catch(() => null); // không có cửa sổ nào khác
-  const stored = await chrome.storage.local.get(["apps", "recentApps", "saved", "summaries", "run", "settings", "aiKey", "aiModels", "weekly", "weeklyReports", "seen", "directions"]);
+  const stored = await chrome.storage.local.get(["apps", "recentApps", "saved", "summaries", "run", "settings", "aiKey", "aiModels", "weekly", "weeklyReports", "seen", "directions", "knownApps", "briefs"]);
+  state.brief = Core.briefOf(stored.briefs);
+  delete stored.briefs;
   if (!Array.isArray(stored.run?.apps)) delete stored.run; // dữ liệu bản cũ khác cấu trúc
   Object.assign(state, stored, { settings: { ...state.settings, ...stored.settings } });
   for (const id of ["limit", "myGame", "sheetUrl"]) $(id).value = state.settings[id];
