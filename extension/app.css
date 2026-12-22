@@ -21,7 +21,7 @@ button:disabled { opacity: .6; cursor: default; }
 /* Viền bắt sáng ở góc trên trái và dưới phải */
 .rim::after { content: ""; position: absolute; inset: 0; padding: 1.25px; border-radius: inherit; background: var(--edge); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
 .head { display: grid; justify-items: center; gap: 2px; text-align: center; }
-.logo { width: 60px; height: 60px; margin-bottom: 10px; padding: 14px; border-radius: 50%; background: #fff; color: #3a2bb0; box-shadow: 0 0 0 5px rgb(255 255 255 / .22); }
+.logo { width: 76px; height: 76px; margin-bottom: 8px; filter: drop-shadow(0 10px 18px rgb(8 8 48 / .45)); }
 svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pill { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 20px; border: 0; border-radius: 24px; background: linear-gradient(180deg, #fff, rgb(230 229 255 / .94)); color: var(--deep); font-weight: 600; font-size: 15px; box-shadow: 0 10px 24px rgb(8 8 48 / .3), inset 0 -6px 10px -7px rgb(90 60 220 / .45), inset 0 1px 0 #fff; transition: background .15s; }
 .pill:hover:not(:disabled) { background: #e6eeff; }

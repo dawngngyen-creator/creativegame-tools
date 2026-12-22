@@ -1,14 +1,14 @@
 {
-  "version": "2.0.0",
-  "notes": "Gộp Research thị trường và Chỉ số creative vào một extension, giao diện mới.",
+  "version": "2.1.0",
+  "notes": "Bảng chỉ số gọn hơn, có nút trở lại. Khung bên phải tự đóng khi mở Chỉ số creative. Research tự mở SocialPeta. Creative mới chạy ít cũng có nhận định. Logo mới.",
   "files": [
     {
       "path": "app.css",
-      "sha256": "41acace9c2c6e21044f141d5669c01a585270cb303fb0f107c18fe138a991a70"
+      "sha256": "2b4233c6838bb1c25d9d71feb671fd5a3823449fafe4c1b560d51661a9fccc8f"
     },
     {
       "path": "background.js",
-      "sha256": "dd47b08836d6252cf66d93419ce8e7277977f0c5b12e03a45ac9239f2ff93132"
+      "sha256": "5794b1b852ccfd89f98a8de7019fff4a754affafc71cac36a4a99a66a6740bfa"
     },
     {
       "path": "bg.svg",
@@ -24,23 +24,43 @@
     },
     {
       "path": "home.html",
-      "sha256": "a7ff03497c4f84c64d6baffd8b0f35f2455b1ed6a954f12cbe7c9565f4b07bc6"
+      "sha256": "d8a1155c80e4c14d42517bab54ad886196d03e71a34a82f52345fc1b1cd09940"
     },
     {
       "path": "home.js",
-      "sha256": "e985cef1f070d87abef4f59b8651510276f4cac78389743fb556a71ad959b500"
+      "sha256": "f5da907b17143ace24525fa30c48d66608d869fbfabc4ec41639bcfa40b3f1c7"
+    },
+    {
+      "path": "icons/128.png",
+      "sha256": "86f2a729766ce3ff15d8c09e931b5cf555b841d697af9a9dc608c7a4541c1e5d"
+    },
+    {
+      "path": "icons/16.png",
+      "sha256": "fa98fbe12b3d3889be7c3710c83fde5675646cda3b286c07ea28f70ccb26d6ad"
+    },
+    {
+      "path": "icons/32.png",
+      "sha256": "34bc6cd3f5b59e4f1fd59a61c3cac43244d24b813d84b096d79eaf1b7ccde803"
+    },
+    {
+      "path": "icons/48.png",
+      "sha256": "b502d4b98e38655b38beff01802cb4ec00ba1ee8b13a231aab08416afdd0cdc4"
+    },
+    {
+      "path": "icons/logo.svg",
+      "sha256": "15436a1a1a805e85db2ec7ac38b65c83389ea998165ad20ea3910e05e134f2a2"
     },
     {
       "path": "manifest.json",
-      "sha256": "2ec2afabcd8eb9f10fdfbb0744e396e141aa54f16f18806459cda3ad607c8afd"
+      "sha256": "d56568f6d09935cd095e36d3012621450e768c98af156e5472093dc4cb3bcfeb"
     },
     {
       "path": "metrics/core.js",
-      "sha256": "d285d8024032e2d7b6b46b36dd5b62138db8d9c755b508bddec739de50870b95"
+      "sha256": "dfdd07615805881d608ec7e2139dccc6fceaa2b96fd2a5242b3bb4e642fb3863"
     },
     {
       "path": "metrics/panel.js",
-      "sha256": "b4530da533892f9e45152d367e26f297df8fb715224ac515b814e5caf3f64615"
+      "sha256": "317bd051b8492b26e90981dc2c15dce663cc6d6b291b29a15eac4e9cf0dc5577"
     },
     {
       "path": "metrics/scraper.js",
@@ -80,11 +100,11 @@
     },
     {
       "path": "research/panel.html",
-      "sha256": "d0d0aa9bf6b37407a1f1b4346b93d3c2e870549c01eea9b19aef7b860fa7a4e0"
+      "sha256": "d8b52f38e0ad57858bb7409bb79b86b3cd432c6e966f0fc63404fc917a5e325a"
     },
     {
       "path": "research/panel.js",
-      "sha256": "a342c3392309577ca7e0d7c875a11d902c2f4cc6ce1237cae51d1e6dbc970391"
+      "sha256": "f6cba6382bd538cbcc04519dc517aa56e76d475825b2589c63a7ef2ed32b998f"
     },
     {
       "path": "research/sheet.js",
@@ -100,7 +120,7 @@
     },
     {
       "path": "update.html",
-      "sha256": "618dc103ef558625c191a1355f483a7f3e7191ea39dd1d7c080dffff2d4ea5b7"
+      "sha256": "b2bc77e05e9e769aec6f7f42da8248772635509f7d7c7dac4d1bd7e62f690abd"
     },
     {
       "path": "updater.js",

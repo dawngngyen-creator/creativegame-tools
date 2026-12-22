@@ -1,5 +1,5 @@
 // Giao diện 3 bước: Tìm -> Chọn -> Bảng kết quả. Chạy ở thanh bên hoặc toàn màn hình, điều khiển tab SocialPeta cùng cửa sổ.
-const VERSION = "2.0.0"; // phải trùng manifest.json, có test kiểm
+const VERSION = "2.1.0"; // phải trùng manifest.json, có test kiểm
 const SITE = "https://socialpeta.com/";
 const LIST_URL = `${SITE}modules/creative/display-ads`;
 const FULL = new URLSearchParams(location.search).has("full");

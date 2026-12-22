@@ -1,5 +1,6 @@
 // Màn hình chọn tính năng. Thêm tính năng mới: thêm một mục vào FEATURES.
 const MGIS = "https://mgis-upload.ikameglobal.com/";
+const SOCIALPETA = "https://socialpeta.com/", SOCIALPETA_LIST = `${SOCIALPETA}modules/creative/display-ads`;
 const FEATURES = [
   { id: "research", title: "Research thị trường", note: "Tìm và phân tích creative đối thủ trên SocialPeta", icon: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20", open: openResearch },
   { id: "metrics", title: "Chỉ số creative", note: "Đọc impression, CTR trên MGIS và so theo tuần", icon: "M4 20h16M7 16v-5M12 16V6M17 16v-8", open: openMetrics }
@@ -11,11 +12,18 @@ function message(text, isError = false) {
   $("message").className = isError ? "error" : "soft";
 }
 
-function openResearch() {
-  location.href = "research/panel.html";
+const showResearch = () => { location.href = "research/panel.html"; };
+
+// Research nằm ngay trong thanh bên và điều khiển tab SocialPeta, nên mở sẵn tab đó bên cạnh.
+async function openResearch() {
+  const tabs = await chrome.tabs.query({ currentWindow: true, url: `${SOCIALPETA}*` });
+  const tab = tabs.find((t) => t.url.startsWith(SOCIALPETA_LIST)) || tabs[0];
+  if (tab) await chrome.tabs.update(tab.id, { active: true });
+  else await chrome.tabs.create({ url: SOCIALPETA_LIST });
+  showResearch();
 }
 
-// Bảng chỉ số nằm ngay trong trang MGIS. Tab mở từ trước khi cài/cập nhật chưa có bảng thì tải lại, trang đọc "openReport" rồi tự mở.
+// Bảng chỉ số nằm ngay trong trang MGIS, nên mở xong thì đóng thanh bên cho rộng chỗ. Tab mở từ trước khi cài/cập nhật chưa có bảng thì tải lại, trang đọc "openReport" rồi tự mở.
 async function openMetrics() {
   const url = `${MGIS}?view=media`;
   const tabs = await chrome.tabs.query({ currentWindow: true, url: `${MGIS}*` });
@@ -24,13 +32,13 @@ async function openMetrics() {
   if (onMedia) {
     await chrome.tabs.update(tab.id, { active: true });
     const reply = await chrome.tabs.sendMessage(tab.id, { type: "open-report" }).catch(() => null); // trang chưa có bảng
-    if (reply?.ok) return message("Đã mở bảng chỉ số trên trang MGIS.");
+    if (reply?.ok) return window.close();
   }
   await chrome.storage.local.set({ openReport: Date.now() });
   if (onMedia) await chrome.tabs.reload(tab.id);
   else if (tab) await chrome.tabs.update(tab.id, { url, active: true });
   else await chrome.tabs.create({ url });
-  message("Đang mở MGIS. Nếu trang hỏi đăng nhập, bạn đăng nhập rồi bấm lại nút này.");
+  window.close();
 }
 
 function drawFeatures() {
@@ -65,7 +73,7 @@ async function checkUpdate(byUser) {
 function followRequest(view) {
   if (view !== "research") return;
   chrome.storage.session.remove("openView");
-  openResearch();
+  showResearch();
 }
 chrome.storage.session.get("openView").then(({ openView }) => followRequest(openView));
 chrome.storage.session.onChanged.addListener((changes) => followRequest(changes.openView?.newValue));

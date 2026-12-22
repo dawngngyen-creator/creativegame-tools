@@ -22,11 +22,11 @@ Sau khi cập nhật, tải lại các tab SocialPeta và MGIS đang mở.
 
 ## Chỉ số creative
 
-1. Bấm **Chỉ số creative**. Trang MGIS mở ra cùng bảng báo cáo.
+1. Bấm **Chỉ số creative**. Trang MGIS mở ra cùng bảng nhỏ ở góc phải, khung Creative Tools tự đóng. Bấm mũi tên trên bảng để quay lại.
 2. Chọn game. Ở **Phạm vi**, chọn cả game, hoặc **Creative của tôi** rồi chọn thư mục hay nhập theme.
 3. Bấm **Lấy số** và chờ 10–35 giây, đừng bấm vào trang trong lúc chạy.
 
-CTR được so với mức giữa của các file cùng loại đã đủ impression. Trang MGIS không có install, chi phí hay ROAS, nên CTR cao chưa chắc là file có lãi. Nên chạy cùng một ngày mỗi tuần để có số so sánh.
+CTR được so với mức giữa của các file cùng loại. Creative mới chạy ít vẫn có nhận định: **Tiềm năng** là đã cao rõ, **Tạm cao** / **Tạm thấp** là đang nghiêng về đó nhưng còn có thể đổi, **Vừa lên** là dưới 30 impression. Trang MGIS không có install, chi phí hay ROAS, nên CTR cao chưa chắc là file có lãi. Nên chạy cùng một ngày mỗi tuần để có số so sánh.
 
 ## Dành cho người ra bản mới
 
