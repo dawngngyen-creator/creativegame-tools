@@ -39,6 +39,13 @@
     element.style.backdropFilter = `blur(${blur}px) url(#${id}) saturate(1.35)`;
   }
 
+  // Ghi vị trí chuột để app.css vẽ vệt sáng trong kính.
+  for (const pane of document.querySelectorAll(".glass > .pane")) pane.parentElement.addEventListener("pointermove", (event) => {
+    const box = pane.getBoundingClientRect();
+    pane.style.setProperty("--mx", `${event.clientX - box.left}px`);
+    pane.style.setProperty("--my", `${event.clientY - box.top}px`);
+  });
+
   let count = 0;
   const ids = new WeakMap();
   const observer = new ResizeObserver((entries) => { for (const { target } of entries) refract(target, ids.get(target)); });
