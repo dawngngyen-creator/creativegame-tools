@@ -1,10 +1,10 @@
 {
-  "version": "2.6.0",
-  "notes": "Bảng Research có thêm phần Đối thủ mở đầu video kiểu gì, cho biết kiểu nên thử trước",
+  "version": "2.6.1",
+  "notes": "Báo cáo creative có ảnh cho mọi theme, số cao đứng trước. Màn hình chính có hiệu ứng liquid glass",
   "files": [
     {
       "path": "app.css",
-      "sha256": "f27e1397bd4a593280119bd5baac880ca3e6ba3ded8688e3c7d8a818da5dedee"
+      "sha256": "adf62d9a4ebcfbb79fe0f2c0af23d0f258f891d921d666d8e12a6c55d5de6347"
     },
     {
       "path": "background.js",
@@ -24,7 +24,7 @@
     },
     {
       "path": "glass.js",
-      "sha256": "a29593859bebb22707f6ee795718542e5c389e8d45d17755886869b644746654"
+      "sha256": "d0758d023b231d1e7973208d84c05b46eedf06110eca5a46b4c82a1f797e3fde"
     },
     {
       "path": "home.html",
@@ -56,7 +56,7 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "68db0ed116a21090fd6169cf061ab2caa89fa18945e19704a3702184c9d08a2b"
+      "sha256": "fe5359e7830e956eccf3df916e9904e8597ec954c7fa846fdd5af3d95cb75c4b"
     },
     {
       "path": "metrics/core.js",
@@ -68,11 +68,11 @@
     },
     {
       "path": "metrics/next.js",
-      "sha256": "68cd8638fa7a4856fc8fac80d535a2c8a7cb404a22830b4701777e0beeca9a01"
+      "sha256": "bbf0043252dc14fbf6d6eaa2178b99c545b90ac383482c57bb1766bf24edfbe1"
     },
     {
       "path": "metrics/panel.js",
-      "sha256": "47a0b13b4a0e4faa6676177c748eb9182c732daf4eea781405c91ba119b170d7"
+      "sha256": "c4cfd3998c4f474a77710edc598dfa630f023f6249ef07d5c6fd8b843939ae2d"
     },
     {
       "path": "metrics/scraper.js",
@@ -152,7 +152,7 @@
     },
     {
       "path": "week-file.js",
-      "sha256": "aa8376e0fbf5c89600559c9af7097e47ce344cb77da6d06d22e7fddd3c02c5d9"
+      "sha256": "8dd208060a991d5b31b1039da9db0101aed4f259fde4663de65bae41d73f0f2f"
     },
     {
       "path": "worker.html",
