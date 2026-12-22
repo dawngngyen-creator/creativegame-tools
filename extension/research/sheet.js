@@ -134,7 +134,8 @@ const Sheet = (() => {
     });
   }
 
-  async function build(run, onProgress = () => {}) {
+  // Thêm tab Research vào một file có sẵn; trả về số ảnh không chèn được và các ảnh đã tải.
+  async function loadAll(run, onProgress) {
     const urls = [...new Set(run.records.flatMap((r) => [r.image, r.shot]).filter(Boolean))];
     const images = new Map();
     let failedImages = 0;
@@ -147,11 +148,21 @@ const Sheet = (() => {
         console.warn("Không chèn được ảnh", url, error);
       }
     }
-    const book = new ExcelJS.Workbook();
+    return { images, failedImages };
+  }
+
+  async function addResearch(book, run, onProgress) {
+    const { images, failedImages } = await loadAll(run, onProgress);
+    researchSheet(book, run, images);
+    return failedImages;
+  }
+
+  async function build(run, onProgress = () => {}) {
+    const { images, failedImages } = await loadAll(run, onProgress), book = new ExcelJS.Workbook();
     researchSheet(book, run, images);
     suggestSheet(book, run, images);
     return { buffer: await book.xlsx.writeBuffer(), failedImages };
   }
 
-  return { build };
+  return { build, addResearch };
 })();

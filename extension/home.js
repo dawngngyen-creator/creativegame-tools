@@ -2,8 +2,8 @@
 const MGIS = "https://mgis-upload.ikameglobal.com/";
 const SOCIALPETA = "https://socialpeta.com/", SOCIALPETA_LIST = `${SOCIALPETA}modules/creative/display-ads`;
 const FEATURES = [
-  { id: "research", title: "Research thị trường", note: "Tìm và phân tích creative đối thủ trên SocialPeta", icon: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20", open: openResearch },
-  { id: "metrics", title: "Chỉ số creative", note: "Đọc impression, CTR trên MGIS và so theo tuần", icon: "M4 20h16M7 16v-5M12 16V6M17 16v-8", open: openMetrics }
+  { id: "research", title: "Research thị trường", note: "Làm bảng Research tuần từ SocialPeta", icon: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20", open: openResearch },
+  { id: "metrics", title: "Chỉ số creative", note: "Đọc số trên MGIS và lên Creative Order tuần", icon: "M4 20h16M7 16v-5M12 16V6M17 16v-8", open: openMetrics }
 ];
 const $ = (id) => document.getElementById(id);
 
@@ -53,6 +53,46 @@ function drawFeatures() {
   }));
 }
 
+// ---------- File tuần ----------
+async function drawWeek() {
+  const data = await WeekFile.collect();
+  $("weekTitle").textContent = `File ${data.label.toLowerCase()}`;
+  $("weekList").replaceChildren(...WeekFile.checklist(data).map(({ name, ok, text }) => {
+    const item = document.createElement("li");
+    item.className = ok ? "ok" : "";
+    item.append(Object.assign(document.createElement("b"), { textContent: name }), Object.assign(document.createElement("span"), { textContent: text }));
+    return item;
+  }));
+  $("weekExport").disabled = !data.saved.length && !data.plans.length && !data.reports.length;
+  return data;
+}
+
+// Chỉ nạp bộ dựng Excel khi cần, vì nó nặng.
+const loadScript = (src) => new Promise((resolve, reject) => {
+  if (document.querySelector(`script[src="${src}"]`)) return resolve();
+  document.body.append(Object.assign(document.createElement("script"), { src, async: false, onload: resolve, onerror: () => reject(new Error(`Không nạp được ${src}`)) }));
+});
+
+async function exportWeek() {
+  $("weekExport").disabled = true;
+  try {
+    message("Đang chuẩn bị file…");
+    for (const src of ["lib/countries.js", "core.js", "lib/exceljs.min.js", "sheet.js"]) await loadScript(`research/${src}`);
+    const { blob, name, failedImages } = await WeekFile.build(await WeekFile.collect(), message);
+    const url = URL.createObjectURL(blob);
+    Object.assign(document.createElement("a"), { href: url, download: name }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    // Dùng tài khoản Google đang đăng nhập trong Chrome, không cần xin quyền gì thêm.
+    await chrome.tabs.create({ url: "https://drive.google.com/drive/my-drive" });
+    message(`Đã tải ${name}. Kéo file đó vào trang Drive vừa mở, rồi mở bằng Google Sheets.${failedImages ? ` ${failedImages} ảnh không chèn được.` : ""}`);
+  } catch (error) {
+    console.error(error);
+    message(`Không xuất được file: ${error.message}`, true);
+  } finally {
+    await drawWeek();
+  }
+}
+
 async function checkUpdate(byUser) {
   if (!Updater.enabled) { if (byUser) message("Bản này chưa được gắn địa chỉ cập nhật."); return; }
   $("check").disabled = true;
@@ -81,5 +121,8 @@ chrome.storage.session.onChanged.addListener((changes) => followRequest(changes.
 $("version").textContent = `Phiên bản ${Updater.current()}`;
 $("check").onclick = () => checkUpdate(true);
 $("update").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("update.html") });
+$("weekExport").onclick = exportWeek;
 drawFeatures();
+drawWeek().catch((error) => { console.error(error); message(`Không đọc được dữ liệu tuần: ${error.message}`, true); });
+chrome.storage.local.onChanged.addListener((changes) => { if (["saved", "savedAt", "plans", "reports"].some((key) => changes[key])) drawWeek().catch(console.error); });
 checkUpdate(false);

@@ -44,6 +44,12 @@
   <div id="chosen"></div>
 
   <div id="manual-options">
+  <div class="line network-heading"><span class="title">Network</span><div><button id="network-all" class="text" type="button">Chọn tất cả</button> <button id="network-none" class="text" type="button">Bỏ tất cả</button></div></div>
+  <div id="networks" class="chips" role="group" aria-label="Network"></div>
+  <p id="network-hint" class="soft" hidden>Chưa chọn network, tìm trên mọi network.</p>
+  <div class="sheet-job"><button id="sheetStart" type="button" class="primary wide" disabled>Làm bảng Research tuần</button>
+    <p class="soft">Mỗi app lấy 5 mẫu mạnh nhất năm và 5 mẫu mới 30 ngày. AI viết nhận xét, xong chỉ cần copy vào sheet.</p></div>
+  <details id="self-search"><summary>Tự tìm và chọn từng mẫu</summary>
   <span class="title">Xem creative nào?</span>
   <div class="modes" role="radiogroup" aria-label="Xem creative nào">
     <label><input type="radio" name="mode" value="quick" checked><span><b>Quét nhanh</b><small>Mẫu mới 30 ngày · 1 trang/app</small></span></label>
@@ -54,11 +60,9 @@
     <label><input type="radio" name="mode" value="top"><span><b>Mạnh nhất</b><small>Impression cao nhất 1 năm</small></span></label>
   </div>
 
-  <div class="line network-heading"><span class="title">Network</span><div><button id="network-all" class="text" type="button">Chọn tất cả</button> <button id="network-none" class="text" type="button">Bỏ tất cả</button></div></div>
-  <div id="networks" class="chips" role="group" aria-label="Network"></div>
-  <p id="network-hint" class="soft" hidden>Chưa chọn network, tìm trên mọi network.</p>
+  <button id="start" type="submit" class="wide" disabled>Tìm creative</button>
+  </details>
 
-  <button id="start" type="submit" class="primary wide" disabled>Tìm creative</button>
   <p id="fromPage" hidden><span id="fromPageText"></span> <button id="fromPageButton" type="button" class="text"></button></p>
   </div>
 </form>

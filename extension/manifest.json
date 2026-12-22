@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Creative Tools",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Bộ công cụ cho team creative: research thị trường trên SocialPeta và đọc chỉ số creative trên MGIS.",
   "minimum_chrome_version": "116",
-  "permissions": ["storage", "unlimitedStorage", "sidePanel", "downloads", "clipboardWrite"],
+  "permissions": ["storage", "unlimitedStorage", "sidePanel", "downloads", "clipboardWrite", "offscreen"],
   "host_permissions": [
     "https://socialpeta.com/*",
     "https://*.zingfront.com/*",
@@ -19,6 +19,7 @@
   "content_scripts": [
     { "matches": ["https://socialpeta.com/*"], "js": ["research/hook.js"], "run_at": "document_start", "world": "MAIN" },
     { "matches": ["https://socialpeta.com/*"], "js": ["research/driver.js"], "run_at": "document_start" },
-    { "matches": ["https://mgis-upload.ikameglobal.com/*"], "js": ["metrics/core.js", "metrics/scraper.js", "metrics/panel.js"], "run_at": "document_idle" }
+    { "matches": ["https://mgis-upload.ikameglobal.com/*"], "js": ["metrics/hook.js"], "run_at": "document_start", "world": "MAIN" },
+    { "matches": ["https://mgis-upload.ikameglobal.com/*"], "js": ["metrics/core.js", "metrics/scraper.js", "metrics/thumbs.js", "metrics/next.js", "metrics/panel.js"], "run_at": "document_idle" }
   ]
 }

@@ -20,6 +20,13 @@ Khi có bản mới, màn hình chính hiện ô **Có bản mới**. Bấm **C�
 
 Sau khi cập nhật, tải lại các tab SocialPeta và MGIS đang mở.
 
+## Mỗi tuần ra một file 3 tab
+
+1. **Research Creative**: mở **Research thị trường**, chọn app đối thủ và network, bấm **Làm bảng Research tuần**. Xong thì **Copy vào Google Sheets**.
+2. **Creative Order**: mở **Chỉ số creative**, chọn game, **Lấy số**, mở **Creative Order tuần** rồi lập. Lặp lại cho từng game, cuối cùng copy một lần nếu cần. AI dùng luôn bảng Research ở bước 1, nên hãy làm Research trước.
+3. **Báo cáo creative**: tự có khi **Lấy số** khoảng 7 ngày, gồm ảnh REF, chỉ số, nhận xét và hướng tiếp theo.
+4. Về màn hình chính, xem đủ 3 dấu tích rồi bấm **Xuất file tuần (3 tab)**. Google Drive tự mở, kéo file vừa tải vào đó rồi mở bằng Google Sheets. Không cần đăng nhập thêm nếu Chrome đã có tài khoản Google.
+
 ## Chỉ số creative
 
 1. Bấm **Chỉ số creative**. Trang MGIS mở ra cùng bảng nhỏ ở góc phải, khung Creative Tools tự đóng. Bấm mũi tên trên bảng để quay lại.
@@ -27,6 +34,14 @@ Sau khi cập nhật, tải lại các tab SocialPeta và MGIS đang mở.
 3. Bấm **Lấy số** và chờ 10–35 giây, đừng bấm vào trang trong lúc chạy.
 
 CTR được so với mức giữa của các file cùng loại. Creative mới chạy ít vẫn có nhận định: **Tiềm năng** là đã cao rõ, **Tạm cao** / **Tạm thấp** là đang nghiêng về đó nhưng còn có thể đổi, **Vừa lên** là dưới 30 impression. Trang MGIS không có install, chi phí hay ROAS, nên CTR cao chưa chắc là file có lãi. Nên chạy cùng một ngày mỗi tuần để có số so sánh.
+
+### Sau khi lấy số
+
+- **Copy bảng**: mỗi creative một dòng kèm ảnh REF, tối đa 40 ảnh. Nơi dán không nhận ảnh thì dùng file tuần.
+- **Gợi ý hướng tiếp theo**: AI đề xuất hướng làm tiếp từ creative có tín hiệu, và việc nên research thêm.
+- **Creative Order tuần**: nhập số video, số PLA và mục tiêu (nếu có), chọn model, bấm **Lập Creative Order**. Mỗi game một dòng, copy ra đúng 11 cột của tab Creative Order. Người làm và deadline để trống cho bạn điền.
+
+Hai phần AI dùng key của cổng AI iKame, dán trong Cài đặt của Research. Số liệu, ảnh creative và creative đối thủ đã lưu được gửi tới cổng này.
 
 ## Dành cho người ra bản mới
 

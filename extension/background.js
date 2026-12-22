@@ -2,7 +2,20 @@ chrome.action.onClicked.addListener((tab) => {
   if (tab.windowId !== undefined) chrome.sidePanel.open({ windowId: tab.windowId }).catch(console.error);
 });
 
-// Nút quay lại trên bảng chỉ số trong trang MGIS. Phải gọi open() ngay, chờ việc khác là Chrome coi như không phải người dùng bấm.
-chrome.runtime.onMessage.addListener((message, sender) => {
-  if (message?.type === "open-home" && sender.tab) chrome.sidePanel.open({ windowId: sender.tab.windowId }).catch(console.error);
+let starting; // hai yêu cầu cùng lúc thì dùng chung một lần mở, Chrome chỉ cho một trang ngầm
+async function openWorker() {
+  if (await chrome.offscreen.hasDocument()) return;
+  await chrome.offscreen.createDocument({ url: "worker.html", reasons: ["BLOBS"], justification: "Gọi AI và gửi ảnh cho bảng chỉ số creative" });
+}
+
+// Yêu cầu từ bảng chỉ số trong trang MGIS.
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (!sender.tab) return false;
+  // Phải gọi open() ngay, chờ việc khác là Chrome coi như không phải người dùng bấm.
+  if (message?.type === "open-home") chrome.sidePanel.open({ windowId: sender.tab.windowId }).catch(console.error);
+  if (message?.type === "open-ai-settings") chrome.tabs.create({ url: chrome.runtime.getURL("research/panel.html?full#settings") });
+  if (message?.type !== "worker-start") return false;
+  starting ??= openWorker().finally(() => { starting = undefined; });
+  starting.then(() => reply({ ok: true }), (error) => { console.error(error); reply({ ok: false, message: error.message }); });
+  return true;
 });

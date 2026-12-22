@@ -16,12 +16,16 @@
     <p class="soft">Bạn muốn làm gì hôm nay?</p>
   </div>
   <div id="features"></div>
+  <section id="week"><strong id="weekTitle"></strong><ul id="weekList"></ul><button id="weekExport" class="pill" type="button">Xuất file tuần (3 tab)</button></section>
   <p id="message" role="status"></p>
   <section id="new" hidden><strong id="newTitle"></strong><p id="newNotes" class="soft"></p><button id="update" class="pill" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>Cập nhật</button></section>
   <footer><span id="version" class="soft"></span><button id="check" class="text" type="button">Kiểm tra bản mới</button></footer>
 </main>
 <script src="config.js"></script>
 <script src="updater.js"></script>
+<script src="metrics/core.js"></script>
+<script src="metrics/next.js"></script>
+<script src="week-file.js"></script>
 <script src="home.js"></script>
 <script src="glass.js"></script>
 </body>

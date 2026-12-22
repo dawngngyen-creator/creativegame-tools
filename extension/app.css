@@ -49,3 +49,13 @@ footer { display: flex; justify-content: space-between; align-items: center; mar
 .page .glass > :not(.pane) + * { margin-top: 14px; }
 .page a { color: #fff; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+#week { margin-top: 18px; padding: 14px; border-radius: 20px; background: var(--glass-tile); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22); }
+#week ul { margin: 8px 0 12px; padding: 0; list-style: none; font-size: 13px; line-height: 1.45; }
+#week li { display: grid; grid-template-columns: 18px 128px 1fr; padding: 3px 0; }
+#week li::before { content: "–"; }
+#week li.ok::before { content: "✓"; }
+#week li b { font-weight: 600; }
+#week li span { overflow-wrap: anywhere; }
+#weekExport { width: 100%; justify-content: center; }
+#weekExport:disabled { opacity: .55; }

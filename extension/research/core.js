@@ -533,6 +533,17 @@ const Core = (() => {
   // Thứ tự dòng trong bảng: gom theo app và phần, trong nhóm thì impression cao đứng trước.
   const table = (records) => groups(records).flatMap((g) => order(g, "impression"));
 
+  // Bảng Research mỗi tuần: mỗi app lấy các mẫu mạnh nhất năm, rồi tới các mẫu mới 30 ngày chưa có ở nhóm trên.
+  const SHEET_SECTIONS = ["top", "recent"], SHEET_PICKS = 5;
+  function sheetPicks(records, apps) {
+    const used = new Set();
+    return apps.flatMap((app) => SHEET_SECTIONS.flatMap((section) => {
+      const picks = order(records.filter((r) => r.game === app.key && r.section === section && !used.has(r.adKey)), "impression").slice(0, SHEET_PICKS);
+      picks.forEach((r) => used.add(r.adKey));
+      return picks;
+    }));
+  }
+
   const groupKey = (r) => `${r.game}#${r.section}`;
   function groups(records) {
     const result = new Map();
@@ -603,7 +614,7 @@ const Core = (() => {
     }).join("\n");
   }
 
-  return { diversifyWeekly, conciseText, emphasisParts, compactBullets, balanceWeekly, seasonalCalendar, weeklyRows, weekKey, sameWeeklyAsset, angles, observedAge, observation, COLUMNS, SECTIONS, groupApps, appOf, shortName, pick, toRecord, toRow, toTsv, toHtml, aiContent, inherit, table, groupKey, groups, summary, suggest, lifeText, reason, unique, order, insights, compare, prompt, fileName, detailUrl, dateText, compact };
+  return { sheetPicks, SHEET_SECTIONS, diversifyWeekly, conciseText, emphasisParts, compactBullets, balanceWeekly, seasonalCalendar, weeklyRows, weekKey, sameWeeklyAsset, angles, observedAge, observation, COLUMNS, SECTIONS, groupApps, appOf, shortName, pick, toRecord, toRow, toTsv, toHtml, aiContent, inherit, table, groupKey, groups, summary, suggest, lifeText, reason, unique, order, insights, compare, prompt, fileName, detailUrl, dateText, compact };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 

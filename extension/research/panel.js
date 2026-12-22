@@ -1,5 +1,5 @@
 // Giao diện 3 bước: Tìm -> Chọn -> Bảng kết quả. Chạy ở thanh bên hoặc toàn màn hình, điều khiển tab SocialPeta cùng cửa sổ.
-const VERSION = "2.1.0"; // phải trùng manifest.json, có test kiểm
+const VERSION = "2.2.0"; // phải trùng manifest.json, có test kiểm
 const SITE = "https://socialpeta.com/";
 const LIST_URL = `${SITE}modules/creative/display-ads`;
 const FULL = new URLSearchParams(location.search).has("full");
@@ -259,7 +259,7 @@ function drawForm() {
       drawForm();
     }
   })));
-  $("start").disabled = busy || !apps.length;
+  $("sheetStart").disabled = $("start").disabled = busy || !apps.length;
   $("network-all").disabled = busy || settings.networks.length === NETWORKS.length;
   $("network-none").disabled = busy || !settings.networks.length;
   $("network-hint").hidden = Boolean(settings.networks.length);
@@ -341,9 +341,9 @@ function startRun(apps, now, records = []) {
   Object.assign(state.filter, { media: "", age: "14", country: "", app: "" });
 }
 
-async function research(forWeekly = false, selectedApps = state.apps) {
-  const mode = forWeekly ? "quick" : document.querySelector("[name=mode]:checked").value;
-  const sections = forWeekly ? ["recent", "quarter"] : MODES[mode];
+async function research(forWeekly = false, selectedApps = state.apps, forSheet = false) {
+  const mode = forWeekly || forSheet ? "quick" : document.querySelector("[name=mode]:checked").value;
+  const sections = forSheet ? Core.SHEET_SECTIONS : forWeekly ? ["recent", "quarter"] : MODES[mode];
   const started = performance.now();
   const networks = forWeekly ? [] : [...state.settings.networks];
   const now = nowSeconds(), old = known();
@@ -396,6 +396,19 @@ async function research(forWeekly = false, selectedApps = state.apps) {
     await chrome.tabs.remove(tab.id).catch(() => {});
   }
   return run;
+}
+
+// Làm trọn bảng Research của tuần: tìm, tự chọn mẫu, cap chỉ số, AI viết. Bảng cũ chỉ bị thay khi đã tìm được mẫu mới.
+async function sheetResearch() {
+  const { records, apps } = await research(false, state.apps, true);
+  const picks = Core.sheetPicks(records, apps);
+  if (!picks.length) throw new Error("Không tìm được creative nào để làm bảng. Thử chọn thêm network hoặc app khác.");
+  Object.assign(state, { saved: picks.map((r) => ({ note: "", ...r })), summaries: {}, view: "table" });
+  save("saved", "summaries");
+  await chrome.storage.local.set({ savedAt: Date.now() });
+  draw();
+  await process(state.saved);
+  toast(`Xong bảng Research: ${state.saved.length} creative của ${apps.length} app.`, "Copy vào Sheets", copySheet);
 }
 
 const needsAi = (r) => !r.ai && !r.aiError;
@@ -545,6 +558,7 @@ function keep(record, on) {
   if (on && !old) state.saved.push({ note: "", ...record });
   if (on && old) state.saved = state.saved.map((r) => r === old ? Core.inherit(record, old) : r);
   if (!on) state.saved = state.saved.filter((r) => r !== old);
+  if (on) chrome.storage.local.set({ savedAt: Date.now() }); // file tuần dựa vào ngày này để biết bảng còn mới
   save("saved");
 }
 
@@ -1169,8 +1183,8 @@ function drawCounts() {
     item("Tải file gốc", "Video, ảnh, playable về máy", downloadFiles)));
   $("actions").replaceChildren(line(waiting.length ? `${count} creative, ${waiting.length} chưa phân tích` : `${count} creative`),
     el("div", { className: "row" }, main("Copy vào Google Sheets", copySheet, false), menu),
-    waiting.length > 0 && el("button", { type: "button", className: "wide", disabled: busy,
-      textContent: `Phân tích ${waiting.length} creative`, onclick: () => startProcess(waiting) }));
+    ...(waiting.length ? [el("button", { type: "button", className: "wide", disabled: busy,
+      textContent: `Phân tích ${waiting.length} creative`, onclick: () => startProcess(waiting) })] : []));
 }
 
 let drawTimer;
@@ -1203,6 +1217,11 @@ function setNetworks(networks) {
   save("settings");
   drawForm();
 }
+$("sheetStart").onclick = () => {
+  if (!hasKey()) return;
+  if (state.saved.length && !confirm(`Bảng đang có ${state.saved.length} creative. Làm bảng tuần mới sẽ thay bảng này, kể cả nhận xét bạn tự viết. Tiếp tục?`)) return;
+  withCapture(sheetResearch);
+};
 $("network-all").onclick = () => setNetworks([...NETWORKS]);
 $("network-none").onclick = () => setNetworks([]);
 $("stop").addEventListener("click", () => { state.stopped = true; setStatus("Đang dừng"); });
@@ -1244,6 +1263,7 @@ $("saveKey").onclick = async () => {
     Object.assign(state, { aiKey: key, aiModels: models });
     if (!models.includes(state.settings.aiModel)) state.settings.aiModel = models[0] || "";
     save("aiKey", "aiModels", "settings");
+    await flush(); // ghi ngay, để đóng khung liền sau đó cũng không mất key
     $("settings").close();
     toast(key ? `Key dùng được, đang chọn ${state.settings.aiModel}.` : "Đã xóa key.");
   } catch (error) {
@@ -1354,6 +1374,7 @@ $("update").querySelector("button").onclick = () => chrome.runtime.reload();
   refreshPage();
   chrome.storage.local.set({ pickedKeys: state.saved.map((r) => r.adKey), panelOpen: true, pick: false });
   setTimeout(() => chrome.storage.local.set({ panelOpen: true }), 1000); // cửa sổ cũ vừa đóng có thể ghi đè thành false
+  if (location.hash === "#settings") { $("settings").showModal(); $("aiKey").focus(); } // mở từ bảng chỉ số để gắn key
 })();
 
 

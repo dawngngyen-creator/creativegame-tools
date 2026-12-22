@@ -25,3 +25,9 @@ button.text { border-radius: 4px; }
   .full #home { position: absolute; left: 14px; top: 10px; }
 }
 .week-report { --week-line: var(--line); --week-soft: var(--accent-ground); }
+
+/* Bảng Research tuần là việc chính, tự tìm nằm gọn bên dưới. */
+.sheet-job { margin: 18px 0 6px; }
+.sheet-job p { margin: 8px 2px 0; }
+#self-search { margin-top: 14px; }
+#self-search > summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
