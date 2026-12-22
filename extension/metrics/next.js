@@ -7,7 +7,16 @@
   const MAX_SHOTS = 40, MAX_AI_IMAGES = 8, MAX_OWN = 40, MAX_COMPETITORS = 40;
   const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
-  const shotRows = (report) => report.rows.filter((r) => r.impr).sort((a, b) => b.impr - a.impr).slice(0, MAX_SHOTS);
+  // Mỗi theme chụp file chạy nhiều nhất trước để theme nào cũng có ảnh, còn chỗ mới chụp file dự phòng.
+  function shotRows(report, codes) {
+    const rows = report.rows.filter((r) => r.impr).sort((a, b) => b.impr - a.impr), seen = new Set(), first = [], rest = [];
+    for (const r of rows) {
+      const theme = C.themeOf(r.name, codes).toLowerCase();
+      (seen.has(theme) ? rest : first).push(r);
+      seen.add(theme);
+    }
+    return [...first, ...rest].slice(0, Math.max(MAX_SHOTS, first.length));
+  }
 
   // Creative có tín hiệu trước, thêm hai creative CTR thấp để AI thấy khác biệt.
   function aiRows(report) {
@@ -24,7 +33,7 @@
     { key: "trend", group: "So với tuần trước", width: 26 }, { key: "remark", group: "Phân tích", title: "Nhận xét", width: 34 }, { key: "action", group: "Phân tích", title: "Hướng tiếp theo", width: 46 },
     { key: "link", group: "File chạy nhiều nhất", width: 30 }, { key: "note", group: "Note", width: 24 }
   ];
-  const TYPES = ["playable", "video"], WINS = ["good", "potential"], WAITING = ["leanHigh", "leanLow", "thin"];
+  const TYPES = ["playable", "video"], WINS = ["good", "potential"];
 
   // Gộp các file cùng theme (bản 30s, 60s, bản D1, D2) rồi mới đánh giá, vì nhiều file nhỏ cộng lại mới đủ số.
   function themesOf(report) {
@@ -56,9 +65,10 @@
   }
 
   function actionOf(parts) {
-    const good = typesWith(parts, ["good"]), hopeful = typesWith(parts, ["potential"]), weak = typesWith(parts, ["weak"]);
+    const good = typesWith(parts, ["good"]), hopeful = typesWith(parts, ["potential"]), weak = typesWith(parts, ["weak"]), rising = typesWith(parts, ["leanHigh"]);
     return [good && `Làm thêm ${good}: giữ theme, đổi một yếu tố (hook, độ khó hoặc màu).`, hopeful && `Chuẩn bị 1–2 variant ${hopeful}, chờ thêm số rồi mới tăng.`,
-      weak && (good || hopeful ? `Tạm dừng ${weak}, đổi hook 3s đầu rồi thử lại.` : `Dừng làm thêm ${weak}. Xem ROAS trước khi tắt.`)].filter(Boolean).join("\n") || "Giữ chạy, chưa cần làm thêm.";
+      weak && (good || hopeful ? `Tạm dừng ${weak}, đổi hook 3s đầu rồi thử lại.` : `Dừng làm thêm ${weak}. Xem ROAS trước khi tắt.`),
+      rising && `Theo dõi ${rising}: CTR đang cao, thêm số mà vẫn cao thì làm variant.`].filter(Boolean).join("\n") || "Giữ chạy, chưa cần làm thêm.";
   }
 
   // Bản gọn của báo cáo một game để lưu theo tuần và xuất file. Creative chưa chạy chỉ được đếm.
@@ -68,36 +78,45 @@
     return { game: report.game, mine: report.mine, rangeLabel: report.rangeLabel, updated: report.updated, groups: report.groups, idle: report.rows.length - rows.length, missing: report.missing, rows, follow, next: next && { follow: next.follow, research: next.research, avoid: next.avoid } };
   }
 
-  // Các khối của bảng: tiêu đề game, theme đã kết luận được (có ảnh), theme đang chờ số (dòng gọn), theme quá ít số (gom một dòng).
+  // Số click nhiều hơn (hoặc ít hơn) so với khi theme chỉ đạt mức giữa: CTR cao và chạy nhiều thì đứng trước.
+  const extraClicks = (t, groups) => Object.entries(t.parts).reduce((n, [type, p]) => n + (groups[type].benchmark ? p.clicks - p.impr * groups[type].benchmark : 0), 0);
+
+  // Các khối của bảng, số cao đứng trước. Theme nào cũng có ảnh, nhận xét và hướng tiếp theo.
   function reportBlocks(report, week) {
-    const themes = themesOf(report).sort((a, b) => b.impr - a.impr), told = new Map();
-    const isWaiting = (t) => Object.values(t.parts).every((p) => WAITING.includes(p.verdict)) && !t.follow, isThin = (t) => isWaiting(t) && Object.values(t.parts).every((p) => p.verdict === "thin");
-    const wins = (t) => Object.values(t.parts).some((p) => WINS.includes(p.verdict)) || Boolean(t.follow);
-    const toRow = (t, compact) => {
+    const themes = themesOf(report).sort((a, b) => extraClicks(b, report.groups) - extraClicks(a, report.groups)), told = new Map();
+    const has = (t, verdicts) => Object.values(t.parts).some((p) => verdicts.includes(p.verdict));
+    const groupOf = (t) => has(t, WINS) || t.follow ? "win" : has(t, ["weak"]) ? "weak" : has(t, ["leanHigh"]) ? "rising" : Object.values(t.parts).every((p) => p.verdict === "thin") ? "thin" : "normal";
+    const toRow = (t) => {
       const cells = { week, game: report.game, theme: t.theme, ref: "", trend: "", remark: "", action: "", link: t.rows[0].name, note: "" };
       for (const type of TYPES) {
         const p = t.parts[type];
         Object.assign(cells, { [`${type}Impr`]: p ? p.impr : "", [`${type}Ctr`]: p ? p.ctr : "", [`${type}Verdict`]: p ? C.VERDICTS[p.verdict] : "" });
         if (p?.prev) cells.trend += `${cells.trend && "\n"}${LABEL[type]}: ${C.num(p.prev.impr)} → ${C.num(p.impr)}, CTR ${C.pct(p.prev.ctr)} → ${C.pct(p.ctr)}`;
       }
-      if (!compact) {
-        cells.remark = remark(t.parts, report.groups);
-        // Một hướng AI dùng cho nhiều theme thì chỉ viết đủ ở theme đầu.
-        cells.action = !t.follow ? actionOf(t.parts) : told.has(t.follow) ? `Cùng hướng với ${told.get(t.follow)}.` : t.follow;
-        if (t.follow && !told.has(t.follow)) told.set(t.follow, t.theme);
-      }
-      return { cells, compact, image: compact ? "" : t.rows.find((r) => r.image)?.image || "", url: t.rows[0].url, verdicts: Object.fromEntries(Object.entries(t.parts).map(([type, p]) => [type, p.verdict])) };
+      cells.remark = remark(t.parts, report.groups);
+      // Một hướng AI dùng cho nhiều theme thì chỉ viết đủ ở theme đầu.
+      cells.action = !t.follow ? actionOf(t.parts) : told.has(t.follow) ? `Cùng hướng với ${told.get(t.follow)}.` : t.follow;
+      if (t.follow && !told.has(t.follow)) told.set(t.follow, t.theme);
+      const image = t.rows.find((r) => r.image)?.image || "";
+      if (!image) cells.ref = "Chưa chụp được ảnh";
+      return { cells, image, url: t.rows[0].url, verdicts: Object.fromEntries(Object.entries(t.parts).map(([type, p]) => [type, p.verdict])) };
     };
     const count = (type) => {
       const g = report.groups[type], files = report.rows.filter((r) => r.type === type).length;
       return files && `${LABEL[type]}: ${files} file, ${C.num(g.impr)} impression, CTR ${C.pct(g.ctr)}, ${g.benchmark === null ? "chưa đủ file để có mức giữa" : `mức giữa ${C.pct(g.benchmark)}`}`;
     };
-    const clear = themes.filter((t) => !isWaiting(t)), waiting = themes.filter((t) => isWaiting(t) && !isThin(t)), thin = themes.filter(isThin);
+    const block = (group, title) => {
+      const rows = themes.filter((t) => groupOf(t) === group).map(toRow);
+      return { kind: "sub", title: title(rows.length), rows };
+    };
     return [
-      { kind: "game", title: [`${report.game}${report.mine ? " · Creative của tôi" : ""} · ${report.rangeLabel}`, ...TYPES.map(count).filter(Boolean)].join("\n"), rows: [...clear.filter(wins), ...clear.filter((t) => !wins(t))].map((t) => toRow(t, false)) },
-      { kind: "sub", title: `Đang chờ thêm số (${waiting.length} theme): chưa đủ để kết luận, xem lại sau vài ngày`, rows: waiting.map((t) => toRow(t, true)) },
-      { kind: "sub", title: `Mới chạy, số quá ít (${thin.length} theme): ${thin.map((t) => `${t.theme} ${C.num(t.impr)}`).join(", ")}`, rows: [], hidden: !thin.length }
-    ].filter((block) => block.kind === "game" || block.rows.length || block.hidden === false);
+      { kind: "game", title: [`${report.game}${report.mine ? " · Creative của tôi" : ""} · ${report.rangeLabel}`, ...TYPES.map(count).filter(Boolean)].join("\n"), rows: [] },
+      block("win", (n) => `Số tốt, nên làm tiếp (${n} theme)`),
+      block("rising", (n) => `Đang cao, chờ thêm số (${n} theme): chưa đủ để kết luận, xem lại sau vài ngày`),
+      block("normal", (n) => `Ngang mức giữa hoặc tạm thấp (${n} theme)`),
+      block("weak", (n) => `CTR thấp, đã đủ số (${n} theme)`),
+      block("thin", (n) => `Mới chạy, số quá ít (${n} theme)`)
+    ].filter((b) => b.kind === "game" || b.rows.length);
   }
 
   function reportHtml(report, week) {
@@ -106,7 +125,7 @@
     const cell = ({ cells, image, url }, first, size) => ({ key }) => {
       const value = cells[key];
       if (key === "week" || key === "game") return first ? td(safe(value), "text-align:center;", `rowspan="${size}"`) : "";
-      if (key === "ref") return td(image ? `<img src="${esc(image)}" width="118" alt="">` : "");
+      if (key === "ref") return td(image ? `<img src="${esc(image)}" width="118" alt="">` : safe(cells.ref));
       if (key === "link") return td(url ? `<a href="${esc(url)}">${esc(value)}</a>` : safe(value));
       return td(typeof value !== "number" ? safe(value) : key.endsWith("Ctr") ? C.pct(value) : value);
     };

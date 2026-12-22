@@ -99,11 +99,11 @@ const WeekFile = (() => {
       sheet.mergeCells(head.number, 1, head.number, N.REPORT_COLUMNS.length);
       Object.assign(head.getCell(1), { fill: fill(kind === "game" ? "FFFFE8B3" : "FFEEF0F3"), font: { bold: true }, alignment: { vertical: "middle", wrapText: true } });
       head.height = 8 + 17 * title.split("\n").reduce((n, part) => n + Math.ceil(part.length / 220), 0);
-      for (const { cells, compact, image, url, verdicts } of rows) {
+      for (const { cells, image, url, verdicts } of rows) {
         const row = sheet.addRow(N.REPORT_COLUMNS.map(({ key }) => cells[key]));
         row.eachCell({ includeEmpty: true }, (cell) => Object.assign(cell, { border: BORDER, alignment: { vertical: "middle", wrapText: true } }));
         for (const key of ["week", "game"]) row.getCell(at(key)).alignment = { vertical: "middle", horizontal: "center", wrapText: true };
-        row.height = image ? 172 : compact ? 32 : 78;
+        row.height = image ? 172 : 78;
         for (const type of ["playable", "video"]) {
           row.getCell(at(`${type}Impr`)).numFmt = "#,##0";
           row.getCell(at(`${type}Ctr`)).numFmt = "0.0%";

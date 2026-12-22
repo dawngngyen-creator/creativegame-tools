@@ -392,7 +392,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
-  const takeShots = async () => { state.shots ||= await globalThis.MgisThumbs.capture(N.shotRows(state.report), status); };
+  const takeShots = async () => { state.shots ||= await globalThis.MgisThumbs.capture(N.shotRows(state.report, allCodes()), status); };
   const snapshot = () => N.snapshot(state.report, state.shots || {}, state.next, allCodes());
   const shotNote = () => `${Object.keys(state.shots.images).length} ảnh${state.shots.failed ? `, ${state.shots.failed} file không chụp được` : ''}`;
 
