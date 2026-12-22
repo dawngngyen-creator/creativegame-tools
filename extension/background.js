@@ -19,3 +19,9 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   starting.then(() => reply({ ok: true }), (error) => { console.error(error); reply({ ok: false, message: error.message }); });
   return true;
 });
+
+// Vào được Drive nghĩa là Chrome đã đăng nhập Google (chưa đăng nhập thì Google chuyển sang trang khác).
+// Chỉ ghi lại có/không, không đọc email hay nội dung Drive.
+chrome.tabs.onUpdated.addListener((_id, change, tab) => {
+  if (change.status === "complete" && tab.url?.startsWith("https://drive.google.com/drive")) chrome.storage.local.set({ googleReady: true });
+});

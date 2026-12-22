@@ -1,6 +1,6 @@
 // File của tuần: một Excel gồm 3 tab Research Creative, Creative Order, Báo cáo creative. Mở bằng Google Sheets được.
 const WeekFile = (() => {
-  const N = globalThis.MgisNext, STALE_DAYS = 7;
+  const N = globalThis.MgisNext;
   const line = { style: "thin", color: { argb: "FFD0D5DD" } }, BORDER = { top: line, left: line, bottom: line, right: line };
   const fill = (argb) => ({ type: "pattern", pattern: "solid", fgColor: { argb } });
   const HEAD = { fill: fill("FF1F3A5F"), font: { bold: true, color: { argb: "FFFFFFFF" } }, alignment: { horizontal: "center", vertical: "middle", wrapText: true }, border: BORDER };
@@ -17,18 +17,18 @@ const WeekFile = (() => {
     const plans = Object.entries(stored.plans || {}).filter(([key, games]) => key >= week && Object.keys(games).length).sort(([a], [b]) => a.localeCompare(b));
     return {
       week, label: N.weekLabel(N.monday(now)), saved: stored.saved || [], summaries: stored.summaries || {}, savedAt: stored.savedAt,
-      stale: Boolean(stored.savedAt) && now - stored.savedAt > STALE_DAYS * 86400000,
+      stale: Boolean(stored.savedAt) && dayKey(N.monday(new Date(stored.savedAt))) < week,
       plans, reports: Object.entries(stored.reports?.[week] || {})
     };
   }
 
-  // Ba dòng kiểm trước khi xuất: { name, ok, text }.
+  // Ba bước của tuần, cũng là ba tab của file: { feature, name, ok, text }.
   function checklist(data) {
     const orders = [...new Set(data.plans.flatMap(([, games]) => Object.keys(games)))];
     return [
-      { name: "Research Creative", ok: data.saved.length > 0 && !data.stale, text: !data.saved.length ? "chưa có mẫu nào" : `${data.saved.length} mẫu${data.savedAt ? `, làm ngày ${day(data.savedAt)}` : ""}${data.stale ? " (đã cũ)" : ""}` },
-      { name: "Creative Order", ok: orders.length > 0, text: orders.join(", ") || "chưa lập" },
-      { name: "Báo cáo creative", ok: data.reports.length > 0, text: data.reports.map(([game]) => game).join(", ") || "chưa lấy số 7 ngày" }
+      { feature: "research", name: "Tìm mẫu đối thủ", ok: data.saved.length > 0 && !data.stale, text: !data.saved.length ? "chưa làm" : `${data.saved.length} mẫu${data.savedAt ? `, ngày ${day(data.savedAt)}` : ""}${data.stale ? " (tuần cũ)" : ""}` },
+      { feature: "metrics", name: "Đọc số creative", ok: data.reports.length > 0, text: data.reports.map(([game]) => game).join(", ") || "chưa làm" },
+      { feature: "metrics", name: "Lập Creative Order", ok: orders.length > 0, text: orders.join(", ") || "chưa làm" }
     ];
   }
 

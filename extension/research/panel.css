@@ -91,21 +91,11 @@ main { flex: 1; padding: 12px 14px; }
 .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
 .tools .check { grid-column: 1 / -1; }
 .hint { margin: 4px 0 10px; }
-.insight { margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-.insight > summary { padding: 10px 12px; font-weight: 600; cursor: pointer; }
-.insight > div { padding: 0 12px 12px; }
-.brand + .brand, .brand + .scroll { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .head { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; margin-bottom: 10px; }
 .head h3 { font-size: 15px; line-height: 1.3; }
-.mix { display: grid; grid-template-columns: 104px 1fr; gap: 6px 8px; align-items: center; font-size: 12.5px; }
-.bar { display: flex; gap: 2px; height: 20px; border-radius: 5px; overflow: hidden; }
-.bar span { display: grid; place-items: center; min-width: 0; overflow: hidden; color: #fff; font-size: 11.5px; font-weight: 600; }
-td .bar { height: 8px; margin-bottom: 4px; border-radius: 3px; }
 .f-Playable { background: var(--playable); }
 .f-Video { background: var(--video); }
 .f-Image { background: var(--image); }
-.legend { display: flex; gap: 14px; margin: 8px 0 0; font-size: 12.5px; color: var(--soft); }
-.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
 dl { margin: 10px 0 0; }
 dt { margin-top: 8px; font-weight: 600; }
 dd { margin: 0; color: var(--soft); }
@@ -203,14 +193,6 @@ dialog .check small { grid-column: 2; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
-.angle-box { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 10px 0; }
-.angle-box h3 { font-size: 15px; margin-bottom: 4px; }
-.angle-app { margin-top: 12px; }
-.angle-group { margin-top: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
-.angle-group summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
-.angle-group p, .angle-group textarea { margin-top: 6px; }
-.angle-group .row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
-.angle-group button { padding: 0 7px; }
 
 .weekly-list { margin: 6px 0; padding-left: 22px; }
 .weekly-list li { margin: 4px 0; overflow-wrap: anywhere; }

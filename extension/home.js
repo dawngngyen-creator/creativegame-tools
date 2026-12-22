@@ -53,14 +53,31 @@ function drawFeatures() {
   }));
 }
 
+// ---------- Chuẩn bị: Google để xuất file vào Drive, key AI cho cả hai tính năng ----------
+const DRIVE = "https://drive.google.com/drive/my-drive";
+async function drawSetup() {
+  const { aiKey, googleReady } = await chrome.storage.local.get(["aiKey", "googleReady"]), ready = Boolean(aiKey && googleReady);
+  $("googleText").textContent = googleReady ? "✓ Đã đăng nhập Google" : "1. Đăng nhập Google";
+  $("googleOpen").hidden = Boolean(googleReady);
+  $("keyText").textContent = aiKey ? "✓ Đã có key AI" : "2. Nhập key AI";
+  $("keyOpen").disabled = !googleReady; // đúng thứ tự: Google trước, key sau
+  $("keyOpen").textContent = aiKey ? "Đổi key" : "Nhập key";
+  $("setupHint").hidden = $("googleRow").hidden = ready; // lần sau vào là dùng luôn, chỉ còn chỗ đổi key
+  $("week").hidden = !ready;
+  for (const button of document.querySelectorAll(".feature")) button.disabled = !ready;
+}
+
 // ---------- File tuần ----------
 async function drawWeek() {
   const data = await WeekFile.collect();
-  $("weekTitle").textContent = `File ${data.label.toLowerCase()}`;
-  $("weekList").replaceChildren(...WeekFile.checklist(data).map(({ name, ok, text }) => {
-    const item = document.createElement("li");
-    item.className = ok ? "ok" : "";
-    item.append(Object.assign(document.createElement("b"), { textContent: name }), Object.assign(document.createElement("span"), { textContent: text }));
+  const steps = WeekFile.checklist(data), next = steps.find((step) => !step.ok);
+  $("weekTitle").textContent = `Việc ${data.label.toLowerCase()}`;
+  $("weekList").replaceChildren(...steps.map((step, i) => {
+    const item = document.createElement("li"), button = Object.assign(document.createElement("button"), { type: "button" });
+    item.className = step.ok ? "ok" : step === next ? "next" : "";
+    button.append(...[["i", step.ok ? "✓" : i + 1], ["b", step.name], ["span", step === next ? `${step.text} · Làm ngay` : step.text]].map(([tag, textContent]) => Object.assign(document.createElement(tag), { textContent })));
+    button.onclick = () => $(`open-${step.feature}`).click(); // chưa chuẩn bị xong thì nút tính năng đang khoá nên không chạy
+    item.append(button);
     return item;
   }));
   $("weekExport").disabled = !data.saved.length && !data.plans.length && !data.reports.length;
@@ -83,7 +100,7 @@ async function exportWeek() {
     Object.assign(document.createElement("a"), { href: url, download: name }).click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     // Dùng tài khoản Google đang đăng nhập trong Chrome, không cần xin quyền gì thêm.
-    await chrome.tabs.create({ url: "https://drive.google.com/drive/my-drive" });
+    await chrome.tabs.create({ url: DRIVE });
     message(`Đã tải ${name}. Kéo file đó vào trang Drive vừa mở, rồi mở bằng Google Sheets.${failedImages ? ` ${failedImages} ảnh không chèn được.` : ""}`);
   } catch (error) {
     console.error(error);
@@ -122,7 +139,13 @@ $("version").textContent = `Phiên bản ${Updater.current()}`;
 $("check").onclick = () => checkUpdate(true);
 $("update").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("update.html") });
 $("weekExport").onclick = exportWeek;
+$("keyOpen").onclick = () => { location.href = "research/panel.html#settings"; };
+$("googleOpen").onclick = () => chrome.tabs.create({ url: DRIVE }).catch((error) => { console.error(error); message(`Không mở được Google: ${error.message}`, true); });
 drawFeatures();
+drawSetup().catch((error) => { console.error(error); message(`Không đọc được phần chuẩn bị: ${error.message}`, true); });
 drawWeek().catch((error) => { console.error(error); message(`Không đọc được dữ liệu tuần: ${error.message}`, true); });
-chrome.storage.local.onChanged.addListener((changes) => { if (["saved", "savedAt", "plans", "reports"].some((key) => changes[key])) drawWeek().catch(console.error); });
+chrome.storage.local.onChanged.addListener((changes) => {
+  if (changes.aiKey || changes.googleReady) drawSetup().catch(console.error);
+  if (["saved", "savedAt", "plans", "reports"].some((key) => changes[key])) drawWeek().catch(console.error);
+});
 checkUpdate(false);

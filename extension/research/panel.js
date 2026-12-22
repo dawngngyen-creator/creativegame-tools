@@ -1,5 +1,5 @@
-// Giao diện 3 bước: Tìm -> Chọn -> Bảng kết quả. Chạy ở thanh bên hoặc toàn màn hình, điều khiển tab SocialPeta cùng cửa sổ.
-const VERSION = "2.2.0"; // phải trùng manifest.json, có test kiểm
+// Giao diện: Làm bảng -> Bảng tuần, và Chọn mẫu khi muốn tự chọn. Chạy ở thanh bên hoặc toàn màn hình, điều khiển tab SocialPeta cùng cửa sổ.
+const VERSION = "2.3.0"; // phải trùng manifest.json, có test kiểm
 const SITE = "https://socialpeta.com/";
 const LIST_URL = `${SITE}modules/creative/display-ads`;
 const FULL = new URLSearchParams(location.search).has("full");
@@ -10,14 +10,9 @@ const AI_PARALLEL = 6;       // số creative AI xem cùng lúc
 const SHOT_GAP = 520;        // Chrome chỉ cho chụp 2 lần mỗi giây
 const NETWORKS = ["AppLovin", "Google Ads", "Facebook Ads", "UnityAds", "TikTok"];
 const FORMATS = ["Playable", "Video", "Image"];
-const MODES = { quick: ["recent"], overview: ["recent", "top"], week: ["week"], recent: ["recent"], quarter: ["quarter"], top: ["top"] };
+const MODES = { overview: ["recent", "top"], recent: ["recent"], top: ["top"] };
 const SECTION_LABEL = { top: "Mạnh nhất năm", recent: "Mới 30 ngày", week: "Mới 7 ngày", quarter: "Mạnh nhất 90 ngày", page: "Tự chọn trên trang" };
-const SORT_LABEL = { worth: "Đang lên mạnh", impression: "Impression cao nhất", newest: "Mới nhất", longest: "Chạy lâu nhất", niche: "Ngách: ít người thấy" };
-const SORT_HINT = {
-  worth: "Creative mới, được ghi nhận gần đây, impression mỗi ngày cao đứng trước.", impression: "Creative được hiển thị nhiều nhất đứng trước.",
-  newest: "Creative vừa ra đứng trước.", longest: "Creative đối thủ nuôi lâu nhất đứng trước.",
-  niche: "Impression thấp mà đối thủ vẫn giữ chạy lâu đứng trước. Có thể là hướng ít người để ý."
-};
+const SORT_LABEL = { worth: "Đang lên mạnh", impression: "Nhiều người thấy nhất", newest: "Mới nhất" };
 const ICONS = {
   home: "M15 5l-7 7 7 7",
   full: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", side: "M4 5h16v14H4zM14 5v14", gear: "M5 7h9M18 7h1M5 17h1M10 17h9M16 5v4M8 15v4",
@@ -46,8 +41,8 @@ function icon(name) {
 const state = {
   apps: [], recentApps: [], saved: [], summaries: {}, run: { apps: [], records: [], now: 0, date: "" },
   settings: { networks: ["AppLovin"], limit: "120", capture: true, myGame: "", sheetUrl: "", header: true, aiModel: "" }, aiKey: "", aiModels: [],
-  view: FULL ? "pick" : "find", filter: { media: "", age: "14", country: "", app: "", sort: "worth" }, shown: PAGE_SIZE,
-  weekly: {}, weeklyReports: {}, showUsedWeekly: false, busy: false, stopped: false
+  view: FULL ? "table" : "find", filter: { media: "", app: "", sort: "worth" }, shown: PAGE_SIZE,
+  weekly: {}, weeklyReports: {}, seen: {}, directions: {}, busy: false, stopped: false
 };
 
 // Gom các lần lưu sát nhau thành một, vì lúc chạy song song dữ liệu đổi liên tục.
@@ -262,7 +257,8 @@ function drawForm() {
   $("sheetStart").disabled = $("start").disabled = busy || !apps.length;
   $("network-all").disabled = busy || settings.networks.length === NETWORKS.length;
   $("network-none").disabled = busy || !settings.networks.length;
-  $("network-hint").hidden = Boolean(settings.networks.length);
+  $("networkSummary").textContent = settings.networks.join(", ") || "tất cả";
+  $("sheetHint").textContent = apps.length ? "Mỗi đối thủ 10 mẫu: 5 mạnh nhất năm, 5 mới ra. Tự bỏ qua mẫu của tuần trước. AI viết nhận xét và chọn hướng đánh." : "Chọn ít nhất một đối thủ ở trên để bắt đầu.";
   const aiStart = $("weekly-start");
   if (aiStart) aiStart.disabled = busy || !apps.length;
   $("query").disabled = $("fromPageButton").disabled = busy;
@@ -338,7 +334,7 @@ const known = () => new Map([...state.run.records, ...state.saved].filter((r) =>
 function startRun(apps, now, records = []) {
   state.run = { apps, records, now, date: Core.dateText(now) };
   Object.assign(state, { shown: PAGE_SIZE, view: "pick" });
-  Object.assign(state.filter, { media: "", age: "14", country: "", app: "" });
+  Object.assign(state.filter, { media: "", app: "" });
 }
 
 async function research(forWeekly = false, selectedApps = state.apps, forSheet = false) {
@@ -398,17 +394,53 @@ async function research(forWeekly = false, selectedApps = state.apps, forSheet =
   return run;
 }
 
-// Làm trọn bảng Research của tuần: tìm, tự chọn mẫu, cap chỉ số, AI viết. Bảng cũ chỉ bị thay khi đã tìm được mẫu mới.
+// Nhớ mẫu đã lên bảng theo tuần, để tuần sau không lấy lại.
+const KEEP_SEEN = 30;
+async function remember() {
+  const { savedAt = 0 } = await chrome.storage.local.get("savedAt"), week = Core.weekKey(new Date(savedAt));
+  const all = [...(state.seen[week] || []), ...state.saved.map(Core.assetId)];
+  const items = [...new Map(all.map((r) => [r.adKey, r])).values()];
+  state.seen = Object.fromEntries(Object.entries({ ...state.seen, [week]: items }).sort(([a], [b]) => b.localeCompare(a)).slice(0, KEEP_SEEN));
+  save("seen");
+}
+
+// Làm trọn bảng Research của tuần: tìm, tự chọn mẫu chưa dùng, cap chỉ số, AI viết và rút ra hướng đánh. Bảng cũ chỉ bị thay khi đã tìm được mẫu mới.
 async function sheetResearch() {
-  const { records, apps } = await research(false, state.apps, true);
-  const picks = Core.sheetPicks(records, apps);
-  if (!picks.length) throw new Error("Không tìm được creative nào để làm bảng. Thử chọn thêm network hoặc app khác.");
-  Object.assign(state, { saved: picks.map((r) => ({ note: "", ...r })), summaries: {}, view: "table" });
-  save("saved", "summaries");
+  if (state.saved.length) await remember();
+  const { records, apps } = await research(false, state.apps, true), week = Core.weekKey();
+  const used = [...Object.entries(state.seen), ...Object.entries(state.weekly).map(([key, items]) => [key, items.map(Core.assetId)])].filter(([key]) => key !== week).flatMap(([, items]) => items);
+  const picks = Core.sheetPicks(records, apps, used);
+  if (!picks.length) throw new Error(records.length ? "Mọi mẫu tìm được đều đã có ở các tuần trước. Thêm đối thủ hoặc network khác." : "Không tìm được mẫu nào. Thử thêm đối thủ hoặc network khác.");
+  const { [week]: _, ...olderDirections } = state.directions;
+  Object.assign(state, { saved: picks.map((r) => ({ note: "", ...r })), summaries: {}, directions: olderDirections, view: "table" });
+  save("saved", "summaries", "directions");
   await chrome.storage.local.set({ savedAt: Date.now() });
+  await remember();
   draw();
+  for (const app of apps) {
+    const count = picks.filter((r) => r.game === app.key).length, repeated = Core.unique(records).some((r) => r.game === app.key && used.some((old) => Core.sameWeeklyAsset(old, r)));
+    if (repeated && count < Core.SHEET_SECTIONS.length * Core.SHEET_PICKS) warn(`${app.name}: chỉ còn ${count} mẫu chưa dùng ở tuần trước. Nên thêm đối thủ khác.`);
+  }
   await process(state.saved);
-  toast(`Xong bảng Research: ${state.saved.length} creative của ${apps.length} app.`, "Copy vào Sheets", copySheet);
+  await writeDirections();
+  toast(`Xong: ${state.saved.length} mẫu mới, không trùng tuần trước.`, "Copy vào Sheets", copySheet);
+}
+
+// Lỗi ở bước này không được làm mất bảng đã có, nên chỉ báo và cho thử lại.
+async function writeDirections() {
+  const pool = [...state.run.records, ...state.saved], week = Core.weekKey();
+  const records = state.saved.filter((r) => r.ai).map((r) => ({ ...r, signal: Core.signal(r, pool) }));
+  if (records.length < 2) return;
+  setStatus("AI đang chọn hướng đánh tuần này");
+  try {
+    const previous = Object.entries(state.directions).filter(([key]) => key !== week).sort(([a], [b]) => b.localeCompare(a)).slice(0, 4).flatMap(([, items]) => items.map((d) => d.title));
+    state.directions = { ...state.directions, [week]: await AI.directions(aiAccess(), records, previous, () => state.stopped) };
+    save("directions");
+  } catch (error) {
+    checkStop();
+    console.error(error);
+    warn(`AI chưa chọn được hướng đánh: ${error.message}`, "Thử lại", () => job(writeDirections));
+  }
 }
 
 const needsAi = (r) => !r.ai && !r.aiError;
@@ -580,47 +612,6 @@ function pickFromPage(creative) {
 const fmt = (n) => n.toLocaleString("vi-VN");
 const show = (view) => { state.view = view; scrollTo(0, 0); draw(); };
 
-const bar = (percents, labels) => el("div", { className: "bar" }, ...FORMATS.map((media) => percents[media] > 0 && el("span", {
-  className: `f-${media}`, title: `${media} ${Math.round(percents[media])}%`,
-  textContent: labels && percents[media] >= 12 ? `${Math.round(percents[media])}%` : "", attrs: { style: `width:${percents[media]}%` }
-})));
-const mix = (items) => Object.fromEntries(FORMATS.map((f) => [f, items.filter((r) => r.media === f).length / items.length * 100]));
-
-function brand(app) {
-  const records = state.run.records.filter((r) => r.game === app.key);
-  if (!records.length) return null;
-  const rows = Object.keys(SECTION_LABEL).map((s) => [s, records.filter((r) => r.section === s)]).filter(([, items]) => items.length);
-  return el("section", { className: "brand" },
-    el("div", { className: "head" }, logo(app), el("div", {}, el("h3", { textContent: app.name }),
-      el("div", { className: "soft", textContent: [app.developer, app.ads90 && `${fmt(app.ads90)} quảng cáo trong 90 ngày`].filter(Boolean).join(", ") }))),
-    el("div", { className: "mix" }, ...rows.flatMap(([s, items]) => [el("span", { textContent: SECTION_LABEL[s] }), bar(mix(items), true)])),
-    el("div", { className: "legend" }, ...FORMATS.map((f) => el("span", {}, el("i", { className: `f-${f}` }), f))),
-    el("dl", {}, ...Core.insights(records).flatMap((i) => [el("dt", { textContent: i.title }), el("dd", {}, i.proof)])));
-}
-
-function compareTable(apps) {
-  const columns = apps.map((app) => Core.compare(app, state.run.records));
-  const row = (title, cell) => el("tr", {}, el("th", { textContent: title, scope: "row" }), ...columns.map((c) => el("td", {}, cell(c))));
-  return el("div", { className: "scroll" }, el("table", {},
-    el("thead", {}, el("tr", {}, el("th"), ...columns.map((c) => el("th", { textContent: c.app.name, scope: "col" })))),
-    el("tbody", {},
-      row("Quảng cáo 90 ngày", (c) => c.app.ads90 ? fmt(c.app.ads90) : "Chưa rõ"),
-      row("Định dạng", (c) => el("div", {}, bar(Object.fromEntries(c.formats.map((f) => [f.media, f.percent]))),
-        ...c.formats.map((f) => el("div", { textContent: `${f.media} ${f.percent}%` })), el("small", { textContent: `trên ${c.baseCount} creative` }))),
-      row("Impression mỗi ngày", (c) => Core.compact(c.perDay)),
-      row("Mạnh nhất năm còn chạy", (c) => c.topRunning === null ? "Chưa lấy" : `${c.topRunning}%`),
-      row("Bền nhất còn chạy", (c) => c.longestDays ? `${c.longestDays} ngày` : "Không có"))));
-}
-
-function insightBox() {
-  const apps = state.run.apps.filter((a) => state.run.records.some((r) => r.game === a.key));
-  if (state.busy || !apps.length || apps.length > MAX_APPS) return null;
-  return el("details", { className: "insight", open: insightOpen, ontoggle: (e) => { insightOpen = e.target.open; } },
-    el("summary", { textContent: apps.length > 1 ? `So sánh nhanh ${apps.length} đối thủ` : `Xem nhanh ${apps[0].name}` }),
-    el("div", {}, ...(apps.length > 1 ? [compareTable(apps)] : []), ...apps.map(brand)));
-}
-let insightOpen = false;
-
 const shortLife = (r) => Core.observation(r);
 
 function markTile(tile) {
@@ -668,10 +659,7 @@ function filters() {
   return el("div", { className: "tools" },
     select("sort", "Sắp xếp", Object.entries(SORT_LABEL)),
     select("media", "Định dạng", [["", "Mọi định dạng"], ...FORMATS.map((f) => [f, f])]),
-    run.apps.length > 1 && select("app", "App", [["", "Mọi app"], ...run.apps.map((a) => [a.key, a.name])]),
-    select("age", "Lần ghi nhận cuối", [["", "Mọi lần ghi nhận"], ["14", "Trong 14 ngày qua"], ["30", "Trong 30 ngày qua"], ["older", "Hơn 14 ngày trước"], ["unknown", "Chưa có ngày ghi nhận"]]),
-    el("label", { className: "check" }, el("input", { type: "checkbox", checked: state.showUsedWeekly, onchange: (e) => { state.showUsedWeekly = e.target.checked; state.shown = PAGE_SIZE; draw(); } }), "Hiện mẫu đã lưu tuần khác"),
-    select("country", "Thị trường", [["", "Mọi thị trường"], ...[...new Set(run.records.flatMap((r) => r.countries || r.raw?.countries || []))].sort().map((c) => [c, COUNTRY_NAMES[c] || c])]));
+    run.apps.length > 1 && select("app", "App", [["", "Mọi app"], ...run.apps.map((a) => [a.key, a.name])]));
 }
 
 const empty = (title, text, label, action) => el("div", { className: "empty" }, el("strong", { textContent: title }), text,
@@ -685,7 +673,6 @@ function matchesObservation(record, filter, now = nowSeconds()) {
 }
 
 const WEEKLY_LIMIT = 10;
-const briefDrafts = new Map();
 
 function weeklyMatch(record, week) {
   return Object.entries(state.weekly)
@@ -1065,57 +1052,32 @@ function weeklyBox() {
     el("div", { className: "week-content" }, ...content[weeklyView]()));
 }
 
-function angleBox(list, now) {
-  const apps = Core.angles(list, now);
-  if (!apps.length) return null;
-  return el("section", { className: "angle-box" },
-    el("h3", { textContent: "Các hướng creative trong kết quả" }),
-    el("p", { className: "soft", textContent: "Nhóm các mẫu có cùng gameplay, chủ đề hoặc động lực. Số đếm áp dụng cho danh sách đang lọc." }),
-    ...apps.map((app) => el("div", { className: "angle-app" },
-      el("strong", { textContent: app.name }),
-      el("p", { className: "soft", textContent: `${app.tagged}/${app.total} mẫu có dữ liệu để nhóm` }),
-      ...app.groups.slice(0, 4).map((g) => {
-        const r = g.representative;
-        const note = g.records.length > 1 ? "Hướng lặp lại trong mẫu" : "Tín hiệu từ 1 mẫu";
-        const brief = [`Hướng tham khảo: ${g.label}`, `Bằng chứng: ${g.records.length} mẫu, ${g.newWeek} được thấy lần đầu trong 7 ngày, ${g.recent} được ghi nhận trong 14 ngày`, r.onl,
-          typeof r.ai?.hook === "string" && `Hook mẫu: ${r.ai.hook}`, r.story && `Diễn biến mẫu: ${r.story}`,
-          "Giả thuyết: Giữ gameplay và payoff của hướng này, thay cách mở đầu để kiểm tra sức hút.",
-          "Biến A: Mở bằng tình huống sắp thua. Biến B: Mở bằng khoảnh khắc giải được tình huống.",
-          "Hook 0–3 giây:", "Diễn biến:", "Payoff:", "Biến cần test: Hook A/B",
-          "Khi test: giữ gameplay, độ dài và CTA giống nhau giữa A/B."].filter(Boolean).join("\n");
-        const draftKey = JSON.stringify([r.game, g.label]);
-        const draft = el("textarea", { ariaLabel: "Brief creative", rows: 8, value: briefDrafts.get(draftKey) ?? brief,
-          oninput: (event) => briefDrafts.set(draftKey, event.target.value) });
-        return el("details", { className: "angle-group", open: g === app.groups[0] },
-          el("summary", { textContent: g.label }),
-          el("p", { className: "soft", textContent: `${note} · ${g.records.length} mẫu · ${g.newWeek} mới 7 ngày · ${g.recent} ghi nhận 14 ngày · ${[...g.networks].join(", ")}` }),
-          el("p", { textContent: "Gợi ý test: đổi hook mở đầu, giữ gameplay và payoff để so hai phiên bản." }),
-          el("div", { className: "row" },
-            el("button", { textContent: "Xem mẫu", onclick: () => view(r) }),
-            el("button", { textContent: state.saved.some((item) => item.adKey === r.adKey) ? "Bỏ chọn mẫu" : "Chọn mẫu", onclick: () => toggle(r) }),
-            el("button", { textContent: "Mở brief", onclick: () => { draft.hidden = false; draft.focus(); } }),
-            el("button", { textContent: "Sao chép brief", onclick: async () => {
-              try { await navigator.clipboard.writeText(draft.value); toast("Đã sao chép brief"); }
-              catch { toast("Chưa sao chép được brief"); }
-            } })), Object.assign(draft, { hidden: !briefDrafts.has(draftKey) }));
-      }),
-      !app.groups.length && el("p", { className: "soft", textContent: "Danh sách này chưa có tag. Chọn vài mẫu và bấm Phân tích để bổ sung dữ liệu về hướng creative." }))));
+// Ba câu một người mới cần: làm gì, vì sao, xem mẫu nào.
+function directionBox() {
+  const items = (state.directions[Core.weekKey()] || []).map((d) => ({ ...d, samples: d.adKeys.map((key, k) => ({ record: state.saved.find((r) => r.adKey === key), proof: d.proof[k] })).filter((s) => s.record) })).filter((d) => d.samples.length);
+  if (!items.length) return state.saved.filter((r) => r.ai).length > 1 && !state.busy
+    ? el("section", { className: "directions" }, el("h3", { textContent: "Tuần này nên làm gì?" }), el("button", { type: "button", className: "wide", textContent: "AI chọn hướng đánh", onclick: () => { if (hasKey()) job(writeDirections); } })) : null;
+  return el("section", { className: "directions" }, el("h3", { textContent: "Tuần này nên làm gì?" }),
+    ...items.map((d, i) => el("article", {}, el("h4", { textContent: `${i + 1}. ${d.title}` }),
+      el("span", { className: d.strong ? "signal" : "signal weak", textContent: d.strong ? "Có tín hiệu" : "Chỉ tham khảo visual, số chưa mạnh" }),
+      el("p", { textContent: d.make }), el("p", { className: "soft", textContent: `Vì sao: ${d.why}` }),
+      ...d.samples.map(({ record, proof }) => el("button", { type: "button", className: "sample", title: "Xem mẫu", onclick: () => view(record) }, el("span", {}, ...picture(record)), el("small", { textContent: proof }))))),
+    el("p", { className: "soft", textContent: "Impression là số SocialPeta ước tính, dùng để so các mẫu với nhau." }));
 }
 
 function pickView() {
   const { run, filter } = state;
   if (!run.records.length) {
     return [state.busy ? empty("Đang lấy creative", "Creative sẽ hiện dần ở đây.")
-      : empty("Chưa có creative nào", "Nhập app đối thủ rồi bấm Tìm creative. Hoặc bấm + Chọn ngay trên từng creative ở trang SocialPeta.", !FULL && "Đi tìm", () => show("find"))];
+      : empty("Chưa có creative nào", "Chọn đối thủ rồi bấm Tìm mẫu. Hoặc bấm + Chọn ngay trên trang SocialPeta.", !FULL && "Đi tìm", () => show("find"))];
   }
   const list = Core.order(Core.unique(run.records).filter((r) => (!filter.media || r.media === filter.media) &&
-    matchesObservation(r, filter.age) && (!filter.country || (r.countries || r.raw?.countries || []).includes(filter.country)) &&
-    (!filter.app || r.game === filter.app) && (state.showUsedWeekly || !weeklyMatch(r, Core.weekKey()))), filter.sort, run.now);
+    (!filter.app || r.game === filter.app)), filter.sort, run.now);
   const rest = list.length - state.shown;
   return [
-    filters(), angleBox(list, run.now), insightBox(), el("p", { className: "soft hint", textContent: SORT_HINT[filter.sort] }),
+    filters(),
     el("div", { className: "grid" }, ...list.slice(0, state.shown).map(tile)),
-    !list.length && empty("Không có creative khớp", "Thử chọn Mọi lần ghi nhận hoặc Chưa có ngày ghi nhận ở bộ lọc trên."),
+    !list.length && empty("Không có creative khớp", "Thử đổi định dạng hoặc app ở bộ lọc trên."),
     rest > 0 && el("button", { className: "more", textContent: `Xem thêm ${Math.min(PAGE_SIZE, rest)}`, onclick: () => { state.shown += PAGE_SIZE; draw(); } }),
     el("p", { className: "soft foot", textContent: `Lấy ngày ${run.date}.${Number.isFinite(run.elapsedSeconds) ? ` Quét ${run.elapsedSeconds} giây.` : ""} Số dưới ảnh là impression SocialPeta ước tính, chỉ dùng để so sánh.` })
   ].filter(Boolean);
@@ -1145,15 +1107,16 @@ function card(record) {
 }
 
 function tableView() {
-  if (!state.saved.length) return [empty("Bảng đang trống", "Chọn creative ở bước Chọn, hoặc bấm + Chọn ngay trên trang SocialPeta. Creative đã chọn sẽ nằm ở đây.", state.run.records.length && "Đi chọn", () => show("pick"))];
-  return [angleBox(state.saved, nowSeconds()), ...Core.groups(Core.table(state.saved)).flatMap((group) => [
+  if (!state.saved.length) return [empty("Bảng đang trống", "Chọn đối thủ rồi bấm Làm bảng Research tuần. Muốn thêm mẫu mình thích thì bấm + Chọn trên trang SocialPeta.", !FULL && "Làm bảng", () => show("find"))];
+  return [directionBox(), ...Core.groups(Core.table(state.saved)).flatMap((group) => [
     el("section", { className: "sum" }, el("h3", { textContent: `${group[0].name}, ${SECTION_LABEL[group[0].section].toLowerCase()}` }),
       el("p", { className: "soft", textContent: state.summaries[Core.groupKey(group[0])] || `${group.length} creative. ${group.length > 1 ? "Phân tích xong AI sẽ viết tổng kết ở đây." : "Cần từ 2 creative để viết tổng kết."}` })),
     el("div", { className: "cards" }, ...group.map(card))
   ])].filter(Boolean);
 }
 
-function clearTable() {
+async function clearTable() {
+  await remember();
   const { saved, summaries } = state;
   Object.assign(state, { saved: [], summaries: {} });
   save("saved", "summaries");
@@ -1198,6 +1161,8 @@ function draw() {
   }
   for (const tab of document.querySelectorAll("[role=tab]")) tab.setAttribute("aria-selected", String(tab.dataset.view === state.view));
   $("find").hidden = !["find", "ai"].includes(state.view) && !FULL;
+  document.querySelector("[data-view=pick]").hidden = state.view !== "pick" && !state.run.records.length;
+  document.querySelector("[data-view=ai]").hidden = state.view !== "ai" && !Object.values(state.weekly).some((items) => items.length); // chỉ để xem lại báo cáo đã có
   $("manual-options").hidden = state.view === "ai";
   $("main").hidden = state.view === "find";
   const place = [scrollY, $("main").scrollTop];
@@ -1361,7 +1326,7 @@ $("update").querySelector("button").onclick = () => chrome.runtime.reload();
   $("update").hidden = !outdated();
   if (outdated()) return;
   const other = await chrome.runtime.sendMessage({ type: "hello", from: me }).catch(() => null); // không có cửa sổ nào khác
-  const stored = await chrome.storage.local.get(["apps", "recentApps", "saved", "summaries", "run", "settings", "aiKey", "aiModels", "weekly", "weeklyReports"]);
+  const stored = await chrome.storage.local.get(["apps", "recentApps", "saved", "summaries", "run", "settings", "aiKey", "aiModels", "weekly", "weeklyReports", "seen", "directions"]);
   if (!Array.isArray(stored.run?.apps)) delete stored.run; // dữ liệu bản cũ khác cấu trúc
   Object.assign(state, stored, { settings: { ...state.settings, ...stored.settings } });
   for (const id of ["limit", "myGame", "sheetUrl"]) $(id).value = state.settings[id];

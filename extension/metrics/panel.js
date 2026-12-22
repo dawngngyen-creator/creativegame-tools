@@ -284,7 +284,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
 
   // Gom số liệu, creative đối thủ đã lưu và ảnh cho AI. Trả về null nếu chưa có key (đã mở trang cài đặt).
   async function aiMaterial() {
-    const stored = await chrome.storage.local.get(['aiKey', 'settings', 'saved', 'summaries', 'run', 'apps', 'recentApps']);
+    const stored = await chrome.storage.local.get(['aiKey', 'settings', 'saved', 'summaries', 'directions', 'run', 'apps', 'recentApps']);
     if (!stored.aiKey || !stored.settings?.aiModel) {
       await chrome.runtime.sendMessage({ type: 'open-ai-settings' });
       status('Dán key AI vào trang vừa mở, bấm lưu, rồi quay lại bấm nút này lần nữa.', true);

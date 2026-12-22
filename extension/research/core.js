@@ -470,19 +470,12 @@ const Core = (() => {
     return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
   }
 
-  // Một cột số cho mỗi app trong bảng so sánh. Mỗi phần tối đa 60 creative, nên đây là so mẫu, không phải tổng.
-  function compare(app, records) {
-    const mine = records.filter((r) => r.game === app.key), all = unique(mine);
-    const recent = mine.filter((r) => r.section === "recent"), top = mine.filter((r) => r.section === "top");
-    const base = recent.length ? recent : all;
-    return {
-      app, count: all.length, baseCount: base.length, baseIsRecent: recent.length > 0,
-      formats: FORMATS.map((media) => ({ media, percent: formatShare(base, media) })),
-      perDay: median(base.map((r) => r.perDay)),
-      topRunning: top.length ? share(top, (r) => r.running) : null,
-      longestDays: Math.max(0, ...all.filter((r) => r.running).map((r) => r.days)),
-      artStyle: countBy(all.filter((r) => r.deep), "artStyle")
-    };
+  // Mẫu có tín hiệu: còn được ghi nhận gần đây và impression mỗi ngày từ mức giữa của chính đối thủ đó trở lên.
+  function signal(record, records) {
+    const middle = median(unique(records.filter((r) => r.game === record.game)).map((r) => r.perDay));
+    const ratio = middle ? record.perDay / middle : null;
+    const compared = ratio === null ? "chưa đủ mẫu để so" : `mỗi ngày bằng ${ratio.toFixed(1).replace(".", ",")} lần mức giữa của ${record.name}`;
+    return { strong: Boolean(record.running) && ratio !== null && ratio >= 1, text: `${compact(record.impression)} impression, ${record.days} ngày, ${record.running ? "còn chạy" : "không còn thấy chạy"}, ${compared}` };
   }
 
   // Prompt để dán vào Gemini/ChatGPT kèm video, không cần API.
@@ -533,16 +526,23 @@ const Core = (() => {
   // Thứ tự dòng trong bảng: gom theo app và phần, trong nhóm thì impression cao đứng trước.
   const table = (records) => groups(records).flatMap((g) => order(g, "impression"));
 
-  // Bảng Research mỗi tuần: mỗi app lấy các mẫu mạnh nhất năm, rồi tới các mẫu mới 30 ngày chưa có ở nhóm trên.
+  // Bảng Research mỗi tuần: mỗi app lấy các mẫu mạnh nhất năm, rồi tới các mẫu mới 30 ngày.
+  // used là mẫu của các tuần trước: cùng quảng cáo, cùng hình hoặc cùng file thì bỏ qua.
   const SHEET_SECTIONS = ["top", "recent"], SHEET_PICKS = 5;
-  function sheetPicks(records, apps) {
-    const used = new Set();
+  function sheetPicks(records, apps, used = []) {
+    const taken = [...used];
     return apps.flatMap((app) => SHEET_SECTIONS.flatMap((section) => {
-      const picks = order(records.filter((r) => r.game === app.key && r.section === section && !used.has(r.adKey)), "impression").slice(0, SHEET_PICKS);
-      picks.forEach((r) => used.add(r.adKey));
+      const picks = [];
+      for (const r of order(records.filter((r) => r.game === app.key && r.section === section), "impression")) {
+        if (picks.length === SHEET_PICKS) break;
+        if (taken.some((old) => sameWeeklyAsset(old, r))) continue;
+        picks.push(r);
+        taken.push(r);
+      }
       return picks;
     }));
   }
+  const assetId = (r) => ({ adKey: r.adKey, assetHash: r.assetHash || r.raw?.image_ahash_md5 || "", off: r.off || "" });
 
   const groupKey = (r) => `${r.game}#${r.section}`;
   function groups(records) {
@@ -614,7 +614,7 @@ const Core = (() => {
     }).join("\n");
   }
 
-  return { sheetPicks, SHEET_SECTIONS, diversifyWeekly, conciseText, emphasisParts, compactBullets, balanceWeekly, seasonalCalendar, weeklyRows, weekKey, sameWeeklyAsset, angles, observedAge, observation, COLUMNS, SECTIONS, groupApps, appOf, shortName, pick, toRecord, toRow, toTsv, toHtml, aiContent, inherit, table, groupKey, groups, summary, suggest, lifeText, reason, unique, order, insights, compare, prompt, fileName, detailUrl, dateText, compact };
+  return { signal, sheetPicks, SHEET_SECTIONS, SHEET_PICKS, assetId, diversifyWeekly, conciseText, emphasisParts, compactBullets, balanceWeekly, seasonalCalendar, weeklyRows, weekKey, sameWeeklyAsset, angles, observedAge, observation, COLUMNS, SECTIONS, groupApps, appOf, shortName, pick, toRecord, toRow, toTsv, toHtml, aiContent, inherit, table, groupKey, groups, summary, suggest, lifeText, reason, unique, order, insights, prompt, fileName, detailUrl, dateText, compact };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 

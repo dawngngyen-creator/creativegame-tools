@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Creative Tools",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Bộ công cụ cho team creative: research thị trường trên SocialPeta và đọc chỉ số creative trên MGIS.",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "unlimitedStorage", "sidePanel", "downloads", "clipboardWrite", "offscreen"],
@@ -9,7 +9,8 @@
     "https://socialpeta.com/*",
     "https://*.zingfront.com/*",
     "https://core-ai-platform.ikameglobal.com/*",
-    "https://mgis-upload.ikameglobal.com/*"
+    "https://mgis-upload.ikameglobal.com/*",
+    "https://drive.google.com/*"
   ],
   "optional_host_permissions": ["<all_urls>"],
   "background": { "service_worker": "background.js" },

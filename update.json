@@ -1,14 +1,14 @@
 {
-  "version": "2.2.0",
-  "notes": "File tuần 3 tab: Research Creative, Creative Order, Báo cáo creative. AI gợi ý hướng và lập Creative Order. Ảnh REF tự chụp.",
+  "version": "2.3.0",
+  "notes": "Dễ dùng hơn cho người mới: đăng nhập Google, nhập key, rồi 3 việc mỗi tuần. Research còn một nút, tự bỏ mẫu tuần trước, đưa ra hướng đánh kèm số.",
   "files": [
     {
       "path": "app.css",
-      "sha256": "5866cb41256979d31e1b25b387fa465d759b57e3b0d06345b57485125f18ea0f"
+      "sha256": "6da7d6822e28ed3c53dba9cd9c5b81e61d99e616a1cd7dae8ba771b76453ffbe"
     },
     {
       "path": "background.js",
-      "sha256": "2e523b181adb74d8a3234666080e998ccd7cda4dba63dc154848b6e4491f26e2"
+      "sha256": "000ff74f25f8753eb55d154a262c668646cc5e2de52677fe79fd02dd369ea91b"
     },
     {
       "path": "bg.svg",
@@ -24,11 +24,11 @@
     },
     {
       "path": "home.html",
-      "sha256": "54cfbb7aeff3dffbb529977a790b02040c52a7aa827886db3d8fd4889d4def08"
+      "sha256": "60687bd066afe27a25721e0eb9ffc374a1197b53ebba23287a15c7c0a79bd75b"
     },
     {
       "path": "home.js",
-      "sha256": "7d47e313cc3c30c7de6ec55ec4f2f1007f49330cf2234fa18c0514f024b5c5e7"
+      "sha256": "42cfc24302b92c452c627c1f108af85f4505e99ccf9fe5ed5cca29f0030b65e6"
     },
     {
       "path": "icons/128.png",
@@ -52,7 +52,7 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "beafce2411f138e9e8a300e61badcfb60f582af076e88fabbbaa354c454c6ad5"
+      "sha256": "09509d2269e23c33099410c733f56b4edfada36fe6e2792d55f4e9ce3e983509"
     },
     {
       "path": "metrics/core.js",
@@ -64,11 +64,11 @@
     },
     {
       "path": "metrics/next.js",
-      "sha256": "14e6fc9d1f370d91460fdd5607b01aee18b64ade75a1444b3a4192b7539eae2a"
+      "sha256": "a199b306118b96eb6ba07a6dac4d7c91e9f6491247c4d09e25bc9b8399f7ad5b"
     },
     {
       "path": "metrics/panel.js",
-      "sha256": "ab1a636e9a73ea5dc74c33ca2ed11760c00e9ab6a27f86770a0ab80ffe685f93"
+      "sha256": "888756adc824dbc1a43028ef44f641aa8d2b32f918fa292ffe5145e96e65a3fa"
     },
     {
       "path": "metrics/scraper.js",
@@ -80,11 +80,11 @@
     },
     {
       "path": "research/ai.js",
-      "sha256": "a577f9165f98afde3fa7dc7921de74fbed01131858f2832b333da4ae53434a1a"
+      "sha256": "c38f2ec95932c00a7bd3e4d957ee21b50f4673f606d3888e81b34c8c8aac7dff"
     },
     {
       "path": "research/core.js",
-      "sha256": "e6580e302a419a52acc8d5a0e20e1c7f9a1b7378911045ff07543fe5bb8c0b5b"
+      "sha256": "e06c7fd05db122b9dc15bd816ffa0059a4f3d23743e614a977417fd477916f31"
     },
     {
       "path": "research/driver.js",
@@ -108,15 +108,15 @@
     },
     {
       "path": "research/panel.css",
-      "sha256": "a58b01176f57a81882f2fd0145a47270809c7d993a3678f35c5c8a0ef23c1920"
+      "sha256": "756db99937fa48f454534cb5f04f3dcc319b5ac1045fa38d9dabfab48bfe9778"
     },
     {
       "path": "research/panel.html",
-      "sha256": "924e31044222bd846d5e578572d4356e1b30ca879b83516d7e0aad1b43df2bf5"
+      "sha256": "462353bfaa928ff26538c5c9ef5bd22b20c47e1c86312d260f10ae3aaf855a44"
     },
     {
       "path": "research/panel.js",
-      "sha256": "272507690e04546b28add67de9974b679c7c0890642ac61b35a66d0e802c8eab"
+      "sha256": "4f8aad7a61cbdf1a7ffdc20c7f29598f8c2536cf82b68d44f36b5e08fa6d675a"
     },
     {
       "path": "research/sheet.js",
@@ -124,7 +124,7 @@
     },
     {
       "path": "research/theme.css",
-      "sha256": "479196fd0ce79557cd01532965a6b68900a3812e781b886895865d193f756f91"
+      "sha256": "24064a4c3d29476f5ba51e3ea1f4dd6b239269963350d72d11f89d68f45e4298"
     },
     {
       "path": "update-page.js",
@@ -140,7 +140,7 @@
     },
     {
       "path": "week-file.js",
-      "sha256": "faaf6e1fd9b930f4ef881729425f98b5196f3355a689717afb5cc198457af4e0"
+      "sha256": "b11169d5dd399d0e1dc8f03b5f796d22d4831d534325d412472379fc4e332b3f"
     },
     {
       "path": "worker.html",

@@ -20,9 +20,13 @@ Khi có bản mới, màn hình chính hiện ô **Có bản mới**. Bấm **C�
 
 Sau khi cập nhật, tải lại các tab SocialPeta và MGIS đang mở.
 
+## Chuẩn bị, làm một lần
+
+Ở đầu màn hình chính: bấm **Đăng nhập** để đăng nhập Google (dùng khi đưa file tuần vào Drive), rồi bấm **Nhập key** để dán key của cổng AI iKame. Xong cả hai thì hai tính năng mới mở. Extension chỉ biết đã vào được Drive hay chưa, không đọc email hay file.
+
 ## Mỗi tuần ra một file 3 tab
 
-1. **Research Creative**: mở **Research thị trường**, chọn app đối thủ và network, bấm **Làm bảng Research tuần**. Xong thì **Copy vào Google Sheets**.
+1. **Research Creative**: mở **Research thị trường**, chọn app đối thủ, bấm **Làm bảng Research tuần**. Đầu bảng có **Tuần này nên làm gì?**: vài hướng đánh, mẫu để xem và số làm căn cứ. **Có tín hiệu** là mẫu còn chạy và impression mỗi ngày không thua mức giữa của đối thủ đó. Mẫu chỉ đẹp mà số yếu được ghi là tham khảo visual. Mẫu đã lên bảng ở tuần trước được tự bỏ qua.
 2. **Creative Order**: mở **Chỉ số creative**, chọn game, **Lấy số**, mở **Creative Order tuần** rồi lập. Lặp lại cho từng game, cuối cùng copy một lần nếu cần. AI dùng luôn bảng Research ở bước 1, nên hãy làm Research trước.
 3. **Báo cáo creative**: tự có khi **Lấy số** khoảng 7 ngày, gồm ảnh REF, chỉ số, nhận xét và hướng tiếp theo.
 4. Về màn hình chính, xem đủ 3 dấu tích rồi bấm **Xuất file tuần (3 tab)**. Google Drive tự mở, kéo file vừa tải vào đó rồi mở bằng Google Sheets. Không cần đăng nhập thêm nếu Chrome đã có tài khoản Google.
@@ -41,7 +45,7 @@ CTR được so với mức giữa của các file cùng loại. Creative mới 
 - **Gợi ý hướng tiếp theo**: AI đề xuất hướng làm tiếp từ creative có tín hiệu, và việc nên research thêm.
 - **Creative Order tuần**: nhập số video, số PLA và mục tiêu (nếu có), chọn model, bấm **Lập Creative Order**. Mỗi game một dòng, copy ra đúng 11 cột của tab Creative Order. Người làm và deadline để trống cho bạn điền.
 
-Hai phần AI dùng key của cổng AI iKame, dán trong Cài đặt của Research. Số liệu, ảnh creative và creative đối thủ đã lưu được gửi tới cổng này.
+Hai phần AI dùng key của cổng AI iKame, bấm **Nhập key** ở màn hình chính rồi dán một lần là nhớ. Số liệu, ảnh creative và creative đối thủ đã lưu được gửi tới cổng này.
 
 ## Dành cho người ra bản mới
 

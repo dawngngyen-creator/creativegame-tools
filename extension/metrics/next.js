@@ -78,6 +78,7 @@
       own: [...report.rows].filter((r) => r.impr).sort((a, b) => b.impr - a.impr).slice(0, MAX_OWN)
         .map((r) => ({ id: r.id, name: C.short(r.name), type: r.type, impressions: r.impr, ctr: C.pct(r.ctr), label: C.VERDICTS[r.verdict] })),
       competitors: unique.map((r) => ({ app: r.name, format: r.media, content: r.content, gameplay: r.gameplay, art: r.artStyle, note: String(r.note || "").slice(0, 300), impressions: r.impression, days: r.days, last_seen: day(r.lastSeen) })),
+      market_directions: Object.entries(stored.directions || {}).sort(([a], [b]) => b.localeCompare(a)).slice(0, 1).flatMap(([, items]) => items.map(({ title, why, make, strong, proof }) => ({ title, why, make, signal: strong ? "có tín hiệu" : "chỉ tham khảo visual", numbers: proof }))),
       competitor_summaries: Object.values(stored.summaries || {}).slice(0, 10),
       known_apps: [...new Set([...(stored.recentApps || []), ...(stored.apps || []), ...unique].map((a) => a.name).filter(Boolean))].slice(0, 30)
     };

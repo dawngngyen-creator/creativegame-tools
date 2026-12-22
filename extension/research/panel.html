@@ -18,10 +18,10 @@
     <button id="openSettings" class="icon" title="Cài đặt" aria-label="Cài đặt"></button>
   </div>
   <nav role="tablist">
-    <button role="tab" data-view="find">Tìm tay</button>
-    <button role="tab" data-view="ai">Tìm bằng AI</button>
-    <button role="tab" data-view="pick">Chọn <b id="countPick"></b></button>
-    <button role="tab" data-view="table">Bảng kết quả <b id="countTable"></b></button>
+    <button role="tab" data-view="find">Làm bảng</button>
+    <button role="tab" data-view="pick" hidden>Chọn mẫu <b id="countPick"></b></button>
+    <button role="tab" data-view="table">Bảng tuần <b id="countTable"></b></button>
+    <button role="tab" data-view="ai" hidden>Báo cáo cũ</button>
   </nav>
 </header>
 
@@ -44,26 +44,21 @@
   <div id="chosen"></div>
 
   <div id="manual-options">
-  <div class="line network-heading"><span class="title">Network</span><div><button id="network-all" class="text" type="button">Chọn tất cả</button> <button id="network-none" class="text" type="button">Bỏ tất cả</button></div></div>
-  <div id="networks" class="chips" role="group" aria-label="Network"></div>
-  <p id="network-hint" class="soft" hidden>Chưa chọn network, tìm trên mọi network.</p>
   <div class="sheet-job"><button id="sheetStart" type="button" class="primary wide" disabled>Làm bảng Research tuần</button>
-    <p class="soft">Mỗi app lấy 5 mẫu mạnh nhất năm và 5 mẫu mới 30 ngày. AI viết nhận xét, xong chỉ cần copy vào sheet.</p></div>
-  <details id="self-search"><summary>Tự tìm và chọn từng mẫu</summary>
-  <span class="title">Xem creative nào?</span>
-  <div class="modes" role="radiogroup" aria-label="Xem creative nào">
-    <label><input type="radio" name="mode" value="quick" checked><span><b>Quét nhanh</b><small>Mẫu mới 30 ngày · 1 trang/app</small></span></label>
-    <label><input type="radio" name="mode" value="overview"><span><b>Tổng quan</b><small>Mạnh nhất năm và mới 30 ngày</small></span></label>
-    <label><input type="radio" name="mode" value="week"><span><b>Vừa ra mắt</b><small>Mới trong 7 ngày</small></span></label>
-    <label><input type="radio" name="mode" value="recent"><span><b>Mới gần đây</b><small>Mới trong 30 ngày</small></span></label>
-    <label><input type="radio" name="mode" value="quarter"><span><b>90 ngày</b><small>Impression cao nhất</small></span></label>
-    <label><input type="radio" name="mode" value="top"><span><b>Mạnh nhất</b><small>Impression cao nhất 1 năm</small></span></label>
-  </div>
-
-  <button id="start" type="submit" class="wide" disabled>Tìm creative</button>
-  </details>
-
+    <p id="sheetHint" class="soft"></p></div>
   <p id="fromPage" hidden><span id="fromPageText"></span> <button id="fromPageButton" type="button" class="text"></button></p>
+  <details class="fold"><summary>Network: <span id="networkSummary"></span></summary>
+    <div class="line"><button id="network-all" class="text" type="button">Chọn tất cả</button> <button id="network-none" class="text" type="button">Bỏ tất cả</button></div>
+    <div id="networks" class="chips" role="group" aria-label="Network"></div>
+  </details>
+  <details id="self-search" class="fold"><summary>Tự chọn từng mẫu</summary>
+  <div class="modes" role="radiogroup" aria-label="Xem mẫu nào">
+    <label><input type="radio" name="mode" value="recent" checked><span><b>Mới ra</b><small>30 ngày gần đây</small></span></label>
+    <label><input type="radio" name="mode" value="top"><span><b>Mạnh nhất</b><small>Trong 1 năm</small></span></label>
+    <label><input type="radio" name="mode" value="overview"><span><b>Cả hai</b><small>Lâu hơn một chút</small></span></label>
+  </div>
+  <button id="start" type="submit" class="wide" disabled>Tìm mẫu</button>
+  </details>
   </div>
 </form>
 
@@ -77,6 +72,7 @@
   <label class="field">API key cổng AI iKame <input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."></label>
   <button id="saveKey" type="button">Lưu và kiểm tra</button>
   <label class="field" id="modelRow" hidden>Model <select id="aiModel"></select><small>Model có chữ "lite" nhanh hơn nhưng nhận xét sơ sài hơn.</small></label>
+  <details class="fold"><summary>Tuỳ chọn khác</summary>
   <h3>Khi tìm và phân tích</h3>
   <label class="field">Số creative lấy cho mỗi phần <select id="limit"><option value="60">60, nhanh nhất</option><option value="120">120</option><option value="180">180, dễ thấy creative ngách</option></select></label>
   <label class="check"><input id="capture" type="checkbox"> Cap chỉ số và đọc trang chi tiết <small>Tắt thì nhanh hơn, nhưng thiếu ảnh cap, quốc gia và selling points.</small></label>
@@ -84,6 +80,7 @@
   <label class="check"><input id="header" type="checkbox"> Copy kèm dòng tiêu đề</label>
   <label class="field">Link Google Sheet <input id="sheetUrl" type="url" placeholder="Tự mở sau khi copy"></label>
   <label class="field">Game của mình <input id="myGame" type="text" placeholder="Để đưa vào prompt viết kịch bản"></label>
+  </details>
   <p class="soft">Key chỉ lưu trong Chrome này và chỉ gửi tới cổng AI iKame.</p>
 </dialog>
 

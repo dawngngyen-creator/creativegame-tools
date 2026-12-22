@@ -29,5 +29,24 @@ button.text { border-radius: 4px; }
 /* Bảng Research tuần là việc chính, tự tìm nằm gọn bên dưới. */
 .sheet-job { margin: 18px 0 6px; }
 .sheet-job p { margin: 8px 2px 0; }
-#self-search { margin-top: 14px; }
-#self-search > summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+
+.fold { margin-top: 14px; border-top: 1px solid var(--line); }
+.fold > summary { cursor: pointer; font-weight: 600; padding: 12px 0 8px; }
+.fold > .line { justify-content: flex-start; gap: 16px; margin-bottom: 8px; }
+#networkSummary { font-weight: 400; color: var(--soft); }
+.modes { grid-template-columns: repeat(3, 1fr); }
+#start { margin-top: 10px; }
+
+.directions { margin-bottom: 14px; padding: 14px; border-radius: 14px; background: var(--accent-ground); }
+.directions article { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.directions h4 { margin: 0 0 4px; font-size: 14.5px; }
+.directions p { margin: 0 0 6px; }
+.directions > button { margin-top: 10px; }
+.signal { display: inline-block; margin: 2px 0 6px; padding: 2px 9px; border-radius: 99px; background: #d9f7e3; color: #0b5a2b; font-size: 12px; font-weight: 600; }
+.signal.weak { background: #e8ebf1; color: #475066; }
+.sample { display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: center; width: 100%; height: auto; margin-top: 6px; padding: 6px; text-align: left; }
+.sample span { position: relative; height: 64px; overflow: hidden; border-radius: 8px; background: var(--line); }
+.sample img { width: 100%; height: 100%; object-fit: cover; }
+.sample em { position: absolute; left: 3px; bottom: 3px; padding: 0 4px; border-radius: 5px; background: rgb(0 0 0 / .7); color: #fff; font-size: 10px; font-style: normal; }
+.sample small { white-space: normal; line-height: 1.4; }
+#page button { flex: none; white-space: nowrap; }
