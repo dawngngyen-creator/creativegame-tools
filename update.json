@@ -1,6 +1,6 @@
 {
   "version": "2.6.1",
-  "notes": "Báo cáo creative có ảnh cho mọi theme, số cao đứng trước. Màn hình chính có hiệu ứng liquid glass",
+  "notes": "Báo cáo creative có ảnh cho mọi theme, số cao đứng trước. Thêm liquid glass và 10 pet mặt ngố",
   "files": [
     {
       "path": "app.css",
@@ -84,7 +84,7 @@
     },
     {
       "path": "pet-kinds.js",
-      "sha256": "48241110aad9aa741c96cd91dedc4ce79fc413bd3fb56fef882242e2ce6eafde"
+      "sha256": "aa2ea9dce7acdadc43d8c272fc3e400c65babe7b3df4e6fa81252d3f73afbde4"
     },
     {
       "path": "pet.js",

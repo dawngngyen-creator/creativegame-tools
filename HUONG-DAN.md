@@ -26,7 +26,7 @@ Sau khi cập nhật, tải lại các tab SocialPeta và MGIS đang mở.
 
 ## Pet: 4 câu cho tuần này
 
-Pet nằm ở góc màn hình chính. Có 10 bạn, mỗi máy mở lần đầu được random một bạn, muốn bạn khác thì bấm vào pet rồi chọn **Đổi bạn khác**. Bấm vào pet mới hỏi: bạn là ai (Đăng, Hạnh hay Tú), tuần này ưu tiên game nào, thứ tự các game cần làm, bạn pic chính game nào. Bấm chọn rồi **Chốt tuần này**. Riêng thứ 2, nếu chưa trả lời thì pet có chấm đỏ và icon Creative Tools có dấu **?**. Muốn đổi thì bấm lại vào pet, chọn **Sửa**. Sang tuần mới, bấm vào pet là hỏi lại từ đầu.
+Pet nằm ở góc màn hình chính. Có 20 bạn, mỗi máy mở lần đầu được random một bạn, muốn bạn khác thì bấm vào pet rồi chọn **Đổi bạn khác**. Bấm vào pet mới hỏi: bạn là ai (Đăng, Hạnh hay Tú), tuần này ưu tiên game nào, thứ tự các game cần làm, bạn pic chính game nào. Bấm chọn rồi **Chốt tuần này**. Riêng thứ 2, nếu chưa trả lời thì pet có chấm đỏ và icon Creative Tools có dấu **?**. Muốn đổi thì bấm lại vào pet, chọn **Sửa**. Sang tuần mới, bấm vào pet là hỏi lại từ đầu.
 
 Pet che mất chỗ nào thì kéo nó đi chỗ khác trên màn hình chính, lần sau mở lại vẫn ở đó.
 

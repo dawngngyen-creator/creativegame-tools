@@ -1,4 +1,4 @@
-// 10 bạn pet, vẽ riêng cho Creative Tools, cùng một nét: tròn, mắt to, má hồng. Khung vẽ 96x84.
+// 20 bạn pet, vẽ riêng cho Creative Tools: 10 bạn mắt long lanh, 10 bạn mặt ngố. Khung vẽ 96x84.
 const PetKinds = (() => {
   const INK = "#2b1d5c", PINK = "#fb7185";
   // y: dời khuôn mặt lên xuống cho hợp thân. mouth = "" khi nhân vật có mỏ riêng.
@@ -6,6 +6,14 @@ const PetKinds = (() => {
     <g class="eyes"><ellipse cx="34" cy="34" rx="8" ry="10" fill="${INK}"/><ellipse cx="62" cy="34" rx="8" ry="10" fill="${INK}"/><circle cx="37" cy="29.5" r="3.4" fill="#fff"/><circle cx="65" cy="29.5" r="3.4" fill="#fff"/><circle cx="31" cy="38.5" r="1.8" fill="#fff"/><circle cx="59" cy="38.5" r="1.8" fill="#fff"/></g>
     <g fill="${PINK}" opacity=".85"><ellipse cx="22" cy="54" rx="6" ry="4"/><ellipse cx="74" cy="54" rx="6" ry="4"/></g>${mouth}</g>`;
   const BODY = 'fill="url(#petBody)"';
+  // Mặt ngố: mắt trắng tròn, con ngươi lệch tuỳ bạn. left, right: [dời ngang, dời dọc, cỡ con ngươi]. lid: màu mí mắt sụp.
+  const silly = (y, [ax, ay, ar], [bx, by, br], mouth, lid) => `<g transform="translate(0 ${y})"><g class="eyes"><g fill="#fff" stroke="${INK}" stroke-width="2"><circle cx="34" cy="34" r="11"/><circle cx="62" cy="34" r="11"/></g>
+    <circle cx="${34 + ax}" cy="${34 + ay}" r="${ar}" fill="${INK}"/><circle cx="${62 + bx}" cy="${34 + by}" r="${br}" fill="${INK}"/>${lid ? `<g fill="${lid}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"><path d="M23 34a11 11 0 0 1 22 0zM51 34a11 11 0 0 1 22 0z"/></g>` : ""}</g>${mouth}</g>`;
+  const LINE = `fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"`;
+  const FLAT = `<path d="M41 55h14" ${LINE}/>`, WAVY = `<path d="M36 56q4-5 8 0t8 0t8 0" ${LINE}/>`;
+  const SCREAM = `<ellipse cx="48" cy="58" rx="7" ry="8.5" fill="${INK}"/><ellipse cx="48" cy="62.5" rx="4.4" ry="3.4" fill="${PINK}"/>`;
+  const TONGUE = `<path d="M50 55v7a5.5 5.5 0 0 0 11 0v-8z" fill="${PINK}"/><path d="M34 51q14 10 28 0" ${LINE}/>`;
+  const TEETH = `<path d="M34 50h28q-2 14-14 14T34 50z" fill="${INK}"/><path d="M42 50h5.500v6H42zM48.5 50H54v6h-5.500z" fill="#fff"/>`;
   // Mỗi bạn: [mã, tên, câu chào, màu trên, màu dưới, hình]
   const KINDS = [
     ["bus", "Xe bus Vàng", "Bíp bíp!", "#ffe681", "#fbbf24", `<ellipse cx="27" cy="74" rx="9" ry="8" fill="#3b2f63"/><ellipse cx="69" cy="74" rx="9" ry="8" fill="#3b2f63"/><circle cx="27" cy="75" r="3.2" fill="#cfd3ee"/><circle cx="69" cy="75" r="3.2" fill="#cfd3ee"/>
@@ -30,7 +38,28 @@ const PetKinds = (() => {
     ["snail", "Ốc sên Kẹo", "Từ từ nha!", "#fff0b8", "#ffcf7a", `<circle cx="67" cy="32" r="29" fill="#38bdf8"/><circle cx="68" cy="31" r="20" fill="#a5e8ff"/><circle cx="69" cy="30" r="11" fill="#f9a8d4"/><g stroke="#f0b04f" stroke-width="4" stroke-linecap="round"><path d="M24 22L17 7M46 20l3-14"/></g><circle cx="16" cy="6" r="5" fill="${PINK}"/><circle cx="50" cy="5" r="5" fill="${PINK}"/>
       <rect x="3" y="64" width="90" height="17" rx="8.5" ${BODY}/><rect x="3" y="17" width="66" height="62" rx="28" ${BODY}/><g transform="translate(-6 6) scale(.88)">${face(4)}</g>`],
     ["cloud", "Mây Mưa", "Tí tách!", "#ffffff", "#b7dcff", `<g fill="none" stroke-width="5"><path d="M54 20q26-20 38 14" stroke="#fb7185"/><path d="M56 25q20-15 30 11" stroke="#fde047"/></g><g ${BODY}><circle cx="24" cy="46" r="21"/><circle cx="44" cy="28" r="25"/><circle cx="70" cy="42" r="23"/><rect x="5" y="36" width="87" height="33" rx="16.5"/></g>
-      <g fill="#38bdf8"><path d="M24 72q-5 8 0 10q5-2 0-10zM48 73q-5 8 0 10q5-2 0-10zM72 72q-5 8 0 10q5-2 0-10z"/></g>${face(3)}`]
+      <g fill="#38bdf8"><path d="M24 72q-5 8 0 10q5-2 0-10zM48 73q-5 8 0 10q5-2 0-10zM72 72q-5 8 0 10q5-2 0-10z"/></g>${face(3)}`],
+    // ---------- Hội mặt ngố ----------
+    ["potato", "Khoai tây Lười", "Nằm thêm tí đi...", "#e9c48a", "#b98246", `<path d="M20 14Q44-2 70 10q22 12 19 40q-3 30-38 31Q10 82 7 52Q5 26 20 14z" ${BODY}/><g fill="#94632f" opacity=".7"><ellipse cx="17" cy="50" rx="3" ry="2"/><ellipse cx="78" cy="60" rx="3.4" ry="2.2"/><ellipse cx="50" cy="13" rx="3" ry="1.8"/><ellipse cx="29" cy="71" rx="2.6" ry="1.8"/></g>
+      <path d="M52 6q-2-6 4-8q4 4-1 8" fill="#6cc04a"/>${silly(4, [0, 4, 4], [0, 4, 4], FLAT, "#d9ab6c")}`],
+    ["toast", "Bánh mì Cháy", "Nóng! Nóng! Nóng!", "#ffe3ad", "#f3b562", `<path d="M20 6h56q17 2 15 18q-1 8-8 11v38q0 9-9 9H22q-9 0-9-9V35q-7-3-8-11Q3 8 20 6z" fill="#8a4a1f"/><path d="M23 12h50q12 1 11 11q-1 6-8 8v38q0 6-6 6H26q-6 0-6-6V31q-7-2-8-8Q11 13 23 12z" ${BODY}/>
+      <g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".7"><path d="M34 4q-4-3 0-6M50 3q-4-3 0-6M66 4q-4-3 0-6"/></g>${silly(1, [0, 0, 2.6], [0, 0, 2.6], SCREAM)}`],
+    ["duck", "Vịt Đơ", "Quạc?", "#fff6a8", "#ffd21f", `<g fill="#fb923c"><ellipse cx="34" cy="79" rx="11" ry="4.5"/><ellipse cx="62" cy="79" rx="11" ry="4.5"/></g><path d="M44 10q-6-9 1-12q2 5 4 8q1-6 7-6q1 7-5 11z" fill="#ffd21f"/><ellipse cx="8" cy="54" rx="6" ry="12" fill="#f7bd0c"/><ellipse cx="88" cy="54" rx="6" ry="12" fill="#f7bd0c"/>
+      <rect x="10" y="7" width="76" height="71" rx="34" ${BODY}/>${silly(0, [-5, -3, 4.5], [5, 4, 4.5], `<ellipse cx="48" cy="54" rx="19" ry="8" fill="#fb923c"/><path d="M30 54q18 5 36 0" fill="none" stroke="#b4530a" stroke-width="2.2" stroke-linecap="round"/><path d="M43 50h.1M53 50h.1" stroke="#b4530a" stroke-width="2.6" stroke-linecap="round"/>`)}`],
+    ["egg", "Trứng Ốp La", "Xèo xèo, dậy chưa?", "#ffe26b", "#ffb11f", `<path d="M14 20Q22 2 42 8q18-10 33 3q18 6 14 24q8 17-6 27q-6 16-24 13q-16 11-30 0Q9 76 9 58Q-3 42 8 32q-1-8 6-12z" fill="#fff"/><path d="M9 58Q-3 42 8 32q-3 16 9 28q10 14 28 13q24 1 38-11q-6 16-24 13q-16 11-30 0Q9 76 9 58z" fill="#dfe6f5"/><circle cx="48" cy="42" r="30" ${BODY}/><ellipse cx="33" cy="19" rx="6" ry="3" fill="#fff" opacity=".8" transform="rotate(-32 33 19)"/>
+      ${silly(3, [3, 0, 5], [-3, 0, 5], TONGUE)}`],
+    ["frog", "Ếch Ngơ", "Ộp... ủa?", "#c5f76a", "#65b82e", `<ellipse cx="26" cy="77" rx="15" ry="6" fill="#4c9420"/><ellipse cx="70" cy="77" rx="15" ry="6" fill="#4c9420"/><circle cx="30" cy="22" r="18" ${BODY}/><circle cx="66" cy="22" r="18" ${BODY}/><rect x="6" y="22" width="84" height="55" rx="27" ${BODY}/><ellipse cx="48" cy="67" rx="25" ry="8" fill="#f0fcd0"/>
+      <g transform="translate(-9.7 -13) scale(1.2 1)">${silly(0, [-4, 0, 3.6], [4, 0, 3.6], "")}</g><path d="M22 46q26 14 52 0" ${LINE}/><circle cx="76" cy="8" r="2.6" fill="${INK}"/><path d="M73 5l-3-3M79 5l3-3" stroke="#9fb4d8" stroke-width="2.4" stroke-linecap="round"/>`],
+    ["paper", "Cuộn giấy Vội", "Ai còn giấy không?!", "#ffffff", "#dbe4f7", `<path d="M70 40h20v38q-5 5-10 0t-10 0z" fill="#eef3fd"/><path d="M74 52h12M74 62h12" stroke="#c3d0ea" stroke-width="2" stroke-dasharray="3 3"/><path d="M8 14h76v58q0 10-38 10T8 72z" ${BODY}/><ellipse cx="46" cy="14" rx="38" ry="12" fill="#f7faff"/><ellipse cx="46" cy="14" rx="14" ry="4.5" fill="#b08a63"/><ellipse cx="46" cy="15" rx="9" ry="2.6" fill="#6d4c2f"/>
+      <path d="M79 26q-5 8 0 10q5-2 0-10z" fill="#38bdf8"/><g transform="translate(-2 0)">${silly(8, [0, -4, 3], [0, -4, 3], WAVY)}</g>`],
+    ["banana", "Chuối Khờ", "Hề hề hề!", "#fff07a", "#fbc81e", `<path d="M60-1l12 2-2 13-14-2z" fill="#7a5a1e"/><path d="M55 9q14-3 20 6q17 25 3 48Q64 84 34 81q-18-2-22-10q-2-6 6-6q8 0 10-9Q22 20 55 9z" ${BODY}/><path d="M12 71q-2-6 6-6l3 9z" fill="#7a5a1e"/><path d="M73 20q10 22-1 40Q62 74 42 76" fill="none" stroke="#e0a50c" stroke-width="2.6" stroke-linecap="round"/>
+      <g transform="translate(9 5) scale(.88)">${silly(0, [4, 3, 4.5], [-5, -3, 4.5], TEETH)}</g>`],
+    ["ghost", "Ma Nhát", "Hù! Ơ, sợ quá...", "#ffffff", "#cfc8ff", `<path d="M48 1Q88 2 87 44v32q-6 9-13 0q-7 9-13 0q-7 9-13 0q-6 9-13 0q-6 9-13 0q-7 9-13 0V44Q8 2 48 1z" ${BODY}/><g fill="#e6e1ff" stroke="#b6acf2" stroke-width="2"><ellipse cx="22" cy="60" rx="7" ry="6"/><ellipse cx="74" cy="60" rx="7" ry="6"/></g><g fill="${PINK}" opacity=".6"><ellipse cx="20" cy="48" rx="5" ry="3"/><ellipse cx="76" cy="48" rx="5" ry="3"/></g>
+      <path d="M76 12q-5 8 0 10q5-2 0-10z" fill="#38bdf8"/>${silly(-1, [0, 1, 2.4], [0, 1, 2.4], WAVY)}`],
+    ["fish", "Cá Đớ", "Blúp... quên rồi.", "#ffb08a", "#f2603c", `<path d="M30 14Q36-4 60 1q9 4 8 15z" fill="#d8432a"/><path d="M12 42Q-3 30 1 24q12 0 17 12zM84 42q15-12 11-18q-12 0-17 12zM12 48q-14 10-9 18q11-2 16-12zM84 48q14 10 9 18q-11-2-16-12z" fill="#d8432a"/><ellipse cx="48" cy="44" rx="38" ry="37" ${BODY}/><g fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2.2" stroke-linecap="round"><path d="M18 60q4 5 8 0M70 60q4 5 8 0M26 69q4 5 8 0M62 69q4 5 8 0"/></g>
+      <g fill="none" stroke="#7cc7ff" stroke-width="2"><circle cx="88" cy="12" r="4"/><circle cx="80" cy="4" r="2.4"/></g>${silly(-1, [-6, 0, 4], [6, 0, 4], `<ellipse cx="48" cy="58" rx="12" ry="9" fill="${PINK}"/><ellipse cx="48" cy="58" rx="6" ry="4" fill="#8f1f3a"/>`)}`],
+    ["cat", "Mèo Ổ Bánh", "Meo cái gì mà meo?", "#f7f3ee", "#cfc4ba", `<path d="M14 34L12 5q14 1 24 13zM82 34L84 5q-14 1-24 13z" ${BODY}/><path d="M18 21l-1-9q7 1 12 7zM78 21l1-9q-7 1-12 7z" fill="#ffb3c1"/><path d="M48 11q37 0 41 38q3 31-19 31H26Q4 80 7 49Q11 11 48 11z" ${BODY}/><path d="M40 11h16l-3 11h-3l-2-6-2 6h-3z" fill="#8d7f78"/><path d="M34 80q-1-9 7-9t7 9q0-9 7-9t7 9" fill="#fff" stroke="#b5a79c" stroke-width="2"/>
+      <g stroke="#8d7f78" stroke-width="2" stroke-linecap="round"><path d="M4 50l13 3M4 60l13-2M92 50l-13 3M92 60l-13-2"/></g>${silly(2, [6, 3, 4.2], [6, 3, 4.2], `<path d="M45 48h6l-3 3.500z" fill="${PINK}" stroke="${PINK}" stroke-width="1.5" stroke-linejoin="round"/><path d="M40 60q8-7 16 0" ${LINE}/>`, "#e4dcd4")}`]
   ].map(([id, name, hello, top, bottom, shape]) => ({ id, name, hello, svg: `<svg viewBox="0 0 96 84" aria-hidden="true"><defs><linearGradient id="petBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs><g stroke="none">${shape}</g></svg>` }));
 
   const random = (not) => { const rest = KINDS.filter((k) => k.id !== not); return rest[Math.floor(Math.random() * rest.length)]; };
