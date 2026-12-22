@@ -1,8 +1,9 @@
 // Giao diện: Làm bảng -> Bảng tuần, và Chọn mẫu khi muốn tự chọn. Chạy ở thanh bên hoặc toàn màn hình, điều khiển tab SocialPeta cùng cửa sổ.
-const VERSION = "2.6.2"; // phải trùng manifest.json, có test kiểm
+const VERSION = "2.6.3"; // phải trùng manifest.json, có test kiểm
 const SITE = "https://socialpeta.com/";
 const LIST_URL = `${SITE}modules/creative/display-ads`;
 const FULL = new URLSearchParams(location.search).has("full");
+const LAZY = new URLSearchParams(location.search).has("lazy"); // do lazy/run.js mở, tự chạy rồi báo lại
 const MAX_APPS = 15; // đủ để làm một lượt cho cả 5 game
 const PAGE_SIZE = 60;
 const DETAIL_TABS = 3;       // số trang chi tiết mở cùng lúc
@@ -20,7 +21,14 @@ const ICONS = {
 };
 
 const $ = (id) => document.getElementById(id);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const clock = LAZY && new Worker("../lazy/clock.js"), clockWaits = new Map(); // lúc cap, tab này bị che nên setTimeout chạy rất chậm
+if (clock) clock.onmessage = ({ data: id }) => { clockWaits.get(id)(); clockWaits.delete(id); };
+const sleep = (ms) => new Promise((r) => {
+  if (!clock) return setTimeout(r, ms);
+  const id = crypto.randomUUID();
+  clockWaits.set(id, r);
+  clock.postMessage({ id, ms });
+});
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 const el = (tag, { attrs = {}, ...props } = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -480,6 +488,50 @@ async function research(forWeekly = false, selectedApps = state.apps, forSheet =
     await chrome.tabs.remove(tab.id).catch(() => {});
   }
   return run;
+}
+
+// Nút siêu lười: thêm đối thủ của các game tuần này, làm bảng (hoặc làm nốt bảng đang dở), rồi báo cho lazy/run.js.
+async function lazyRun() {
+  const tell = (message) => chrome.runtime.sendMessage(message).catch(() => null); // trang chạy có thể đã đóng
+  let running = true, error = "Research chưa chạy được.", part = 0;
+  (async () => {
+    for (; running; await sleep(1000)) {
+      // Tìm mẫu chiếm 30% đầu, xem và cap tới 90%, còn lại là hướng đánh.
+      const bar = state.busy && $("bar").hasAttribute("value") ? $("bar").value : 0;
+      part = Math.max(part, state.view === "table" ? 0.3 + 0.6 * bar : 0.3 * bar);
+      tell({ type: "lazy-progress", text: (state.finding ? $("findNote") : $("status")).textContent || "đang chuẩn bị", part });
+    }
+  })();
+  try {
+    const games = (state.brief?.order || []).filter((game) => Core.SAVED_GAMES.includes(game) && !state.settings.games.includes(game));
+    if (games.length) {
+      state.settings.games = [...state.settings.games, ...games];
+      save("settings");
+      await addSaved(Core.SAVED_APPS.filter((s) => s.games.some((game) => games.includes(game))));
+    }
+    const { savedAt } = await chrome.storage.local.get("savedAt"), current = state.saved.length > 0 && (!savedAt || Core.weekKey(new Date(savedAt)) === Core.weekKey());
+    if (!current && !state.apps.length) throw new Error($("findNote").textContent.replace(/ Thử lại$/, "") || "Chưa có đối thủ nào. Mở Research, thêm đối thủ rồi chạy lại.");
+    state.view = current ? "table" : "find";
+    await job(async () => {
+      try {
+        if (current) {
+          await process(state.saved);
+          if (!state.directions[Core.weekKey()]) await writeDirections();
+        } else await sheetResearch();
+        error = "";
+      } catch (failure) {
+        error = failure.message;
+        throw failure;
+      }
+    });
+  } catch (failure) {
+    console.error(failure);
+    error = failure.message;
+  }
+  running = false;
+  await flush();
+  await chrome.storage.local.get("savedAt"); // các lần ghi trước đã xong thì mới báo
+  await tell({ type: "lazy-done", error, stopped: state.stopped, notes: [...$("warnings").children].map((li) => li.firstChild.textContent.trim()).filter((text) => text !== error) });
 }
 
 // Nhớ mẫu đã lên bảng theo tuần, để tuần sau không lấy lại.
@@ -1415,8 +1467,9 @@ const me = crypto.randomUUID();
 chrome.runtime.onMessage.addListener((message, _sender, reply) => {
   if (message?.type === "page-changed") refreshSoon();
   if (message?.type === "picked") pickFromPage(message.creative);
+  if (message?.type === "lazy-stop" && LAZY) $("stop").click();
   if (message?.type !== "hello" || message.from === me) return false;
-  if (state.busy) { reply({ busy: true }); return false; }
+  if (state.busy || LAZY) { reply({ busy: true }); return false; }
   Promise.resolve(flush()).then(() => { reply({ busy: false }); window.close(); });
   return true;
 });
@@ -1465,6 +1518,7 @@ chrome.storage.local.onChanged.addListener((changes) => {
   refreshPage();
   chrome.storage.local.set({ pickedKeys: state.saved.map((r) => r.adKey), panelOpen: true, pick: false });
   setTimeout(() => chrome.storage.local.set({ panelOpen: true }), 1000); // cửa sổ cũ vừa đóng có thể ghi đè thành false
+  if (LAZY) return other?.busy ? chrome.runtime.sendMessage({ type: "lazy-done", error: "Research đang chạy ở cửa sổ khác. Chờ bên đó xong rồi chạy lại.", notes: [] }) : lazyRun();
   if (location.hash === "#settings") { $("settings").showModal(); $("aiKey").focus(); } // mở từ bảng chỉ số để gắn key
 })();
 

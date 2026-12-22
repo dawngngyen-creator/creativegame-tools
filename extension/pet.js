@@ -143,8 +143,13 @@ const Pet = (() => {
   toggle.addEventListener("pointercancel", drop);
   run(chrome.storage.local.get("petSpot").then(({ petSpot }) => { if (petSpot) place(petSpot); }));
 
+  const SECRET = 10, SECRET_GAP = 1200; // bấm liền 10 lần, mỗi lần cách nhau không quá 1,2 giây
+  let taps = 0, lastTap = 0;
   toggle.onclick = (event) => {
     if (dragged) { dragged = false; return; } // vừa thả pet xuống, không phải bấm
+    taps = event.timeStamp - lastTap < SECRET_GAP ? taps + 1 : 1;
+    lastTap = event.timeStamp;
+    if (taps === SECRET) { taps = 0; document.dispatchEvent(new Event("pet-secret")); return show(false); }
     const at = toggle.getBoundingClientRect(), onBubble = event.detail && (event.clientX < at.left || event.clientX > at.right || event.clientY < at.top || event.clientY > at.bottom); // bubble thò ra ngoài pet
     if (onBubble) return show(true); // bubble hỏi tên thì mở bảng có nút chọn tên
     toggle.classList.remove("hop");

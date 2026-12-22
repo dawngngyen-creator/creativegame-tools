@@ -95,7 +95,10 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   const $ = (id) => root.getElementById(id);
   const el = (tag, props = {}, ...children) => { const n = Object.assign(document.createElement(tag), props); n.append(...children); return n; };
 
-  function status(message, isError = false) { $('status').textContent = $('doing').textContent = message; $('status').className = isError ? 'err' : ''; }
+  function status(message, isError = false) {
+    if (state.lazy) chrome.runtime.sendMessage({ type: 'lazy-progress', text: message }).catch(() => null); // trang chạy có thể đã đóng
+    $('status').textContent = $('doing').textContent = message; $('status').className = isError ? 'err' : '';
+  }
 
   // Chưa có gì để xem thì bảng chỉ còn phần chọn, cho đỡ che trang.
   function layout() {
@@ -302,7 +305,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   async function run({ range, scope }) {
     const wanted = scope === 'mine' ? readNames().wanted : undefined;
     const games = wanted ? C.gamesFor(wanted, state.games) : state.games.filter((g) => g.name === $('game').value);
-    await busy(async () => {
+    return busy(async () => {
       status('Đang mở app… Đừng bấm vào trang trong lúc chạy.');
       const reports = [], failed = [];
       async function readOtherGames(missing) {
@@ -348,6 +351,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   }
 
   const CONTROLS = ['run', 'edit', 'game', 'range', 'scope', 'tabReport', 'tabOrder', 'goOn', 'planGame', 'names', 'pick', 'clear', 'next', 'planRun', 'exportReport', 'exportAll', 'copyTable', 'copy', 'csv'];
+  // Trả về { ok, code } vì nút siêu lười cần biết việc có xong không.
   // timing là tên việc để đoán thời gian còn lại theo các lần chạy trước, units là số phần việc (số game).
   async function busy(work, timing, units = 1) {
     CONTROLS.forEach((id) => { $(id).disabled = true; });
@@ -359,20 +363,24 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     const timer = setInterval(tick, 1000);
     $('doing').textContent = 'Đang chuẩn bị…';
     $('progress').hidden = false; $('status').hidden = true; // đang chạy thì chỉ hiện ở thanh tiến trình
+    let result = { ok: false };
     try {
       const done = await work();
+      result = { ok: done !== false };
       if (timing && done !== false) {
         const { timings = {} } = await chrome.storage.local.get('timings'), took = seconds() / units;
         await chrome.storage.local.set({ timings: { ...timings, [timing]: past ? (past + took) / 2 : took } }); // lần gần nhất nặng hơn
       }
     } catch (error) {
       console.error('[Chỉ số creative]', error);
+      result = { ok: false, code: error.code };
       status(error.message, true);
     } finally {
       clearInterval(timer);
       $('progress').hidden = true; $('status').hidden = false;
       CONTROLS.forEach((id) => { $(id).disabled = false; });
     }
+    return result;
   }
 
   // Nhờ trang chạy ngầm của extension (worker.js) làm việc mà trang MGIS không được phép.
@@ -576,6 +584,36 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     openPanel();
     report(showTab(message.view === 'order' ? 'order' : 'report'));
     reply({ ok: true });
+  });
+  // Nút siêu lười (lazy/run.js) nhờ làm từng game, như người dùng tự bấm.
+  const pageId = crypto.randomUUID();
+  const LAZY_JOBS = {
+    report: async ({ game }) => {
+      await showTab('report');
+      $('scope').value = 'all'; $('game').value = game; $('range').value = 'last_7d';
+      if ($('game').value !== game) throw new Error(`Chưa khai ${game} trong Sửa game.`);
+      refreshNames();
+      return run({ range: 'last_7d', scope: 'all' });
+    },
+    order: async ({ game, video, pla }) => {
+      $('planWeek').value = thisWeek();
+      await showTab('order');
+      $('planGame').value = game;
+      if ($('planGame').value !== game) throw new Error(`Chưa có Báo cáo creative của ${game}.`);
+      await namePlan();
+      $('planVideo').value = video; $('planPla').value = pla;
+      return makePlan();
+    }
+  };
+  chrome.runtime.onMessage.addListener((message, _sender, reply) => {
+    if (!host.isConnected) return false;
+    if (message?.type === 'lazy-ping') { reply({ id: pageId }); return false; }
+    if (message?.type !== 'lazy-run' || !LAZY_JOBS[message.job]) return false;
+    openPanel();
+    state.lazy = true;
+    LAZY_JOBS[message.job](message).then((result) => reply({ ...result, message: $('status').textContent }), (error) => { console.error('[Chỉ số creative]', error); reply({ ok: false, message: error.message }); })
+      .finally(() => { state.lazy = false; });
+    return true;
   });
   // Xoá ở màn hình chính thì bảng đang mở cũng bỏ theo.
   chrome.storage.local.onChanged.addListener((changes) => {

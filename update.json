@@ -1,5 +1,5 @@
 {
-  "version": "2.6.2",
+  "version": "2.6.3",
   "notes": "Sửa lỗi Research chỉ hiện Có bản mới, không vào được ở 2.6.0 và 2.6.1",
   "files": [
     {
@@ -28,7 +28,7 @@
     },
     {
       "path": "home.html",
-      "sha256": "56e7fb62db264e9a4784a6d8764fdbcbe47df4aac9b29576fac1f1834f14a2e9"
+      "sha256": "5ca90a034eea7a79084a8885a402684130bdbeebcc67f37499210a964b41c038"
     },
     {
       "path": "home.js",
@@ -56,7 +56,7 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "8e81bcf0e22678c128c0666338f4b8e86bed0f00f07b618fff906fdae7a5eee1"
+      "sha256": "12eec4656d1bcf6b178a67f9fc55b276eb0233a508052eb792bfadd990203c10"
     },
     {
       "path": "metrics/core.js",
@@ -72,7 +72,7 @@
     },
     {
       "path": "metrics/panel.js",
-      "sha256": "c4cfd3998c4f474a77710edc598dfa630f023f6249ef07d5c6fd8b843939ae2d"
+      "sha256": "a3120573861cb03a915f97f6db234bf64b744b88ef1c0723c4b15cff6dc208ef"
     },
     {
       "path": "metrics/scraper.js",
@@ -88,7 +88,7 @@
     },
     {
       "path": "pet.js",
-      "sha256": "bf5868d98d27c56a57d43c400d6441756e3e356ac6b150f7bc963de42a598d5b"
+      "sha256": "306f458efe517de1f3c5c3da71619b2f9d843609d37d3d12429ecf145aa17d79"
     },
     {
       "path": "research/ai.js",
@@ -128,7 +128,7 @@
     },
     {
       "path": "research/panel.js",
-      "sha256": "0a6c4fad0b5fb5abd23fecdf904d5868464e5f54217bc1db3100526007d5eb86"
+      "sha256": "7ff71b3046bdc9972410a07a8ddc64be12bffca944f0a8894883ce9ce500b09f"
     },
     {
       "path": "research/sheet.js",
@@ -161,6 +161,30 @@
     {
       "path": "worker.js",
       "sha256": "2ee66a48f9e41fb3522aabfc197c2c9ede0dcfba1a32f7084fa8d45329b2982e"
+    },
+    {
+      "path": "lazy/card.js",
+      "sha256": "ded1274c0102e065648b5bee967f12c8460f48c406dd87152c90af0781a4e747"
+    },
+    {
+      "path": "lazy/clock.js",
+      "sha256": "3c5dcc6839192079617dc6923816d05a1d3b8af820546506241d6d57b6986bc0"
+    },
+    {
+      "path": "lazy/lazy.css",
+      "sha256": "8e01c9f96b1d0d0c938734d3db7db2045de389736fd5a97422adbd5ef16fd912"
+    },
+    {
+      "path": "lazy/plan.js",
+      "sha256": "646f08ccf380bae300a0617b77af3e837e1122a3df1012e9c3b417d538ab80fa"
+    },
+    {
+      "path": "lazy/run.html",
+      "sha256": "12721b479e81ae8e418b5d69e72aed007c304a8cbc1f73bdb564b88b3fa03dc6"
+    },
+    {
+      "path": "lazy/run.js",
+      "sha256": "0f9eb4087f0146dbf95fb8d99b6a0347cf5d489ee56cf9235ef2203ca13b938c"
     }
   ]
 }
