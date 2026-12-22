@@ -1,0 +1,27 @@
+/* Tông xanh kính của Creative Tools, phủ lên panel.css. Vùng dữ liệu giữ nền sáng để dễ đọc. */
+:root {
+  --ink: #14234a; --soft: #50608a; --line: #d6e0f5; --ground: #edf3ff; --press: #e6eeff;
+  --accent: #2355d4; --accent-press: #1a43b0; --accent-ground: #e6eeff; --radius: 14px;
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+}
+body { background: linear-gradient(180deg, #dfe9ff, #f3f7ff 420px) fixed; }
+header { color: #fff; border-bottom: 0; background: linear-gradient(115deg, #4a32c4, #2a4fd8 45%, #1b6fb5); box-shadow: 0 6px 20px rgb(18 53 143 / .22), inset 0 1px 0 rgb(255 255 255 / .5), inset 0 -10px 16px -14px #fff; }
+header :focus-visible { outline-color: #fff; }
+header button.icon { border-radius: 50%; background: rgb(255 255 255 / .14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .28), inset 0 5px 8px -6px #fff; }
+header .top { gap: 8px; }
+header button.icon:hover:not(:disabled) { background: rgb(255 255 255 / .18); }
+#page, header button.text, header button.text:hover:not(:disabled) { color: #fff; }
+#page.on i { background: #7df0b5; }
+nav button, nav button:hover:not(:disabled) { color: #dfe9ff; }
+nav button[aria-selected=true], nav button[aria-selected=true]:hover:not(:disabled) { color: #fff; border-color: #fff; }
+nav b { color: #fff; }
+button { border-radius: 12px; }
+button.primary { border-radius: 22px; font-weight: 600; box-shadow: 0 8px 18px rgb(35 85 212 / .28), inset 0 1px 0 rgb(255 255 255 / .55), inset 0 8px 12px -9px rgb(255 255 255 / .7), inset 0 -8px 12px -10px rgb(255 255 255 / .45); }
+button.text { border-radius: 4px; }
+#query { border-color: var(--accent); }
+.chips button[aria-pressed=true] { border-color: var(--accent); background: var(--accent); }
+@media (min-width: 900px) {
+  .full header { padding-left: 60px; }
+  .full #home { position: absolute; left: 14px; top: 10px; }
+}
+.week-report { --week-line: var(--line); --week-soft: var(--accent-ground); }

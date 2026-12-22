@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Creative Research</title>
+<link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header>
+  <div class="top">
+    <button id="home" class="icon" title="Về Creative Tools" aria-label="Về Creative Tools"></button>
+    <strong>Creative Research</strong>
+    <span id="page" aria-live="polite"></span>
+    <button id="full" class="icon"></button>
+    <button id="openSettings" class="icon" title="Cài đặt" aria-label="Cài đặt"></button>
+  </div>
+  <nav role="tablist">
+    <button role="tab" data-view="find">Tìm tay</button>
+    <button role="tab" data-view="ai">Tìm bằng AI</button>
+    <button role="tab" data-view="pick">Chọn <b id="countPick"></b></button>
+    <button role="tab" data-view="table">Bảng kết quả <b id="countTable"></b></button>
+  </nav>
+</header>
+
+<section id="notices">
+  <div id="update" hidden><strong>Có bản mới</strong><p>Chrome vẫn đang chạy bản cũ. Bấm cập nhật, khung này sẽ đóng lại. Sau đó bấm icon extension để mở lại.</p><button type="button" class="primary wide">Cập nhật ngay</button></div>
+  <div id="progress" hidden>
+    <div class="line"><span id="status" role="status"></span><button id="stop" class="text" type="button">Dừng</button></div>
+    <progress id="bar" max="1"></progress>
+    <button id="resume" class="primary wide" type="button" hidden>Đã đăng nhập, chạy tiếp</button>
+  </div>
+  <ul id="warnings"></ul>
+</section>
+
+<form id="find" autocomplete="off">
+  <label class="title" for="query">Đối thủ nào?</label>
+  <div class="combo">
+    <input id="query" type="text" role="combobox" aria-expanded="false" aria-controls="options" aria-autocomplete="list" placeholder="Gõ tên app, ví dụ: jam bus">
+    <ul id="options" role="listbox" hidden></ul>
+  </div>
+  <div id="chosen"></div>
+
+  <div id="manual-options">
+  <span class="title">Xem creative nào?</span>
+  <div class="modes" role="radiogroup" aria-label="Xem creative nào">
+    <label><input type="radio" name="mode" value="quick" checked><span><b>Quét nhanh</b><small>Mẫu mới 30 ngày · 1 trang/app</small></span></label>
+    <label><input type="radio" name="mode" value="overview"><span><b>Tổng quan</b><small>Mạnh nhất năm và mới 30 ngày</small></span></label>
+    <label><input type="radio" name="mode" value="week"><span><b>Vừa ra mắt</b><small>Mới trong 7 ngày</small></span></label>
+    <label><input type="radio" name="mode" value="recent"><span><b>Mới gần đây</b><small>Mới trong 30 ngày</small></span></label>
+    <label><input type="radio" name="mode" value="quarter"><span><b>90 ngày</b><small>Impression cao nhất</small></span></label>
+    <label><input type="radio" name="mode" value="top"><span><b>Mạnh nhất</b><small>Impression cao nhất 1 năm</small></span></label>
+  </div>
+
+  <div class="line network-heading"><span class="title">Network</span><div><button id="network-all" class="text" type="button">Chọn tất cả</button> <button id="network-none" class="text" type="button">Bỏ tất cả</button></div></div>
+  <div id="networks" class="chips" role="group" aria-label="Network"></div>
+  <p id="network-hint" class="soft" hidden>Chưa chọn network, tìm trên mọi network.</p>
+
+  <button id="start" type="submit" class="primary wide" disabled>Tìm creative</button>
+  <p id="fromPage" hidden><span id="fromPageText"></span> <button id="fromPageButton" type="button" class="text"></button></p>
+  </div>
+</form>
+
+<main id="main"></main>
+<footer id="actions" hidden></footer>
+<div id="toast" role="status" hidden></div>
+
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <div class="line"><h2 id="settingsTitle">Cài đặt</h2><button id="closeSettings" class="icon" title="Đóng" aria-label="Đóng"></button></div>
+  <h3>AI viết nhận xét</h3>
+  <label class="field">API key cổng AI iKame <input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."></label>
+  <button id="saveKey" type="button">Lưu và kiểm tra</button>
+  <label class="field" id="modelRow" hidden>Model <select id="aiModel"></select><small>Model có chữ "lite" nhanh hơn nhưng nhận xét sơ sài hơn.</small></label>
+  <h3>Khi tìm và phân tích</h3>
+  <label class="field">Số creative lấy cho mỗi phần <select id="limit"><option value="60">60, nhanh nhất</option><option value="120">120</option><option value="180">180, dễ thấy creative ngách</option></select></label>
+  <label class="check"><input id="capture" type="checkbox"> Cap chỉ số và đọc trang chi tiết <small>Tắt thì nhanh hơn, nhưng thiếu ảnh cap, quốc gia và selling points.</small></label>
+  <h3>Khi xuất bảng</h3>
+  <label class="check"><input id="header" type="checkbox"> Copy kèm dòng tiêu đề</label>
+  <label class="field">Link Google Sheet <input id="sheetUrl" type="url" placeholder="Tự mở sau khi copy"></label>
+  <label class="field">Game của mình <input id="myGame" type="text" placeholder="Để đưa vào prompt viết kịch bản"></label>
+  <p class="soft">Key chỉ lưu trong Chrome này và chỉ gửi tới cổng AI iKame.</p>
+</dialog>
+
+<script src="lib/countries.js"></script>
+<script src="core.js"></script>
+<script src="lib/exceljs.min.js"></script>
+<script src="sheet.js"></script>
+<script src="ai.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>
+

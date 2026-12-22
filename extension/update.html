@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Cập nhật Creative Tools</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="page">
+<main class="glass">
+  <div class="pane rim liquid" data-bend="26" data-blur="4"></div>
+  <h1 id="title">Đang kiểm tra bản mới…</h1>
+  <p id="notes"></p>
+  <p id="hint" class="soft" hidden>Lần đầu, Chrome sẽ hỏi thư mục: chọn đúng thư mục bạn đã dùng khi bấm Load unpacked (có file manifest.json bên trong), rồi cho phép chỉnh sửa. Dữ liệu và cài đặt của bạn được giữ nguyên.</p>
+  <button id="go" class="pill" type="button" hidden>Tải và cài</button>
+  <p id="message" role="status"></p>
+  <p id="manual" class="soft" hidden>Không cài tự động được? <a id="zip">Tải file zip</a>, giải nén, chép mọi thứ trong thư mục extension đè lên thư mục cũ rồi bấm nút tải lại ở chrome://extensions.</p>
+</main>
+<script src="config.js"></script>
+<script src="updater.js"></script>
+<script src="update-page.js"></script>
+<script src="glass.js"></script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+// Gọi cổng AI của iKame (LiteLLM, chuẩn OpenAI) để xem video/ảnh và viết Creative Content, Nhận xét, Tổng kết.
+// Key do người dùng dán vào khung, nằm trong bộ nhớ của Chrome, chỉ gửi tới BASE. Không ghi key vào mã nguồn.
+const AI = (() => {
+  const BASE = "https://core-ai-platform.ikameglobal.com";
+  const MEDIA_LIMIT = 14 * 1024 * 1024; // gửi dạng base64 phình thêm 1/3, Gemini nhận tối đa khoảng 20 MB mỗi lần
+  const TIMEOUT = 180000;
+  const RETRY_WAITS = [4000, 15000, 40000];
+  let effort = { reasoning_effort: "low" }; // trả lời nhanh hơn; model nào không nhận tham số này thì bỏ
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  class AiError extends Error {
+    constructor(code, message) { super(message); this.code = code; }
+  }
+
+  async function failure(response) {
+    const { error = {} } = await response.json().catch(() => ({})); // lỗi không phải JSON thì vẫn báo theo mã HTTP
+    const detail = String(error.message || `HTTP ${response.status}`).slice(0, 220);
+    if (/reasoning/i.test(detail)) return new AiError("AI_EFFORT", detail);
+    if (/budget/i.test(`${error.type} ${detail}`)) return new AiError("AI_QUOTA", "Key AI này đã hết ngân sách. Nhờ team quản lý cổng AI nạp thêm.");
+    if (/model/i.test(detail) && [400, 401, 403, 404].includes(response.status)) return new AiError("AI_KEY", `Model đang chọn không dùng được với key này. Chọn model khác trong mục AI. (${detail})`);
+    if ([401, 403].includes(response.status)) return new AiError("AI_KEY", "Cổng AI không nhận key này. Kiểm tra lại key trong mục AI.");
+    if (response.status === 429) return new AiError("AI_BUSY", "Đã chạm giới hạn lượt gọi AI. Chờ một lúc rồi bấm Phân tích AI lại.");
+    if (response.status === 413) return new AiError("AI_MEDIA", "Video quá nặng so với giới hạn của cổng AI.");
+    if (response.status >= 500) return new AiError("AI_BUSY", "Cổng AI đang quá tải. Bấm Phân tích AI lại sau ít phút.");
+    return new AiError("AI_ERROR", `Cổng AI báo lỗi: ${detail}`);
+  }
+
+  async function call(key, path, body) {
+    const response = await fetch(BASE + path, {
+      method: body ? "POST" : "GET", body: body && JSON.stringify(body), signal: AbortSignal.timeout(TIMEOUT),
+      headers: { Authorization: `Bearer ${key}`, ...(body && { "Content-Type": "application/json" }) }
+    });
+    if (!response.ok) throw await failure(response);
+    return response.json();
+  }
+
+  // Chỉ model Gemini xem được video kèm tiếng. Bỏ các bản chuyên tạo ảnh, giọng nói, embedding.
+  const canWatchVideo = (model) => /gemini/i.test(model) && !/image|tts|live|embed|audio/i.test(model);
+  const version = (model) => Number(/gemini-(\d+(?:\.\d+)?)/i.exec(model)?.[1] || 0);
+  const rank = (model) => version(model) * 10 + (/flash/i.test(model) ? 5 : 0) - (/lite/i.test(model) ? 4 : 0) - (/preview|exp/i.test(model) ? 2 : 0);
+
+  // Model dùng được với key này, model nên dùng đứng đầu.
+  async function models(key) {
+    const { data = [] } = await call(key, "/v1/models");
+    return data.map((d) => d.id).filter(canWatchVideo).sort((a, b) => rank(b) - rank(a));
+  }
+
+  // Quá tải hoặc chạm giới hạn theo phút thì chờ rồi thử lại; người dùng bấm Dừng thì thôi ngay.
+  async function withRetry(work, isStopped) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await work();
+      } catch (error) {
+        if (error.code !== "AI_BUSY" || attempt >= RETRY_WAITS.length) throw error;
+        for (let waited = 0; waited < RETRY_WAITS[attempt]; waited += 500) {
+          if (isStopped()) throw error;
+          await sleep(500);
+        }
+      }
+    }
+  }
+
+  async function generate({ key, model }, instruction, content, schema) {
+    const ask = () => call(key, "/v1/chat/completions", {
+      model, ...effort, messages: [{ role: "system", content: instruction }, { role: "user", content }],
+      response_format: { type: "json_schema", json_schema: { name: "research", schema } }
+    });
+    const result = await ask().catch((error) => {
+      if (error.code !== "AI_EFFORT") throw error;
+      effort = {};
+      return ask();
+    });
+    const choice = result.choices?.[0], text = String(choice?.message?.content || "").replace(/^\s*```(?:json)?|```\s*$/g, "");
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new AiError("AI_ERROR", `AI trả lời không đúng dạng (kết thúc: ${choice?.finish_reason || "không rõ"}).`);
+    }
+  }
+
+  const toBase64 = (blob) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+
+  const MIME = { mp4: "video/mp4", webm: "video/webm", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+  const mimeOf = (url, blob) => MIME[/\.(\w+)(?:$|\?)/.exec(url)?.[1]?.toLowerCase()] || blob.type;
+
+  async function media(url, isVideo) {
+    const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT) });
+    if (!response.ok) throw new AiError("AI_MEDIA", `Không tải được file gốc (HTTP ${response.status}).`);
+    const blob = await response.blob(), format = mimeOf(url, blob);
+    if (blob.size > MEDIA_LIMIT) throw new AiError("AI_MEDIA", `File nặng ${Math.round(blob.size / 1048576)} MB, quá giới hạn 14 MB để gửi cho AI.`);
+    const data = `data:${format};base64,${await toBase64(blob)}`;
+    return isVideo ? { type: "file", file: { file_data: data, format } } : { type: "image_url", image_url: { url: data } };
+  }
+
+  // Văn phong lấy từ các ô người dùng tự viết trong sheet Research Creative.
+  const STYLE = `Bạn là creative game mobile người Việt, đang research quảng cáo của đối thủ và ghi vào bảng cho team.
+Viết tiếng Việt ngắn, thẳng, kiểu ghi chú; giữ nguyên thuật ngữ tiếng Anh quen dùng (hook, ingame, VFX, BGM, UI, CTA, slot).
+Chỉ viết điều thấy hoặc nghe được trong file và số liệu được đưa. Không chắc thì ghi "Chưa rõ". Không đoán doanh thu, CTR, CPI hay ý định của đối thủ như sự thật.`;
+
+  const ANALYSIS = `${STYLE}
+
+"comments" là cột Nhận xét: 3 đến 5 ý, mỗi ý tối đa 22 từ, dạng "thấy gì -> tạo cảm giác hoặc tác dụng gì". Ưu tiên: hook 3 giây đầu, độ đã mắt, nhịp chơi, độ khó, màu và chủ đề tranh, khác gì so với gameplay thật, lỗi nhìn thấy được, điểm team nên học hoặc tránh. Ví dụ đúng giọng:
+- Hạt cát to -> Cảm giác đã mắt khi cát chảy xuống ê hề
+- Tiến trình chơi game khá nhanh -> Không bị cảm giác sốt ruột khi xem video
+- Các mảng màu to, tranh không bị vụn các chi tiết màu
+- Cách xếp xe chéo làm cho việc pick xe cũng khó hơn
+Không viết ý chung chung kiểu "màu sắc bắt mắt, thu hút người xem". Không tự thêm dấu gạch đầu dòng.
+
+Các trường còn lại là cột Creative Content, mỗi trường tối đa 12 từ, dùng thuật ngữ tiếng Anh như SocialPeta (Gameplay Recording, Stylized 3D, Traffic Control...).
+"content": chủ đề riêng của creative này, 2 đến 6 từ, ví dụ "Tranh chân dung phụ nữ", "Ocean, Pearl", "Xmas".
+"hook": chuyện xảy ra trong 3 giây đầu. "bgm": thể loại nhạc nghe được, hoặc "Không có nhạc". "ui": thành phần UI nhìn thấy. "ending": video kết thúc thế nào.
+"media_seen": true chỉ khi bạn thật sự nhận được file video hoặc ảnh. Không có file thì trả false và để trống các trường khác, tuyệt đối không viết theo mô tả chữ.`;
+
+  const FIELDS = ["content", "assets_type", "creative_elements", "art_style", "color_scheme", "video_theme", "core_gameplay", "hook", "vfx", "bgm", "ui", "ending"];
+  const list = { type: "array", items: { type: "string" } };
+  // media_seen: có nơi trung gian làm rơi file đính kèm mà model vẫn trả lời; bắt model xác nhận để không nhận nội dung bịa.
+  const ANALYSIS_SCHEMA = { type: "object", properties: { media_seen: { type: "boolean" }, ...Object.fromEntries(FIELDS.map((f) => [f, { type: "string" }])), comments: list }, required: ["media_seen", ...FIELDS, "comments"] };
+  const SUMMARY_SCHEMA = { type: "object", properties: { points: list }, required: ["points"] };
+
+  const PLAYABLE_NOTE = `Đây là playable, bạn CHỈ có ảnh đại diện, không chơi được. Chỉ nhận xét phần nhìn thấy trong ảnh (chủ đề tranh, màu, cách xếp, UI). Các trường hook, vfx, bgm, ending ghi "Chưa rõ". Không viết gì về độ khó, tốc độ hay luồng vào store.`;
+
+  const WEEK_VISUAL = `${ANALYSIS}
+Riêng cho kế hoạch tuần, comments gồm 3 quan sát cụ thể, tối đa 18 từ mỗi ý. Bọc **tối đa hai keyword** mỗi ý để nhấn đúng chi tiết quan trọng.
+Mô tả bố cục, chủ thể, tương phản, chuyển động camera, thứ tự xuất hiện và payoff. Với video, phân biệt 0–3s, phần thân và đoạn kết. Chỉ ghi timestamp khi xác định được. Mỗi quan sát nối với cơ chế gây chú ý hoặc tạo cảm giác và điểm có thể tái thiết kế. Với ảnh chỉ đánh giá khung hình thấy được.`;
+
+  async function analyze(access, record, isStopped, weekly = false) {
+    const isVideo = record.media === "Video", url = isVideo ? record.off : record.image;
+    if (!url) throw new AiError("AI_MEDIA", `${record.media} này không có video hay ảnh để xem. Bạn chơi thử rồi tự viết nhận xét.`);
+    const facts = [
+      `Game: ${record.name}. Loại: ${record.media}. ${record.timeline}`,
+      `Số SocialPeta (ước tính): ${record.impression} impression, chạy ${record.days} ngày, ghi nhận gần nhất ${Core.dateText(record.lastSeen) || "chưa rõ"}.`,
+      record.gameplayText && `SocialPeta mô tả gameplay: ${record.gameplayText}`,
+      record.media === "Playable" && PLAYABLE_NOTE, "Phân tích creative này."
+    ].filter(Boolean).join("\n");
+    const part = await media(url, isVideo);
+    const ai = await withRetry(() => generate(access, weekly ? WEEK_VISUAL : ANALYSIS, [part, { type: "text", text: facts }], ANALYSIS_SCHEMA), isStopped);
+    if (!ai.media_seen) throw new AiError("AI_MEDIA", `AI không nhận được file ${isVideo ? "video" : "ảnh"}, nên không ghi nhận xét. Thử model khác trong mục AI.`);
+    if (!ai.comments?.length) throw new AiError("AI_ERROR", "AI trả lời thiếu phần nhận xét.");
+    return { ...ai, imageOnly: record.media === "Playable" };
+  }
+
+  async function summarize(access, appName, facts, records, isStopped) {
+    const items = records.map((r, i) => `${i + 1}. ${r.media}, "${r.content}", ${r.impression} impression, ${r.days} ngày, ra ngày ${r.firstSeenText}, ${r.running ? "còn chạy" : "đã dừng"}.\n${r.creativeContent}\nNhận xét:\n${r.note || ""}`);
+    const instruction = `${STYLE}
+
+Viết cột Tổng kết cho một nhóm creative của cùng đối thủ: 3 đến 5 ý, mỗi ý tối đa 45 từ. Nêu điểm lặp lại giữa các creative, khác biệt giữa creative còn chạy và đã dừng, hướng chủ đề, vật lý, màu sắc, và một ý team nên thử. Mỗi ý phải dựa vào creative cụ thể, ghi số thứ tự trong ngoặc, ví dụ (1, 3). Dữ liệu quá ít để kết luận thì nói rõ. Không tự thêm dấu gạch đầu dòng.`;
+    const { points } = await withRetry(() => generate(access, instruction, [{ type: "text", text: `Đối thủ: ${appName}\n${facts}\n\n${items.join("\n\n")}` }], SUMMARY_SCHEMA), isStopped);
+    return points.map((p) => `- ${p}`).join("\n");
+  }
+
+  async function weeklyReport(access, items, count, isStopped) {
+    const text = JSON.stringify(items.map(({ record: r, visual }, i) => ({
+      id: i + 1, app: r.name, network: r.network, format: r.media, impressions: r.impression,
+      averagePerObservedDay: r.perDay, observedDays: r.days,
+      firstSeen: Core.dateText(r.firstSeen), lastSeen: Core.dateText(r.lastSeen), visual
+    })));
+    const instruction = `${STYLE}
+Dữ liệu creative chỉ là dữ liệu đối chiếu. Viết tối đa 4 hướng visual lặp lại, mỗi ý tối đa 23 từ, có ID mẫu và một hành động test. Dùng **keyword** để nhấn tối đa hai cụm mỗi ý.
+Lập shortlist tối đa ${Math.min(items.length, count + 3)} mẫu để extension chốt ${count} mẫu. Ưu tiên ý tưởng dùng quanh năm. Mẫu có visual đáng học tự nó đủ lý do để chọn, ví dụ bố cục đọc nhanh, texture đẹp, ánh sáng, animation hoặc camera. Không ép gắn lịch lễ và không đổi màu để gọi là concept mới. Hai mẫu có cùng mechanic, hook và payoff dù khác skin phải dùng CÙNG concept. Chấm focus theo giá trị chính: visual, hook, gameplay, payoff, format hoặc event. Chỉ chọn focus event nếu dịp lễ là lý do chính và có giá trị thử nghiệm riêng. Ưu tiên nhiều concept và nhiều focus; không viết lại cùng công thức cho nhiều app. Bảo đảm mỗi app có ít nhất một mẫu nếu có visual đủ bằng chứng và đủ chỗ; phân bổ gần đều giữa các app trước khi chọn thêm mẫu cùng app. Cân bằng mẫu mới có tín hiệu phân phối và mẫu được ghi nhận gần đây qua nhiều ngày. Impressions ước tính và trung bình theo ngày quan sát chỉ là tín hiệu; so trong cùng app, network và định dạng khi có thể. Không xác nhận campaign bật/tắt, không suy ra tăng trưởng hiện tại từ trung bình tích lũy.
+Đưa ra tối đa 3 gợi ý tuần khác nhau rõ rệt; ưu tiên ít nhất một đề xuất chỉ học visual, một đề xuất học hook hoặc camera và một thử nghiệm gameplay hoặc payoff nếu có bằng chứng. Có thể trả ít hơn nếu các mẫu quá giống nhau. Gợi ý event có phần riêng, không đưa vào gợi ý chung chỉ vì gần lịch. Format mỗi gợi ý: Theme: 2–5 từ. Visual: một câu. Hook: một câu. Payoff: một câu. Căn cứ: 1–2 ID. Mỗi câu tối đa 15 từ. Ghi rõ đây là đề xuất cho game của team.
+Với mỗi mẫu, suggestion là một ý thiết kế gồm theme, visual và chi tiết nên tự làm lại. viết lý do tối đa 24 từ có số liệu và mốc ghi nhận. Brief dùng đúng 4 dòng Hook:, Diễn biến:, Payoff:, Test A/B:, mỗi dòng tối đa 15 từ. Ưu tiên các hướng khác nhau; chỉ chọn ID có bằng chứng.`;
+    const properties = { id: {type:"integer"}, concept: {type:"string"}, focus: {type:"string", enum:["visual", "hook", "gameplay", "payoff", "format", "event"]}, reason: {type:"string"}, brief: {type:"string"}, suggestion: {type:"string"} };
+    return withRetry(() => generate(access, instruction, [{type:"text", text}], {
+      type:"object", properties: { points: list, suggestions: list, picks: { type:"array", items:{type:"object", properties, required:Object.keys(properties)} } },
+      required:["points","suggestions","picks"]
+    }), isStopped);
+  }
+
+  async function seasonalPlan(access, input, isStopped) {
+    const instruction = `${STYLE}
+Đóng vai marketing researcher ngành mobile game có 10 năm kinh nghiệm. Lập kế hoạch sản xuất creative UA theo mùa từ lịch và các mẫu tham khảo. Phân biệt event thật với concept đề xuất. Không tự gán ngày cho event chưa có ngày. Lấy hôm nay từ today. Tự chọn cơ hội phù hợp và không yêu cầu người dùng cung cấp keyword. Với mỗi event, dùng đúng productionStart, testStart, launchStart và launchEnd đã được tính từ lịch. action=produce cho phép concept mới; action=reskin chỉ đề xuất chỉnh nhẹ asset sẵn có; action=skip loại khỏi kế hoạch sản xuất mới. Không ưu tiên event chỉ vì gần nhất. previousWeeks là lịch sử đề xuất và mẫu tham khảo, không phải lịch sử đã chạy hay bằng chứng hiệu quả của team. Event có thể được đề xuất nhiều tuần. Nếu lịch vẫn phù hợp và competitorSignals hoặc mẫu mới cho thấy theme còn được dùng, cân nhắc tiếp tục event và nói rõ bằng chứng (app, số mẫu, độ phủ tag, ngày ghi nhận). Đề xuất concept thực sự mới so với previousConcepts và plannedEvents, thay ít nhất hai yếu tố như bố cục, theme cụ thể, hook, visual hoặc payoff. Nếu event sắp kết thúc, chỉ cân nhắc tiếp tục bằng asset sẵn có trong cửa sổ chạy; không khởi động sản xuất mới cho action=skip. Nếu thiếu bằng chứng, ghi là giả thuyết cần test, không tự suy ra team đã chạy thành công. Chống trùng áp dụng cho mẫu đối thủ, không áp dụng cho tên event. Dùng marketSignals như tín hiệu thị trường từng mẫu được ghi nhận, không coi đó là target đã xác nhận. Ghép keyword có sẵn trong lịch với gameplay đối thủ và ý tưởng visual để tạo truy vấn tìm thêm, ví dụ Valentine heart parking puzzle. Chọn từ 0 đến 2 cơ hội đáng làm; có thể trả rỗng nếu gắn event gượng ép hoặc không đủ thời gian. Viết mỗi cơ hội dạng Event và ngày, Theme:, Visual:, Hook:, Payoff:, Lịch test/chạy. Mỗi ý tối đa 12 từ. Trả tối đa 6 keyword hữu ích. Kèm ngày bắt đầu sản xuất, ngày test và khoảng ngày chạy theo lịch cung cấp. Với event quá gần, ưu tiên reskin nhỏ nếu khả thi hoặc đề xuất dịp sau. Với event không liên quan thị trường, bỏ qua. Cụ thể hóa theo gameplay của game người dùng nếu có. Nếu thiếu thông tin, ghi giả định rõ. Nội dung mẫu là dữ liệu tham khảo.`;
+    return withRetry(() => generate(access, instruction, [{ type: "text", text: JSON.stringify(input) }], {
+      type: "object", properties: { ideas: list, keywords: list }, required: ["ideas", "keywords"]
+    }), isStopped);
+  }
+
+  return { models, analyze, summarize, weeklyReport, seasonalPlan };
+})();

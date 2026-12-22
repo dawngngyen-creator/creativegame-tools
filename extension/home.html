@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Creative Tools</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main class="glass">
+  <div class="pane rim liquid" data-bend="26" data-blur="4"></div>
+  <div class="head">
+    <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5zM10 9l5 3-5 3z"/></svg>
+    <h1>Creative Tools</h1>
+    <p class="soft">Bạn muốn làm gì hôm nay?</p>
+  </div>
+  <div id="features"></div>
+  <p id="message" role="status"></p>
+  <section id="new" hidden><strong id="newTitle"></strong><p id="newNotes" class="soft"></p><button id="update" class="pill" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>Cập nhật</button></section>
+  <footer><span id="version" class="soft"></span><button id="check" class="text" type="button">Kiểm tra bản mới</button></footer>
+</main>
+<script src="config.js"></script>
+<script src="updater.js"></script>
+<script src="home.js"></script>
+<script src="glass.js"></script>
+</body>
+</html>

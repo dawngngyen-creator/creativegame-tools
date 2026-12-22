@@ -1,0 +1,157 @@
+// Đọc bảng Axon bằng chính giao diện của trang: chọn app, lọc ngày, tìm, lật trang.
+// Chỉ bấm các nút nêu tên bên dưới; không bấm Delete/Pause, không đọc token đăng nhập.
+(() => {
+  const { matchesKeyword, parseCount } = globalThis.MgisCore;
+  const PAGE_SIZE = 12;
+  const MAX_PAGES = 80;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const text = (el) => (el?.innerText || '').trim();
+  const buttons = () => [...document.querySelectorAll('button')];
+
+  performance.setResourceTimingBufferSize(10000);
+
+  async function until(check, message, timeout = 20000) {
+    const end = Date.now() + timeout;
+    while (Date.now() < end) {
+      const value = check();
+      if (value) return value;
+      await sleep(150);
+    }
+    throw new Error(message);
+  }
+
+  // React bỏ qua el.value = x, phải gọi setter gốc rồi phát sự kiện.
+  function setValue(el, value) {
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, value);
+    el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+  }
+
+  const appButton = () => document.querySelector('button[aria-label="App"]');
+  const searchBox = () => document.querySelector('input[placeholder^="Search assets"]');
+  const rangeSelect = () => [...document.querySelectorAll('select')].find((s) => [...s.options].some((o) => o.value === 'last_7d'));
+  const accountId = () => document.body.innerText.match(/Axon account\s+[^\n]*\((\d+)\)/)?.[1];
+
+  function pagination() {
+    const m = text(document.querySelector('nav[aria-label="Pagination"]')).match(/Showing ([\d,]+)-([\d,]+) of ([\d,]+)/);
+    return m ? { from: parseCount(m[1]), to: parseCount(m[2]), total: parseCount(m[3]) } : null;
+  }
+
+  function columnIndex() {
+    const heads = [...document.querySelectorAll('table thead th')].map((h) => text(h).replace(/\s+/g, ' '));
+    const at = (name) => {
+      const i = heads.indexOf(name);
+      if (i < 0) throw new Error(`Bảng không còn cột "${name}". Có thể trang đã đổi giao diện, cần cập nhật tiện ích.`);
+      return i;
+    };
+    return { name: at('Name'), status: at('Status'), uploaded: at('Upload time'), impr: at('Impr.'), clicks: at('Clicks') };
+  }
+
+  function readRows(type) {
+    const col = columnIndex();
+    return [...document.querySelectorAll('table tbody tr')].map((tr) => {
+      const cells = tr.children;
+      const m = text(cells[col.name]).match(/^([\s\S]+?)\s*ID:\s*(\d+)$/);
+      if (!m) throw new Error('Không đọc được tên file trong bảng. Có thể trang đã đổi giao diện.');
+      return {
+        id: m[2], name: m[1].trim(), type, status: text(cells[col.status]), uploaded: text(cells[col.uploaded]),
+        impr: parseCount(text(cells[col.impr])), clicks: parseCount(text(cells[col.clicks])),
+      };
+    });
+  }
+
+  // Trang đã nhận xong đúng yêu cầu này chưa (tránh đọc nhầm số của bộ lọc cũ).
+  function requestDone(want) {
+    return performance.getEntriesByType('resource').some((e) => {
+      if (!e.name.includes('/media-libraries/axon/assets?') || !e.responseEnd) return false;
+      const q = new URL(e.name).searchParams;
+      return Object.entries(want).every(([k, v]) => (q.get(k) || '') === String(v));
+    });
+  }
+
+  async function waitForPage(want, keyword) {
+    let last = '';
+    let stableSince = 0;
+    await until(() => {
+      if (!requestDone({ ...want, accountId: accountId() })) return false;
+      const page = pagination();
+      const names = [...document.querySelectorAll('table tbody tr')].map(text);
+      const empty = /\b0 asset\(s\)/.test(document.body.innerText);
+      if (!empty) {
+        if (!page || page.from !== want.offset + 1 || names.length !== page.to - page.from + 1) return false;
+        if (!names.every((n) => n.toLowerCase().includes(keyword.toLowerCase()))) return false;
+      }
+      const now = names.join('|') + page?.total;
+      if (now !== last) { last = now; stableSince = Date.now(); return false; }
+      return Date.now() - stableSince >= 500;
+    }, `Trang không trả kết quả cho "${keyword}". Tải lại trang (F5) rồi chạy lại.`);
+  }
+
+  async function selectApp(project) {
+    if (text(appButton()).replace(/^App\s*/, '') === project) return;
+    appButton().click();
+    const box = await until(() => document.querySelector('input[placeholder="Search project..."]'), 'Không mở được danh sách app.');
+    setValue(box, project);
+    const option = await until(() => buttons().find((b) => b !== appButton() && text(b) === project),
+      `Không thấy app "${project}". Kiểm tra lại tên, hoặc tài khoản của bạn chưa có quyền xem app này.`, 6000);
+    option.click();
+    await until(() => text(appButton()).replace(/^App\s*/, '') === project, `Không chọn được app "${project}".`);
+  }
+
+  const TABS = { playable: { tab: 'HTMLs', resourceType: 'HTML' }, video: { tab: 'Videos', resourceType: 'VIDEO' } };
+
+  async function openTab(type) {
+    const { tab } = TABS[type];
+    (await until(() => buttons().find((b) => text(b) === tab), `Không thấy tab ${tab}.`)).click();
+  }
+
+  // Tìm một từ khoá trong tab đang mở và đọc hết các trang kết quả.
+  async function searchAll({ type, keyword, range, onPage }) {
+    const box = await until(searchBox, 'Không thấy ô tìm kiếm.');
+    setValue(box, keyword);
+    await sleep(200);
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true, cancelable: true }));
+    const seen = new Map();
+    let total = 0;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      await waitForPage({ resourceType: TABS[type].resourceType, range, search: keyword, offset: page * PAGE_SIZE }, keyword);
+      const info = pagination();
+      total = info?.total || 0;
+      if (!total) break;
+      if (total > MAX_PAGES * PAGE_SIZE) throw new Error(`Từ khoá "${keyword}" ra tới ${total} file. Hãy dùng từ khoá hẹp hơn.`);
+      for (const row of readRows(type)) seen.set(row.id, row);
+      onPage?.(info);
+      if (info.to >= total) break;
+      document.querySelector('button[aria-label="Next page"]').click();
+    }
+    if (seen.size !== total) throw new Error(`Đọc thiếu file ở "${keyword}" (${seen.size}/${total}). Danh sách vừa thay đổi, hãy chạy lại.`);
+    return [...seen.values()];
+  }
+
+  async function scrape({ project, keywords, range, onProgress }) {
+    await until(() => document.querySelector('select[aria-label="Network"]') && appButton(),
+      'Hãy mở trang Media Libraries (?view=media) và đăng nhập trước.', 12000);
+    const network = document.querySelector('select[aria-label="Network"]');
+    if (network.value !== 'AXON') setValue(network, 'AXON');
+    await selectApp(project);
+    const select = await until(rangeSelect, 'Không thấy bộ lọc ngày.');
+    if (select.value !== range) setValue(select, range);
+    // Bộ lọc khác đang bật sẽ làm thiếu file, nên trả hết về mặc định.
+    for (const s of document.querySelectorAll('select')) {
+      if (s !== network && s !== rangeSelect() && s.value !== '' && s.options[0]?.value === '') setValue(s, '');
+    }
+
+    const found = new Map();
+    for (const type of ['playable', 'video']) {
+      const { tab } = TABS[type];
+      await openTab(type);
+      for (const keyword of keywords) {
+        const rows = await searchAll({ type, keyword, range, onPage: (p) => onProgress?.(`${tab} · ${keyword}: ${p.to}/${p.total}`) });
+        for (const row of rows) if (matchesKeyword(row.name, keywords)) found.set(row.id, row);
+      }
+    }
+    const updated = document.body.innerText.match(/Last updated:\s*([^\n]*)/)?.[1] || 'không rõ';
+    return { rows: [...found.values()], updated };
+  }
+
+  globalThis.MgisScraper = { scrape };
+})();

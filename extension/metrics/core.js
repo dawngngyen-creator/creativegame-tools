@@ -1,0 +1,195 @@
+// Phần tính toán thuần: không đụng DOM, để test được bằng Node.
+(() => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  // Trang tìm theo chuỗi con, nên lọc lại theo từng cụm của tên: "ITS" không được khớp "ITSI".
+  function matchesKeyword(name, keywords) {
+    const tokens = name.toLowerCase().split(/[^a-z0-9]+/);
+    return keywords.some((k) => tokens.includes(k.toLowerCase()));
+  }
+
+  // Những cụm trong tên file không phải theme: mã game, network, ngôn ngữ, loại file.
+  const NOT_THEME = new Set(('isb begasand ibt begabus icf its itsi tidysort ibg ig 3d pla video html en de fr ja ko es pt os '
+    + 'applovin axon google unity unityads mintegral meta facebook ironsource tiktok moloco vungle liftoff').split(' '));
+  const CODE = /^([a-z]{0,2}\d+[a-z]?|\d+x\d+)$/i; // P8, L3, D1, C7C, 60s, 916, 9x16, 261218
+
+  // Theme là cụm đầu tiên có nghĩa: Otter_ISB_PLA_EN_P10, BegaSand_Otter_applovin đều ra "Otter".
+  function themeOf(name, codes = []) {
+    const extra = new Set(codes.map((k) => k.toLowerCase()));
+    const tokens = name.replace(/\.(mp4|mov|html|zip)$/i, '').split(/[_\s]+/).filter(Boolean);
+    return tokens.find((t) => !NOT_THEME.has(t.toLowerCase()) && !extra.has(t.toLowerCase()) && !CODE.test(t)) || tokens[0] || '';
+  }
+
+  // Nhận theme, tên file hoặc cả đường dẫn, mỗi dòng một mục; gộp theo theme.
+  function parseNames(lines, codes = []) {
+    const wanted = new Map();
+    const ignored = [];
+    for (const raw of lines) {
+      const file = raw.trim().replace(/^@?["']|["']$/g, '').split(/[\\/]/).pop().trim();
+      if (!file) continue;
+      const hasExt = /\.[a-z][a-z0-9]{1,4}$/i.test(file);
+      const isCreative = /\.(mp4|mov|html|zip)$/i.test(file);
+      if ((hasExt || /[\\/]/.test(raw)) && !isCreative) { ignored.push(raw.trim()); continue; }
+      const theme = themeOf(file, codes);
+      const item = wanted.get(theme.toLowerCase()) || { theme, files: [], types: new Set() };
+      item.files.push(file);
+      if (isCreative) item.types.add(/\.(mp4|mov)$/i.test(file) ? 'video' : 'playable');
+      wanted.set(theme.toLowerCase(), item);
+    }
+    return { wanted: [...wanted.values()], ignored };
+  }
+
+  function parseCount(text) {
+    const clean = text.trim().replace(/,/g, '');
+    if (!/^\d+$/.test(clean)) throw new Error(`Không đọc được số "${text}"`);
+    return Number(clean);
+  }
+
+  function median(values) {
+    if (!values.length) return null;
+    const s = [...values].sort((a, b) => a - b);
+    const mid = s.length >> 1;
+    return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  }
+
+  // Khoảng tin cậy Wilson 95%: CTR thật nằm trong khoảng nào với số impression này.
+  function wilson(clicks, impr) {
+    if (!impr) return [0, 1];
+    const z = 1.96;
+    const p = Math.min(clicks / impr, 1);
+    const d = 1 + (z * z) / impr;
+    const mid = (p + (z * z) / (2 * impr)) / d;
+    const half = (z * Math.sqrt((p * (1 - p)) / impr + (z * z) / (4 * impr * impr))) / d;
+    return [mid - half, mid + half];
+  }
+
+  function classify(row, benchmark, minImpr) {
+    if (row.impr === 0) return 'idle';
+    if (benchmark === null) return 'thin';
+    const [low, high] = wilson(row.clicks, row.impr);
+    if (row.impr >= minImpr) {
+      if (low > benchmark) return 'good';
+      if (high < benchmark) return 'weak';
+      return 'average';
+    }
+    return row.impr >= 100 && low > benchmark ? 'potential' : 'thin';
+  }
+
+  function findBaseline(history, gameKey, range, now) {
+    if (range !== 'last_7d') return null;
+    const candidates = history.filter((h) => {
+      const age = (now - h.at) / DAY;
+      return h.gameKey === gameKey && h.range === range && age >= 6 && age <= 15;
+    });
+    candidates.sort((a, b) => Math.abs(now - a.at - 7 * DAY) - Math.abs(now - b.at - 7 * DAY));
+    return candidates[0] || null;
+  }
+
+  // wanted: chỉ báo cáo các theme này, nhưng mức CTR chuẩn vẫn tính trên cả game.
+  function analyze(rawRows, { minImpr, baseline, wanted, codes }) {
+    const isWanted = (r, w) => themeOf(r.name, codes).toLowerCase() === w.theme.toLowerCase();
+    const old = new Map((baseline?.rows || []).map((r) => [r.id, r]));
+    const groups = {};
+    const rows = [];
+    for (const type of ['playable', 'video']) {
+      const all = rawRows.filter((r) => r.type === type).map((r) => ({ ...r, ctr: r.impr ? r.clicks / r.impr : 0 }));
+      const sampled = all.filter((r) => r.impr >= minImpr);
+      const benchmark = sampled.length >= 3 ? median(sampled.map((r) => r.ctr)) : null;
+      const items = wanted ? all.filter((r) => wanted.some((w) => isWanted(r, w))) : all;
+      for (const r of items) {
+        r.verdict = classify(r, benchmark, minImpr);
+        const prev = old.get(r.id);
+        r.prev = prev ? { impr: prev.impr, ctr: prev.impr ? prev.clicks / prev.impr : 0 } : null;
+      }
+      items.sort((a, b) => b.impr - a.impr);
+      const impr = items.reduce((s, r) => s + r.impr, 0);
+      const clicks = items.reduce((s, r) => s + r.clicks, 0);
+      groups[type] = { count: items.length, sampled: sampled.length, impr, clicks, ctr: impr ? clicks / impr : 0, benchmark };
+      rows.push(...items);
+    }
+    // Có playable trong danh sách mà Axon chỉ có video cùng theme (hoặc ngược lại) thì vẫn là thiếu.
+    const missing = [];
+    let foundThemes = 0;
+    for (const w of wanted || []) {
+      const types = new Set(rows.filter((r) => isWanted(r, w)).map((r) => r.type));
+      if (!types.size) { missing.push(w.theme); continue; }
+      foundThemes += 1;
+      for (const t of w.types) if (!types.has(t)) missing.push(`${w.theme} (bản ${t}, Axon chỉ có ${[...types].join(', ')} cùng theme)`);
+    }
+    return { rows, groups, missing, foundThemes, insights: buildInsights(rows, groups, minImpr, baseline) };
+  }
+
+  const num = (n) => n.toLocaleString('en-US');
+  const pct = (x) => `${(x * 100).toFixed(1)}%`;
+  const short = (name) => name.replace(/(_applovin)?\.(html|mp4)$/i, '');
+  const line = (r) => `${short(r.name)} (${num(r.impr)} impr, CTR ${pct(r.ctr)})`;
+  const list = (rows, max = 3) => rows.slice(0, max).map(line).join('; ') + (rows.length > max ? `; và ${rows.length - max} file khác` : '');
+
+  function buildInsights(rows, groups, minImpr, baseline) {
+    const out = [];
+    const label = { playable: 'Playable', video: 'Video' };
+    for (const type of ['playable', 'video']) {
+      const g = groups[type];
+      const items = rows.filter((r) => r.type === type);
+      if (!g.impr) continue;
+      const running = items.filter((r) => r.impr).length;
+      const top3 = items.slice(0, 3).reduce((s, r) => s + r.impr, 0) / g.impr;
+      out.push({ title: `${label[type]}: mức độ tập trung`, text: `${running > 3 ? `3 file đầu chiếm ${pct(top3)} impression. ` : ''}File chạy nhiều nhất: ${line(items[0])}.` });
+      if (g.benchmark === null) {
+        out.push({ title: `${label[type]}: chưa đủ để so sánh`, text: `Cả game mới có ${g.sampled} file đạt ${num(minImpr)} impression, cần ít nhất 3 để có mức CTR chuẩn.` });
+        continue;
+      }
+      const by = (v) => items.filter((r) => r.verdict === v);
+      if (by('good').length) out.push({ title: `${label[type]}: nên làm thêm variant`, text: `CTR cao rõ rệt so với mức giữa ${pct(g.benchmark)}: ${list(by('good'))}.` });
+      if (by('potential').length) out.push({ title: `${label[type]}: đáng theo dõi`, text: `CTR đang cao nhưng chưa tới ${num(minImpr)} impression: ${list(by('potential'))}.` });
+      if (by('weak').length) out.push({ title: `${label[type]}: CTR thấp dù đã đủ số`, text: `${list(by('weak'))}. Nên xem ROAS/CPI trước khi tắt.` });
+      if (by('thin').length) out.push({ title: `${label[type]}: chưa kết luận được`, text: `${by('thin').length} trên ${items.length} file chưa đủ impression, đừng dựa vào CTR của chúng.` });
+      if (by('idle').length) out.push({ title: `${label[type]}: không có impression`, text: `${by('idle').length} file có 0 impression trong khoảng này.` });
+    }
+
+    const duration = (sec) => rows.filter((r) => r.type === 'video' && new RegExp(`_${sec}s(_|\\.)`, 'i').test(r.name));
+    const sum = (items) => items.reduce((s, r) => ({ impr: s.impr + r.impr, clicks: s.clicks + r.clicks }), { impr: 0, clicks: 0 });
+    const [a, b] = [sum(duration(30)), sum(duration(60))];
+    if (a.impr >= minImpr && b.impr >= minImpr) {
+      out.push({ title: 'Video 30s và 60s', text: `30s: ${num(a.impr)} impr, CTR ${pct(a.clicks / a.impr)}. 60s: ${num(b.impr)} impr, CTR ${pct(b.clicks / b.impr)}. Đây là số gộp, concept hai bên có thể khác nhau.` });
+    }
+
+    if (baseline) {
+      const moved = rows.filter((r) => r.prev && Math.max(r.impr, r.prev.impr) >= minImpr).map((r) => ({ r, d: r.impr - r.prev.impr }));
+      const text = (m) => `${short(m.r.name)} (${num(m.r.prev.impr)} → ${num(m.r.impr)} impr, CTR ${pct(m.r.prev.ctr)} → ${pct(m.r.ctr)})`;
+      const up = moved.filter((m) => m.d > 0).sort((x, y) => y.d - x.d).slice(0, 3);
+      const down = moved.filter((m) => m.d < 0).sort((x, y) => x.d - y.d).slice(0, 3);
+      if (up.length) out.push({ title: 'Tăng mạnh nhất so với lần trước', text: `${up.map(text).join('; ')}.` });
+      if (down.length) out.push({ title: 'Giảm mạnh nhất so với lần trước', text: `${down.map(text).join('; ')}.` });
+    }
+    return out;
+  }
+
+  const VERDICTS = {
+    good: 'CTR cao', average: 'Trung bình', weak: 'CTR thấp', potential: 'Tiềm năng', thin: 'Chưa đủ số', idle: 'Chưa chạy',
+  };
+
+  function toCsv(rows, missing = []) {
+    const cell = (v) => {
+      let s = String(v ?? '');
+      if (typeof v === 'string' && /^[=+\-@]/.test(s)) s = `'${s}`; // tránh Excel hiểu tên file là công thức
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const head = ['Loai', 'Ten file', 'ID', 'Impressions', 'Clicks', 'CTR %', 'Danh gia', 'Impr. lan truoc', 'CTR % lan truoc', 'Trang thai', 'Ngay upload'];
+    const body = rows.map((r) => [r.type, r.name, r.id, r.impr, r.clicks, (r.ctr * 100).toFixed(2), VERDICTS[r.verdict],
+      r.prev ? r.prev.impr : '', r.prev ? (r.prev.ctr * 100).toFixed(2) : '', r.status, r.uploaded]);
+    body.push(...missing.map((name) => ['', name, '', '', '', '', 'Không thấy trên Axon', '', '', '', '']));
+    return '\uFEFF' + [head, ...body].map((r) => r.map(cell).join(',')).join('\r\n');
+  }
+
+  function toText(report) {
+    const top = (type) => report.rows.filter((r) => r.type === type && r.impr).slice(0, 10)
+      .map((r, i) => `${i + 1}. ${short(r.name)}: ${num(r.impr)} impr, ${num(r.clicks)} click, CTR ${pct(r.ctr)} [${VERDICTS[r.verdict]}]`).join('\n');
+    return [`${report.game} · Axon · ${report.rangeLabel} · số cập nhật ${report.updated}`,
+      `\nTOP PLAYABLE\n${top('playable') || 'Không có'}`, `\nTOP VIDEO\n${top('video') || 'Không có'}`,
+      `\nPHÂN TÍCH\n${report.insights.map((i) => `- ${i.title}: ${i.text}`).join('\n')}`,
+      ...(report.missing.length ? [`\nKHÔNG THẤY TRÊN AXON\n${report.missing.map((m) => `- ${m}`).join('\n')}`] : [])].join('\n');
+  }
+
+  globalThis.MgisCore = { matchesKeyword, themeOf, parseNames, parseCount, median, wilson, classify, findBaseline, analyze, toCsv, toText, num, pct, short, VERDICTS };
+})();
