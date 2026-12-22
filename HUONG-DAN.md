@@ -24,9 +24,11 @@ Sau khi cập nhật, tải lại các tab SocialPeta và MGIS đang mở.
 
 Ở đầu màn hình chính: bấm **Đăng nhập** để đăng nhập Google (để tự lưu file tuần vào Drive của bạn), rồi bấm **Nhập key** để dán key của cổng AI iKame. Xong cả hai thì hai tính năng mới mở. Khi bạn bấm xuất, extension mở trang Drive của bạn, chỉ tìm hoặc tạo thư mục **Data Research** rồi tải file vào đó. Nó không đọc email hay nội dung file khác, không gửi gì của Drive đi đâu.
 
-## Pet xe bus: 3 câu cho tuần này
+## Pet: 3 câu cho tuần này
 
-Pet xe bus vàng nằm ở góc màn hình chính, bấm vào mới hỏi: tuần này ưu tiên game nào, thứ tự các game cần làm, bạn pic chính game nào. Bấm chọn rồi **Chốt tuần này**. Riêng thứ 2, nếu chưa trả lời thì pet có chấm đỏ và icon Creative Tools có dấu **?**. Muốn đổi thì bấm lại vào pet, chọn **Sửa**.
+Pet nằm ở góc màn hình chính. Có 10 bạn, mỗi máy mở lần đầu được random một bạn, muốn bạn khác thì bấm vào pet rồi chọn **Đổi bạn khác**. Bấm vào pet mới hỏi: tuần này ưu tiên game nào, thứ tự các game cần làm, bạn pic chính game nào. Bấm chọn rồi **Chốt tuần này**. Riêng thứ 2, nếu chưa trả lời thì pet có chấm đỏ và icon Creative Tools có dấu **?**. Muốn đổi thì bấm lại vào pet, chọn **Sửa**. Sang tuần mới, bấm vào pet là hỏi lại từ đầu.
+
+Pet che mất chỗ nào thì kéo nó đi chỗ khác trên màn hình chính, lần sau mở lại vẫn ở đó.
 
 Chốt xong, Research đưa đối thủ của game đứng trước lên trước (cả chỗ chọn app, bảng tuần và file xuất), còn Creative Order xếp game theo thứ tự này. Tuần nào không dùng pet thì giữ thứ tự mặc định. Nút của tab chỉ chuyển xanh khi đủ các game đã chốt. Game gõ thêm mà chưa khai trong **Sửa game** thì chưa đọc số được nên không tính.
 

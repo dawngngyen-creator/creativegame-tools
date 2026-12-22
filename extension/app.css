@@ -70,10 +70,13 @@ footer { display: flex; justify-content: space-between; align-items: center; mar
 .one { padding: 7px 13px; border: 0; border-radius: 14px; background: #fff; color: #1d2a6b; font: 600 12.5px/1.2 inherit; font-family: inherit; cursor: pointer; }
 
 /* Pet xe bus ở góc: nằm im, thỉnh thoảng chớp mắt, bấm vào thì nhún. */
-.glass > #petToggle { position: absolute; z-index: 1; top: 18px; right: 18px; width: 68px; padding: 0; border: 0; background: none; line-height: 0; filter: drop-shadow(0 6px 10px rgb(8 8 48 / .4)); }
+.glass > #petToggle { position: absolute; z-index: 1; top: 18px; right: 18px; width: 46px; height: 41px; padding: 0; cursor: grab; touch-action: none; user-select: none; border: 0; background: none; line-height: 0; filter: drop-shadow(0 6px 10px rgb(8 8 48 / .4)); }
+.glass > #petToggle.moved { position: fixed; z-index: 5; right: auto; left: calc(var(--x) * (100% - 46px)); top: calc(var(--y) * (100% - 41px)); }
+#petToggle.dragging { cursor: grabbing; }
+#pet.moved::before { display: none; } /* mũi nhọn chỉ đúng khi pet còn ở góc */
 #petToggle svg { width: 100%; overflow: visible; transition: transform .15s; }
 #petToggle:hover svg { transform: rotate(-4deg) scale(1.06); }
-#petToggle.nudge::after { content: ""; position: absolute; top: -2px; right: -2px; width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; background: #e11d48; }
+#petToggle.nudge::after { content: ""; position: absolute; top: -2px; right: -2px; width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; background: #e11d48; }
 #petToggle.hop { animation: hop .5s ease-out; }
 #petToggle .eyes { transform-origin: 48px 34px; animation: blink 5s infinite; }
 @keyframes hop { 25% { transform: translateY(-9px) scale(.97, 1.05); } 55% { transform: translateY(0) scale(1.08, .9); } 75% { transform: translateY(-3px); } }

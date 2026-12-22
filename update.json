@@ -1,10 +1,10 @@
 {
-  "version": "2.5.0",
-  "notes": "Chọn game là tự thêm đối thủ. Xuất file tự lưu vào thư mục Data Research trên Drive, giữ kèm mẫu đã dùng để tuần sau không trùng.",
+  "version": "2.5.1",
+  "notes": "Pet nhỏ hơn, kéo đặt chỗ nào cũng được, có 10 bạn random mỗi máy, sang tuần mới hỏi lại từ đầu.",
   "files": [
     {
       "path": "app.css",
-      "sha256": "d0491013f6745f3b4c1cf19bcf7328addb8968ec6b3feb3192da8f8e5bb4b5ac"
+      "sha256": "b62a0a6be84ce8f170bd4fc759ff2f1b592f19563e10d048fc21aad905886361"
     },
     {
       "path": "background.js",
@@ -28,7 +28,7 @@
     },
     {
       "path": "home.html",
-      "sha256": "3be0c44cbcec4666d1a7b2530a614596016488d9f6e580b0df95843e7c7ff044"
+      "sha256": "56e7fb62db264e9a4784a6d8764fdbcbe47df4aac9b29576fac1f1834f14a2e9"
     },
     {
       "path": "home.js",
@@ -56,7 +56,7 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "6796b489debc27c48d989814249679188db1286c231fdcfba1d67c9888775a88"
+      "sha256": "061538972661c9892ec47d9c21c4c530fb15a831e6994fcefce3bffbd086936c"
     },
     {
       "path": "metrics/core.js",
@@ -83,8 +83,12 @@
       "sha256": "8aab732e9276a9544db68d9db5c77a4600f83fe88a6797c1f67630fb49af6cae"
     },
     {
+      "path": "pet-kinds.js",
+      "sha256": "48241110aad9aa741c96cd91dedc4ce79fc413bd3fb56fef882242e2ce6eafde"
+    },
+    {
       "path": "pet.js",
-      "sha256": "c866af707894a9d8611196df841b6e8d42a44e69a4b29daff8e6cbb31373b9d6"
+      "sha256": "cd06b15f95b1eef0da4138f512eab25b2813eea3d6575e31476d7e6cddb01ce6"
     },
     {
       "path": "research/ai.js",
@@ -124,7 +128,7 @@
     },
     {
       "path": "research/panel.js",
-      "sha256": "648b8245b43c0131d554ac15c9c5aa9d25c10110ca24c8effb0b814e38205deb"
+      "sha256": "66136d1205c4481d98113a8cd9681646b2dbeb8d47af6b3e399dfd2d2cde12b7"
     },
     {
       "path": "research/sheet.js",
