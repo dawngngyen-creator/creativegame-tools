@@ -36,8 +36,14 @@ Chốt xong, Research đưa đối thủ của game đứng trước lên trư�
 
 1. **Research Creative**: mở **Research thị trường**, bấm game cần làm, các đối thủ của game đó được tự chọn. Có sẵn Sand Bus, Bus Sand 2, Bus Traffic, Tidy Sort và Card Fall. Lần đầu extension phải tìm từng app trên SocialPeta nên cần đang đăng nhập, từ lần sau có ngay. Bấm lại vào game để bỏ, hoặc gõ tên để thêm app khác (tối đa 15 app mỗi lượt). Làm nhiều game thì bật hết rồi chạy một lần, vì bảng mới thay bảng cũ. Xong bấm **Làm bảng Research tuần**. Đầu bảng có **Tuần này nên làm gì?**: vài hướng đánh, mẫu để xem và số làm căn cứ. **Có tín hiệu** là mẫu còn chạy và impression mỗi ngày không thua mức giữa của đối thủ đó. Mẫu chỉ đẹp mà số yếu được ghi là tham khảo visual. Mẫu đã lên bảng ở tuần trước được tự bỏ qua.
 2. **Creative Order**: bấm nút **Báo cáo creative**, chọn game, **Lấy số**. Sau đó bấm nút **Creative Order**, chọn game rồi lập. Lặp lại cho từng game, cuối cùng copy một lần nếu cần. AI dùng luôn bảng Research ở bước 1, nên hãy làm Research trước.
-3. **Báo cáo creative**: tự có khi **Lấy số** khoảng 7 ngày, gồm ảnh REF, chỉ số, nhận xét và hướng tiếp theo.
+3. **Báo cáo creative**: tự có khi **Lấy số** khoảng 7 ngày, gồm ảnh REF, chỉ số, nhận xét và hướng tiếp theo. Mỗi theme chỉ một dòng, Playable và Video nằm cạnh nhau; theme chưa đủ số được gom xuống dưới cho gọn.
+
+Ô **Tên bạn** ở màn hình chính được ghi vào tên file, ví dụ `Plan Creative Tuần 4 Tháng 12 - Lan`. Xuất lại trong tuần thì file sau có thêm "(bản 2)", không đè lên file cũ.
 4. Về màn hình chính, xem đủ 3 dấu tích rồi bấm **Xuất file tuần (3 tab)**. Extension mở Drive, tự tạo thư mục **Data Research** trong Drive của chính bạn (lần sau dùng lại) rồi tự lưu file vào đó, không phải kéo thả. Đợi báo **Đã lưu** rồi hãy đóng tab Drive. Phần này bấm nút trên trang Drive thay bạn, nên khi Google đổi giao diện có thể không chạy; lúc đó file được tải về máy.
+
+Xong mỗi bước có nút **Làm tiếp** dẫn thẳng sang việc kế tiếp: Research, rồi lấy số các game còn thiếu, rồi Creative Order, cuối cùng là xuất file tuần. Muốn về màn hình chính thì bấm mũi tên quay lại.
+
+Danh sách model AI chỉ hiện tối đa 5 model đã gọi thử và trả lời được với key của bạn, model nên dùng được chọn sẵn. Model đang chọn về sau bị lỗi thì extension tự đổi sang model khác. Muốn tìm lại thì mở phần AI, bấm **Lưu và kiểm tra**.
 
 Làm sai thì bấm **Xoá** ngay dưới nút **Xuất** của tab đó rồi làm lại. **Xoá hết dữ liệu tuần này** xoá cả ba tab và kế hoạch chốt với pet, phải bấm hai lần. Bấm nhầm thì chọn **Hoàn tác** ở dòng thông báo. Key AI, đăng nhập, danh sách game và dữ liệu các tuần trước vẫn giữ. Riêng bảng Research đang hiện sẽ bị xoá dù làm từ tuần nào. Cập nhật bản mới không tự xoá dữ liệu.
 
@@ -57,7 +63,7 @@ CTR được so với mức giữa của các file cùng loại. Creative mới 
 
 - **Copy bảng**: mỗi creative một dòng kèm ảnh REF, tối đa 40 ảnh. Nơi dán không nhận ảnh thì dùng file tuần.
 - **Gợi ý hướng tiếp theo**: AI đề xuất hướng làm tiếp từ creative có tín hiệu, và việc nên research thêm.
-- Nút **Creative Order**: chọn game đã lấy số trong tuần, nhập số video, số PLA và mục tiêu (nếu có), chọn model, bấm **Lập Creative Order**. Mỗi game một dòng, copy ra đúng 11 cột của tab Creative Order. Người làm và deadline để trống cho bạn điền.
+- Nút **Creative Order**: chọn game đã lấy số trong tuần, nhập số video, số PLA và mục tiêu (nếu có), chọn model, bấm **Lập Creative Order**. Mỗi game một dòng, copy ra đúng 11 cột của tab Creative Order, mỗi pack có danh sách creative cụ thể, hook và căn cứ. **Người làm** và **Deadline** điền trước khi lập, lần sau tự nhớ người làm của từng game; lập xong vẫn sửa được hai ô này và tình trạng ngay trên thẻ. Game của tuần chưa lập vẫn có một dòng trống trong file.
 
 Hai phần AI dùng key của cổng AI iKame, bấm **Nhập key** ở màn hình chính rồi dán một lần là nhớ. Số liệu, ảnh creative và creative đối thủ đã lưu được gửi tới cổng này.
 

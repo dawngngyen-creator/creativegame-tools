@@ -35,9 +35,15 @@ const Drive = (() => {
         press(shown("button", dialog).at(-1));
         return { value: (await until(() => rowOf(input.name), "tạo thư mục không xong", 15000)).dataset.id };
       }
+      // Trong thư mục có file cùng tên rồi thì thêm "(bản 2)", để không đè lên file đã sửa.
+      await until(() => shown("[role=main] [data-id], [role=gridcell][data-id]")[0], "", 3000).catch(() => null); // không thấy gì là thư mục trống
+      const [, base, ending] = input.name.match(/^(.*?)(\.\w+)?$/);
+      let title = base;
+      for (let copy = 2; rowOf(title, title + ending); copy += 1) title = `${base} (bản ${copy})`;
+      const name = title + (ending || "");
       // Tải lên: khi Drive mở hộp chọn file thì đưa thẳng file vào, nên người dùng không thấy hộp nào.
       const bytes = Uint8Array.from(atob(input.base64), (c) => c.charCodeAt(0)), files = new DataTransfer();
-      files.items.add(new File([bytes], input.name, { type: input.type }));
+      files.items.add(new File([bytes], name, { type: input.type }));
       const realClick = HTMLInputElement.prototype.click;
       let given = false;
       HTMLInputElement.prototype.click = function () {
@@ -53,7 +59,7 @@ const Drive = (() => {
         HTMLInputElement.prototype.click = realClick;
       }
       // File chỉ hiện trong thư mục khi đã tải xong. Drive có thể bỏ đuôi khi tự đổi sang Google Sheets.
-      return { value: (await until(() => rowOf(input.name, input.name.replace(/\.\w+$/, "")), "chờ tải lên quá 2 phút", 120000)).dataset.id };
+      return { value: { name, id: (await until(() => rowOf(name, title), "chờ tải lên quá 2 phút", 120000)).dataset.id } };
     } catch (error) {
       return { error: error.message };
     }
@@ -97,15 +103,15 @@ const Drive = (() => {
     reader.readAsDataURL(blob);
   });
 
-  // Trả về địa chỉ mở file bằng Google Sheets. Tab Drive phải ở phía trước, vì tab nền thì trang không vẽ.
+  // Trả về tên file đã lưu và địa chỉ mở bằng Google Sheets. Tab Drive phải ở phía trước, vì tab nền thì trang không vẽ.
   async function save(blob, name, onProgress) {
     const tab = await chrome.tabs.create({ url: "about:blank" });
     try {
       onProgress("Đang mở Drive");
       await openFolder(tab.id, onProgress);
       onProgress(`Đang lưu vào thư mục ${FOLDER}, đừng đóng tab Drive`);
-      const id = await run(tab.id, "upload", { name, type: blob.type, base64: await toBase64(blob) });
-      return `https://docs.google.com/spreadsheets/d/${id}/edit`;
+      const saved = await run(tab.id, "upload", { name, type: blob.type, base64: await toBase64(blob) });
+      return { name: saved.name, link: `https://docs.google.com/spreadsheets/d/${saved.id}/edit` };
     } catch (error) {
       await chrome.storage.local.remove("driveFolder"); // lần sau tìm lại từ đầu, phòng khi thư mục đã nhớ bị xoá
       throw error;

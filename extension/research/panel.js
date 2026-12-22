@@ -1,5 +1,5 @@
 // Giao diện: Làm bảng -> Bảng tuần, và Chọn mẫu khi muốn tự chọn. Chạy ở thanh bên hoặc toàn màn hình, điều khiển tab SocialPeta cùng cửa sổ.
-const VERSION = "2.5.1"; // phải trùng manifest.json, có test kiểm
+const VERSION = "2.5.2"; // phải trùng manifest.json, có test kiểm
 const SITE = "https://socialpeta.com/";
 const LIST_URL = `${SITE}modules/creative/display-ads`;
 const FULL = new URLSearchParams(location.search).has("full");
@@ -40,7 +40,7 @@ function icon(name) {
 // saved = các creative đã chọn, cũng chính là bảng kết quả.
 const state = {
   apps: [], recentApps: [], saved: [], summaries: {}, run: { apps: [], records: [], now: 0, date: "" },
-  settings: { networks: ["AppLovin"], limit: "120", capture: true, myGame: "", sheetUrl: "", header: true, aiModel: "", games: [] }, aiKey: "", aiModels: [],
+  settings: { networks: ["AppLovin"], limit: "120", capture: true, myGame: "", sheetUrl: "", header: true, aiModel: "", games: [] }, aiKey: "", goodModels: [],
   view: FULL ? "table" : "find", filter: { media: "", app: "", sort: "worth" }, shown: PAGE_SIZE,
   weekly: {}, weeklyReports: {}, seen: {}, directions: {}, knownApps: {}, brief: null, busy: false, finding: false, stopped: false
 };
@@ -1234,7 +1234,8 @@ function drawCounts() {
     item("Prompt viết kịch bản", "Dán vào Gemini hoặc ChatGPT kèm video", copyPrompt),
     item("Tải file gốc", "Video, ảnh, playable về máy", downloadFiles)));
   $("actions").replaceChildren(line(waiting.length ? `${count} creative, ${waiting.length} chưa phân tích` : `${count} creative`),
-    el("div", { className: "row" }, main("Copy vào Google Sheets", copySheet, false), menu),
+    el("div", { className: "row" }, el("button", { type: "button", className: waiting.length ? "primary wide" : "wide", textContent: "Copy vào Google Sheets", onclick: copySheet }), menu),
+    ...(!waiting.length ? [Object.assign(main("Làm tiếp bước sau", async () => { await flush(); location.href = "../home.html?go=next"; }), { id: "goOn" })] : []),
     ...(waiting.length ? [el("button", { type: "button", className: "wide", disabled: busy,
       textContent: `Phân tích ${waiting.length} creative`, onclick: () => startProcess(waiting) })] : []));
 }
@@ -1303,24 +1304,28 @@ for (const id of ["limit", "myGame", "sheetUrl"]) $(id).addEventListener("change
 for (const id of ["capture", "header"]) $(id).addEventListener("change", () => { state.settings[id] = $(id).checked; save("settings"); });
 
 function drawKey() {
-  $("modelRow").hidden = !state.aiKey;
-  $("aiModel").replaceChildren(...state.aiModels.map((m) => el("option", { value: m, textContent: m })));
+  $("modelRow").hidden = !state.goodModels.some(AI.canWatchVideo);
+  $("aiModel").replaceChildren(...state.goodModels.filter(AI.canWatchVideo).map((m, i) => el("option", { value: m, textContent: AI.bareName(m) + (i ? "" : " (nên dùng)") })));
   $("aiModel").value = state.settings.aiModel;
 }
 $("aiModel").onchange = () => { state.settings.aiModel = $("aiModel").value; save("settings"); };
+async function findModels(key) {
+  const { all, video } = key ? await AI.goodModels(key) : { all: [], video: [] };
+  if (key && !video.length) throw new Error("Key đúng nhưng không có model Gemini nào chạy được để xem video. Nhờ team cổng AI mở thêm.");
+  state.goodModels = all;
+  if (!video.includes(state.settings.aiModel)) state.settings.aiModel = video[0] || "";
+}
 $("saveKey").onclick = async () => {
   const key = $("aiKey").value.trim(), label = $("saveKey").textContent;
   Object.assign($("saveKey"), { disabled: true, textContent: "Đang kiểm tra" });
   $("keyProgress").hidden = false;
   try {
-    const models = key ? await AI.models(key) : [];
-    if (key && !models.length) throw new Error("Key đúng nhưng không có model Gemini nào để xem video. Nhờ team cổng AI mở thêm.");
-    Object.assign(state, { aiKey: key, aiModels: models });
-    if (!models.includes(state.settings.aiModel)) state.settings.aiModel = models[0] || "";
-    save("aiKey", "aiModels", "settings");
+    await findModels(key);
+    state.aiKey = key;
+    save("aiKey", "goodModels", "settings");
     await flush(); // ghi ngay, để đóng khung liền sau đó cũng không mất key
     $("settings").close();
-    toast(key ? `Key dùng được, đang chọn ${state.settings.aiModel}.` : "Đã xóa key.");
+    toast(key ? `Key dùng được, đang chọn ${AI.bareName(state.settings.aiModel)}.` : "Đã xóa key.");
   } catch (error) {
     console.error(error);
     $("settings").close(); // thông báo nằm dưới hộp thoại nên phải đóng mới đọc được
@@ -1430,7 +1435,7 @@ chrome.storage.local.onChanged.addListener((changes) => {
   $("update").hidden = !outdated();
   if (outdated()) return;
   const other = await chrome.runtime.sendMessage({ type: "hello", from: me }).catch(() => null); // không có cửa sổ nào khác
-  const stored = await chrome.storage.local.get(["apps", "recentApps", "saved", "summaries", "run", "settings", "aiKey", "aiModels", "weekly", "weeklyReports", "seen", "directions", "knownApps", "briefs"]);
+  const stored = await chrome.storage.local.get(["apps", "recentApps", "saved", "summaries", "run", "settings", "aiKey", "goodModels", "weekly", "weeklyReports", "seen", "directions", "knownApps", "briefs"]);
   state.brief = Core.briefOf(stored.briefs);
   delete stored.briefs;
   if (!Array.isArray(stored.run?.apps)) delete stored.run; // dữ liệu bản cũ khác cấu trúc
@@ -1440,6 +1445,8 @@ chrome.storage.local.onChanged.addListener((changes) => {
   $("aiKey").value = state.aiKey;
   if (other?.busy) warn("Extension đang chạy ở cửa sổ kia. Chờ bên đó xong rồi hãy dùng ở đây.");
   drawKey();
+  // Key lưu từ bản cũ chưa có danh sách model chạy được.
+  if (state.aiKey && !state.goodModels.length) findModels(state.aiKey).then(() => { save("goodModels", "settings"); drawKey(); }).catch((error) => { console.error(error); toast(error.message, "Sửa key", () => $("settings").showModal()); });
   drawForm();
   draw();
   refreshPage();

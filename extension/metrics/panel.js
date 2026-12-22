@@ -36,9 +36,9 @@ h1{font-size:15px;margin:0;flex:1}h2{font-size:15px;margin:24px 0 8px}
 .bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 16px}.bar .full{grid-column:1/-1}.bar .go{grid-column:1/-1;display:flex;gap:8px}.go .primary{flex:1;min-height:38px;border-radius:19px}
 #panel select{width:100%}#progress{flex:none;order:9;padding:10px 16px 14px;background:#fff;border-top:1px solid #dbe5fa;box-shadow:0 -8px 20px #12358f1a;font-size:13px}#progress div{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}#elapsed{flex:none;color:#4b5563;font-variant-numeric:tabular-nums}
 #progress i{display:block;height:8px;border-radius:8px;background:#dbe5fa;overflow:hidden}#progress i::after{content:"";display:block;width:35%;height:100%;border-radius:8px;background:linear-gradient(90deg,#4a32c4,#2a6fe8);animation:run 1.3s ease-in-out infinite}@keyframes run{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
-#status:empty{display:none}#status{padding:10px 16px 0}
+#goOn{flex:none;margin:10px 16px 0;min-height:38px;background:#15803d;border-color:#15803d}#goOn:hover{background:#0f6a31}#status:empty{display:none}#status{padding:10px 16px 0}
 summary{cursor:pointer;font-size:15px;font-weight:700;padding:4px 0}
-.planform{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px}.planform .full{grid-column:1/-1}.planform input{width:100%}
+.planform{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px}.planform .full{grid-column:1/-1}.planform input{width:100%}.owner{grid-template-columns:1.4fr 1fr 1fr}
 #views{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#views [aria-pressed=true]{background:#2355d4;border-color:#2355d4;color:#fff}
 #tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px 0}#tabs button{text-align:left;padding:9px 12px;border-radius:14px;border:2px solid transparent;background:#e3e8f4;color:#33415f}#tabs b,#tabs small{display:block}#tabs small{font-size:12px;line-height:16px;margin-top:2px;overflow-wrap:anywhere}
 #tabs .todo{background:#fcd34d;color:#3b2500}#tabs .done{background:#15803d;color:#fff}#tabs [aria-selected=true]{border-color:#14234a;box-shadow:0 0 0 2px #fff inset}
@@ -65,6 +65,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   <header><button id="back" title="Về Creative Tools" aria-label="Về Creative Tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Chỉ số creative</h1><button id="expand" hidden title="Mở rộng" aria-label="Mở rộng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6"/></svg></button><button id="close" title="Đóng" aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <div id="tabs" role="tablist"><button id="tabReport" role="tab"><b>1. Báo cáo creative</b><small></small></button><button id="tabOrder" role="tab"><b>2. Creative Order</b><small></small></button></div>
   <span id="status" role="status"></span>
+  <button id="goOn" class="primary" hidden></button>
   <details id="form" open><summary>Chọn creative cần xem số</summary>
   <div class="bar">
     <label class="full">Phạm vi<select id="scope"><option value="all">Tất cả creative của một game</option><option value="mine">Creative của tôi, ở mọi game</option></select></label>
@@ -79,13 +80,14 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   </details>
   <div id="progress" role="status" hidden><div><span id="doing"></span><span id="elapsed"></span></div><i></i></div>
   <div id="body" hidden><div id="games" hidden></div><div id="views" role="group" aria-label="Game đang xem" hidden></div><div id="quick"></div>
-    <div id="tools" hidden><button id="next" class="primary">Gợi ý hướng tiếp theo</button><button id="exportReport">Xuất Báo cáo creative</button><button id="toOrder">Sang Creative Order</button></div>
+    <div id="tools" hidden><button id="next" class="primary">Gợi ý hướng tiếp theo</button><button id="exportReport">Xuất Báo cáo creative</button></div>
     <div id="ideas"></div><div id="result"></div>
     <details id="more" hidden><summary>Copy và xuất kiểu khác</summary><div class="row"><button id="exportAll">Xuất file tuần (3 tab)</button><button id="copyTable">Copy bảng</button><button id="copy">Copy chữ</button><button id="csv">Tải CSV</button></div></details></div>
   <div id="order" hidden>
     <div id="planEmpty" hidden><h2>Cần có số trước</h2><p>Creative Order dựa vào creative nào của bạn đang chạy tốt. Lấy số 7 ngày của game trước, rồi quay lại đây.</p><button id="toReport" class="primary">Sang Báo cáo creative</button></div>
     <div id="planForm" class="planform"><label>Game<select id="planGame"></select></label><label>Tuần<select id="planWeek"></select></label>
       <label>Số video cần làm<input id="planVideo" type="number" min="0" max="99" value="12"></label><label>Số PLA cần làm<input id="planPla" type="number" min="0" max="99" value="12"></label>
+      <label>Người làm<input id="planPeople" list="planNames" autocomplete="off" placeholder="Tên, cách nhau dấu phẩy"><datalist id="planNames"></datalist></label><label>Deadline<input id="planDeadline" type="date"></label>
       <label class="full">Mục tiêu tuần này, bỏ trống thì AI đề xuất<input id="planGoal" placeholder="Ví dụ: Scale sản phẩm, dò tín hiệu creative win"></label>
       <label class="full">Model phân tích<select id="planModel"><option value="">Chưa có key AI</option></select></label>
       <button id="planRun" class="primary full">Lập Creative Order</button></div><p id="planWait" class="note"></p><div id="planOut"></div></div>
@@ -120,6 +122,23 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     const progress = (done, left) => left.length ? `Đã có: ${done.join(', ')}. Còn: ${left.join(', ')}` : `✓ Xong: ${done.join(', ')}`;
     set('tabReport', games.length && !noReport.length, true, games.length ? progress(games, noReport) : 'Chưa làm');
     set('tabOrder', orders.length && !noOrder.length, games.length, orders.length ? progress(orders, noOrder) : games.length ? 'Chưa làm, làm tiếp ở đây' : 'Cần có báo cáo trước');
+    drawGoOn(games, noReport, games.filter((game) => game !== OTHER_GAME && !orders.includes(game)));
+  }
+
+  // Một nút dẫn sang việc kế tiếp của tuần: game còn thiếu số, rồi Creative Order, rồi xuất file.
+  function drawGoOn(games, noReport, noOrder) {
+    const inOrder = state.tab === 'order', button = $('goOn');
+    const readNext = async () => {
+      $('scope').value = 'all'; $('game').value = noReport[0]; $('range').value = 'last_7d';
+      refreshNames();
+      await showTab('report');
+      await start();
+    };
+    const [text, go] = noReport.length && (!inOrder || !noOrder.length) ? [`Làm tiếp: lấy số ${noReport[0]}`, readNext]
+      : noOrder.length ? ['Làm tiếp: Creative Order', () => showTab('order')] : ['Làm tiếp: xuất file tuần', async () => exportFile('all')];
+    button.hidden = !games.length || (inOrder && noOrder.length > 0); // ở tab này nút lập Creative Order đã là việc kế tiếp
+    button.textContent = text;
+    button.onclick = () => report(go());
   }
 
   async function showTab(tab) {
@@ -325,19 +344,27 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
       }
       const where = found.map((r) => `${r.game} ${r.rows.length} file`).join(', ');
       status((wanted ? `Xong: thấy ${total.foundThemes}/${wanted.length} theme (${where})${total.missing.length ? `, thiếu ${total.missing.length} mục` : ''}.${failed.length ? ` Có ${failed.length} chỗ chưa đọc được, xem ở dưới.` : ''}` : `Xong: ${found[0].rows.length} file.`) + kept);
-    });
+    }, wanted ? 'mine' : 'run', Math.max(games.length, 1));
   }
 
-  const CONTROLS = ['run', 'edit', 'game', 'range', 'scope', 'tabReport', 'tabOrder', 'toOrder', 'planGame', 'names', 'pick', 'clear', 'next', 'planRun', 'exportReport', 'exportAll', 'copyTable', 'copy', 'csv'];
-  async function busy(work) {
+  const CONTROLS = ['run', 'edit', 'game', 'range', 'scope', 'tabReport', 'tabOrder', 'goOn', 'planGame', 'names', 'pick', 'clear', 'next', 'planRun', 'exportReport', 'exportAll', 'copyTable', 'copy', 'csv'];
+  // timing là tên việc để đoán thời gian còn lại theo các lần chạy trước, units là số phần việc (số game).
+  async function busy(work, timing, units = 1) {
     CONTROLS.forEach((id) => { $(id).disabled = true; });
-    const started = Date.now(), tick = () => { $('elapsed').textContent = `${Math.round((Date.now() - started) / 1000)} giây`; };
+    $('elapsed').textContent = '';
+    const started = Date.now(), seconds = () => (Date.now() - started) / 1000;
+    const past = timing && (await chrome.storage.local.get('timings')).timings?.[timing];
+    const tick = () => { $('elapsed').textContent = timing ? N.timeLeft(past && past * units, seconds()) : ''; };
     tick();
     const timer = setInterval(tick, 1000);
     $('doing').textContent = 'Đang chuẩn bị…';
     $('progress').hidden = false; $('status').hidden = true; // đang chạy thì chỉ hiện ở thanh tiến trình
     try {
-      await work();
+      const done = await work();
+      if (timing && done !== false) {
+        const { timings = {} } = await chrome.storage.local.get('timings'), took = seconds() / units;
+        await chrome.storage.local.set({ timings: { ...timings, [timing]: past ? (past + took) / 2 : took } }); // lần gần nhất nặng hơn
+      }
     } catch (error) {
       console.error('[Chỉ số creative]', error);
       status(error.message, true);
@@ -387,7 +414,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     const data = snapshot(), blob = (type, text) => new Blob([text], { type });
     if (!document.hasFocus()) throw new Error('Đã chụp xong ảnh. Bấm “Copy bảng” lần nữa để copy.');
     await navigator.clipboard.write([new ClipboardItem({ 'text/html': blob('text/html', N.reportHtml(data, N.weekLabel(N.monday(new Date())))), 'text/plain': blob('text/plain', C.toText(state.report)) })]);
-    status(`Đã copy ${data.rows.length} dòng, ${shotNote()}. Nếu nơi dán không nhận ảnh thì xuất file tuần ở màn hình chính.`);
+    status(`Đã copy báo cáo gộp theo theme từ ${data.rows.length} file, ${shotNote()}. Nếu nơi dán không nhận ảnh thì xuất file tuần ở màn hình chính.`);
   });
 
   // Gom số liệu, creative đối thủ đã lưu và ảnh cho AI. Trả về null nếu chưa có key (đã mở trang cài đặt).
@@ -419,13 +446,43 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     $('planForm').hidden = !games.length;
     $('planGame').replaceChildren(...games.map((name) => el('option', { value: name, textContent: name + N.briefTag(name, brief) })));
     if (games.includes(chosen)) $('planGame').value = chosen;
+    if (games.length) await namePlan();
     await renderPlan();
-    const { aiKey, planModel, settings } = await chrome.storage.local.get(['aiKey', 'planModel', 'settings']);
-    if (!aiKey || $('planModel').options.length > 1) return;
-    const models = await worker('thinkers', { key: aiKey });
-    const usable = [...new Set([...models, settings?.aiModel].filter(Boolean))];
-    $('planModel').replaceChildren(...usable.map((m) => el('option', { value: m, textContent: m })));
-    if (usable.includes(planModel)) $('planModel').value = planModel;
+    await fillModels();
+  }
+
+  // Chỉ hiện vài model đã gọi thử và chạy được. Trang cài đặt AI lưu sẵn danh sách, chưa có thì tìm ở đây.
+  async function fillModels() {
+    const stored = await chrome.storage.local.get(['aiKey', 'planModel', 'goodModels']);
+    if (!stored.aiKey || $('planModel').dataset.key === 'busy') return;
+    let good = stored.goodModels || [];
+    if (!good.length) {
+      $('planModel').dataset.key = 'busy';
+      $('planModel').replaceChildren(el('option', { value: '', textContent: 'Đang gọi thử để tìm model chạy được…' }));
+      try {
+        const { all, video } = await worker('models', { key: stored.aiKey });
+        const { settings = {} } = await chrome.storage.local.get('settings');
+        if (video.length && !all.includes(settings.aiModel)) settings.aiModel = video[0];
+        await chrome.storage.local.set({ goodModels: good = all, settings });
+      } catch (error) {
+        $('planModel').replaceChildren(el('option', { value: '', textContent: 'Chưa tìm được model chạy được' }));
+        throw error;
+      } finally {
+        delete $('planModel').dataset.key;
+      }
+    }
+    const chosen = $('planModel').value || stored.planModel;
+    $('planModel').replaceChildren(...good.map((m, i) => el('option', { value: m, textContent: m.split('/').at(-1) + (i ? '' : ' (nên dùng)') })));
+    if (good.includes(chosen)) $('planModel').value = chosen;
+  }
+
+  // Đổi game thì điền sẵn người làm lần trước của game đó và deadline theo thứ tự làm.
+  async function namePlan() {
+    const game = $('planGame').value, week = $('planWeek').value, plans = await plansOf(), latest = Object.keys(plans).sort().reverse(), { userName } = await chrome.storage.local.get('userName');
+    $('planRun').textContent = `Lập Creative Order cho ${game}`;
+    $('planPeople').value = latest.map((key) => plans[key][game]?.people).find(Boolean) || userName || '';
+    $('planDeadline').value = plans[week]?.[game]?.deadline || N.defaultDeadline(week, $('planGame').selectedIndex);
+    $('planNames').replaceChildren(...N.peopleOf(plans).map((value) => el('option', { value })));
   }
 
   const makePlan = () => busy(async () => {
@@ -434,20 +491,22 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     // Dùng số và ảnh đã lấy trong tuần, nên không phải mở lại từng game.
     const game = $('planGame').value, report = (await weekReports())[game];
     const material = await aiMaterial(report, async () => N.aiRows(report).filter((r) => r.image).map(({ id, image }) => ({ id, image })));
-    if (!material) return;
+    if (!material) return false;
     const week = $('planWeek').value, goal = $('planGoal').value.trim(), plans = await plansOf();
+    const people = $('planPeople').value.trim(), deadline = $('planDeadline').value;
     const before = Object.keys(plans).filter((key) => key < week && plans[key][game]).sort().at(-1);
     const model = $('planModel').value || material.access.model;
-    status(`${model} đang phân tích sâu, có thể mất vài phút…`);
+    status(`${model.split('/').at(-1)} đang phân tích sâu…`);
     const answer = await worker('plan', { ...material, access: { ...material.access, model },
       input: { ...material.input, goal, quantity, next_steps: report.next || null, week_focus: N.briefFocus(game, await briefOf(week)), previous_plan: before ? plans[before][game] : null } });
     const latest = await plansOf(); // đọc lại vì tab khác có thể vừa lưu game khác
-    await chrome.storage.local.set({ planModel: model, plans: { ...latest, [week]: { ...latest[week], [game]: N.checkPlan(answer, { goal, quantity }) } } });
+    await chrome.storage.local.set({ planModel: model, plans: { ...latest, [week]: { ...latest[week], [game]: { ...N.checkPlan(answer, { goal, quantity }), people, deadline, status: N.STATUSES[0] } } } });
     await renderPlan(); await drawTabs();
     const left = [...$('planGame').options].map((o) => o.value).filter((name) => !(name in (latest[week] || {})) && name !== game);
     if (left.length) $('planGame').value = left[0];
+    await namePlan();
     status(`Đã lập Creative Order cho ${game}.${left.length ? ` Còn ${left.join(', ')}.` : ' Bấm Xuất Creative Order để lấy file.'}`);
-  });
+  }, `plan ${$('planModel').value}`);
 
   async function renderPlan() {
     const week = $('planWeek').value, label = $('planWeek').selectedOptions[0].textContent, all = await plansOf(), plans = N.rankPlans(all[week] || {}, await briefOf(week));
@@ -456,8 +515,14 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     const cards = Object.entries(plans).map(([game, p]) => {
       const cells = N.planCells(game, p), list = el('dl');
       [1, 2, 3, 5, 9].filter((i) => cells[i]).forEach((i) => list.append(el('dt', { textContent: N.PLAN_HEAD[i + 1] }), el('dd', { textContent: cells[i] })));
-      list.append(el('dt', { textContent: 'Vì sao' }), el('dd', { textContent: p.packs.map((k, i) => `Pack ${i + 1}: ${k.why}`).join('\n') }));
-      return el('details', { className: 'idea', open: Object.keys(plans).length === 1 }, el('summary', { textContent: `✓ ${game}` }), list, el('button', { textContent: 'Bỏ game này', style: 'margin-top:8px', onclick: () => remove(game) }));
+      // Sửa ngay tại đây, không phải lập lại bằng AI.
+      const patch = async (change) => { const now = await plansOf(); await chrome.storage.local.set({ plans: { ...now, [week]: { ...now[week], [game]: { ...now[week][game], ...change } } } }); };
+      const people = el('input', { value: p.people || '', placeholder: 'Chưa có người làm', onchange: (e) => report(patch({ people: e.target.value.trim() })) });
+      const deadline = el('input', { type: 'date', value: p.deadline || '', onchange: (e) => report(patch({ deadline: e.target.value })) });
+      const state = el('select', { onchange: (e) => report(patch({ status: e.target.value })) }, ...N.STATUSES.map((value) => el('option', { value, textContent: value })));
+      state.value = p.status || N.STATUSES[0];
+      const editor = el('div', { className: 'planform owner' }, el('label', { textContent: 'Người làm' }, people), el('label', { textContent: 'Deadline' }, deadline), el('label', { textContent: 'Tình trạng' }, state));
+      return el('details', { className: 'idea', open: Object.keys(plans).length === 1 }, el('summary', { textContent: `✓ ${game}` }), editor, list, el('button', { textContent: 'Bỏ game này', style: 'margin-top:8px', onclick: () => remove(game) }));
     });
     const copy = async () => {
       const blob = (type, text) => new Blob([text], { type });
@@ -465,12 +530,12 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
       status(`Đã copy ${cards.length} game. Bấm ô cột Date của dòng trống trong sheet rồi Ctrl+V.`);
     };
     $('planOut').replaceChildren(...cards, el('button', { id: 'planCopy', className: 'primary', textContent: `Copy ${label} vào Sheets`, onclick: () => busy(copy) }), ' ', el('button', { textContent: 'Xuất Creative Order', onclick: () => exportFile('order') }),
-      el('p', { className: 'note', textContent: 'Người làm và deadline để trống cho bạn điền. Đây là đề xuất của AI, đọc lại trước khi chốt.' }));
+      el('p', { className: 'note', textContent: 'Đây là đề xuất của AI, đọc lại trước khi chốt.' }));
   }
 
   const suggestNext = () => busy(async () => {
     const material = await aiMaterial(state.report, async () => Object.entries((await globalThis.MgisThumbs.capture(N.aiRows(state.report), status)).images).map(([id, image]) => ({ id, image })));
-    if (!material) return;
+    if (!material) return false;
     const { input, images } = material;
     status('AI đang phân tích, thường mất dưới một phút…');
     const answer = await worker('next', material);
@@ -479,7 +544,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     await keepForWeek();
     status('Đã có gợi ý hướng tiếp theo.');
     $('ideas').scrollIntoView({ block: 'nearest' });
-  });
+  }, 'next');
 
   function renderNext() {
     if (!state.next) return $('ideas').replaceChildren();
@@ -554,7 +619,8 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   $('planWeek').replaceChildren(...planWeeks().map(({ key, label, ahead }) => el('option', { value: key, textContent: label, title: ahead ? 'Tuần sau' : 'Tuần này' })));
   $('planWeek').onchange = () => report(openPlan());
   $('tabReport').onclick = $('toReport').onclick = () => report(showTab('report'));
-  $('tabOrder').onclick = $('toOrder').onclick = () => report(showTab('order'));
+  $('tabOrder').onclick = () => report(showTab('order'));
+  $('planGame').onchange = () => report(namePlan());
   $('planRun').onclick = makePlan;
   $('range').replaceChildren(...Object.entries(RANGES).map(([value, textContent]) => el('option', { value, textContent })));
 

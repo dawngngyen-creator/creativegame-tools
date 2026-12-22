@@ -1,10 +1,10 @@
 {
-  "version": "2.5.1",
-  "notes": "Pet nhỏ hơn, kéo đặt chỗ nào cũng được, có 10 bạn random mỗi máy, sang tuần mới hỏi lại từ đầu.",
+  "version": "2.5.2",
+  "notes": "Báo cáo gộp mỗi theme một dòng, Creative Order chi tiết hơn có người làm và deadline, tên file mới, chỉ hiện model AI chạy được, nút Làm tiếp.",
   "files": [
     {
       "path": "app.css",
-      "sha256": "b62a0a6be84ce8f170bd4fc759ff2f1b592f19563e10d048fc21aad905886361"
+      "sha256": "d56904fcf33fc8dcd4f02aa81d6a365af2c75f0d4f4caf8d85d4d3f3e007881e"
     },
     {
       "path": "background.js",
@@ -20,7 +20,7 @@
     },
     {
       "path": "drive.js",
-      "sha256": "d09ea043763007a616d729445e334118aa11060184a697327663c037e2038540"
+      "sha256": "18311bd4c9d4ff81ac260f668b92e8e06f704b4ae9e73e3206d65cd521437dd6"
     },
     {
       "path": "glass.js",
@@ -28,11 +28,11 @@
     },
     {
       "path": "home.html",
-      "sha256": "56e7fb62db264e9a4784a6d8764fdbcbe47df4aac9b29576fac1f1834f14a2e9"
+      "sha256": "0b8308a2eab388b6caaee33d56d4e10b1e0fa4adb5bc60797e9ed605c1cab450"
     },
     {
       "path": "home.js",
-      "sha256": "06a8741101ab833d07106622581a01a24a16ce590e3a4ab79541984b37f0168c"
+      "sha256": "bbf25a2fff4928c31274985e49a4f0f3c59179cf9fd1df6f2c4eef2fd30193f6"
     },
     {
       "path": "icons/128.png",
@@ -56,7 +56,7 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "061538972661c9892ec47d9c21c4c530fb15a831e6994fcefce3bffbd086936c"
+      "sha256": "2a4d6919234933a62c18a7bff705be8967a0a3968dde7ca23461aee53c1cf58c"
     },
     {
       "path": "metrics/core.js",
@@ -68,11 +68,11 @@
     },
     {
       "path": "metrics/next.js",
-      "sha256": "cc7154804768ee9c7555943eb0925494b33929031a38bbc517c8b2cb610f2709"
+      "sha256": "68cd8638fa7a4856fc8fac80d535a2c8a7cb404a22830b4701777e0beeca9a01"
     },
     {
       "path": "metrics/panel.js",
-      "sha256": "616321fa5fe9d166612ba3d9a337529155df2e9f08d2a1ab868c9eb348ccda24"
+      "sha256": "47a0b13b4a0e4faa6676177c748eb9182c732daf4eea781405c91ba119b170d7"
     },
     {
       "path": "metrics/scraper.js",
@@ -88,11 +88,11 @@
     },
     {
       "path": "pet.js",
-      "sha256": "cd06b15f95b1eef0da4138f512eab25b2813eea3d6575e31476d7e6cddb01ce6"
+      "sha256": "474c32b9a0415afa9936b07a4193f4192360f0ff5a4241f590fb1d3fe30fe1e7"
     },
     {
       "path": "research/ai.js",
-      "sha256": "fdc47598a9441ecc945dc5b7b1df0fb2c06677e5a653eab9859b84d5290be507"
+      "sha256": "13d60da3ef8d425363ecd725c7a3970bec003f47581afaeda6e8de8b8ecc7011"
     },
     {
       "path": "research/core.js",
@@ -124,11 +124,11 @@
     },
     {
       "path": "research/panel.html",
-      "sha256": "a42510fd2952d41ea2b7b422f2642491df7b2fb42bc9c4cd94dc1c42f7f9a481"
+      "sha256": "ab1eb4a2dbc2f064cf72b0ff53868b622879276f7a65394971f6dea1801763b3"
     },
     {
       "path": "research/panel.js",
-      "sha256": "66136d1205c4481d98113a8cd9681646b2dbeb8d47af6b3e399dfd2d2cde12b7"
+      "sha256": "19576817379693caab64da67328a32ec62c35aac378dfb338f9238959950be44"
     },
     {
       "path": "research/sheet.js",
@@ -152,7 +152,7 @@
     },
     {
       "path": "week-file.js",
-      "sha256": "218cb8673d8767ae646f74babed6f184281e867f8508b01842462f22196d650a"
+      "sha256": "aa8376e0fbf5c89600559c9af7097e47ce344cb77da6d06d22e7fddd3c02c5d9"
     },
     {
       "path": "worker.html",
@@ -160,7 +160,7 @@
     },
     {
       "path": "worker.js",
-      "sha256": "84ca8ccdb9f7d53cda1093cdd37a0a06947de9877f630ee502804ca32f052bb6"
+      "sha256": "2ee66a48f9e41fb3522aabfc197c2c9ede0dcfba1a32f7084fa8d45329b2982e"
     }
   ]
 }

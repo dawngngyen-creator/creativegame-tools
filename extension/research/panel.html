@@ -75,8 +75,8 @@
   <h3>AI viết nhận xét</h3>
   <label class="field">API key cổng AI iKame <input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."></label>
   <button id="saveKey" type="button">Lưu và kiểm tra</button>
-  <div id="keyProgress" role="status" hidden><small>Đang hỏi cổng AI xem key dùng được không</small><progress></progress></div>
-  <label class="field" id="modelRow" hidden>Model <select id="aiModel"></select><small>Model có chữ "lite" nhanh hơn nhưng nhận xét sơ sài hơn.</small></label>
+  <div id="keyProgress" role="status" hidden><small>Đang gọi thử để tìm model chạy được với key này, có thể mất hơn một phút</small><progress></progress></div>
+  <label class="field" id="modelRow" hidden>Model <select id="aiModel"></select><small>Chỉ hiện model đã gọi thử và trả lời được. Bấm Lưu và kiểm tra để tìm lại.</small></label>
   <details class="fold"><summary>Tuỳ chọn khác</summary>
   <h3>Khi tìm và phân tích</h3>
   <label class="field">Số creative lấy cho mỗi phần <select id="limit"><option value="60">60, nhanh nhất</option><option value="120">120</option><option value="180">180, dễ thấy creative ngách</option></select></label>

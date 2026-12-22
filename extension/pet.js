@@ -101,6 +101,8 @@ const Pet = (() => {
     toggle.style.setProperty("--x", x);
     toggle.style.setProperty("--y", y);
     toggle.classList.add("moved");
+    toggle.classList.toggle("left", x < 0.5); // bubble luôn quay vào phía trong khung
+    toggle.classList.toggle("low", y > 0.8);
     box.classList.add("moved");
   };
   const share = (value, room) => Math.min(1, Math.max(0, value / Math.max(1, room)));
@@ -127,8 +129,10 @@ const Pet = (() => {
   toggle.addEventListener("pointercancel", drop);
   run(chrome.storage.local.get("petSpot").then(({ petSpot }) => { if (petSpot) place(petSpot); }));
 
-  toggle.onclick = () => {
+  toggle.onclick = (event) => {
     if (dragged) { dragged = false; return; } // vừa thả pet xuống, không phải bấm
+    const at = toggle.getBoundingClientRect(), onBubble = event.detail && (event.clientX < at.left || event.clientX > at.right || event.clientY < at.top || event.clientY > at.bottom); // bubble thò ra ngoài pet
+    if (onBubble) return document.getElementById("userName").focus();
     toggle.classList.remove("hop");
     void toggle.offsetWidth; // cho nhún lại từ đầu mỗi lần bấm
     toggle.classList.add("hop");

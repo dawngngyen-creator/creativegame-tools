@@ -107,8 +107,8 @@ async function exportWeek(tab) {
     const { blob, name, failedImages } = await WeekFile.build(await WeekFile.collect(), message, tab);
     const lost = failedImages ? ` ${failedImages} ảnh không chèn được.` : "";
     try {
-      const link = await Drive.save(blob, name, message);
-      message(`Đã lưu ${name} vào thư mục ${Drive.FOLDER} trên Drive của bạn.${lost} `);
+      const { link, name: saved } = await Drive.save(blob, name, message);
+      message(`Đã lưu ${saved.replace(/\.xlsx$/, "")} vào thư mục ${Drive.FOLDER} trên Drive của bạn.${lost} `);
       $("message").append(Object.assign(document.createElement("button"), { type: "button", id: "openFile", className: "text", textContent: "Mở file", onclick: () => chrome.tabs.create({ url: link }) }));
     } catch (error) {
       // Không lưu được lên Drive thì file vẫn phải tới tay người dùng.
@@ -171,12 +171,22 @@ chrome.storage.session.onChanged.addListener((changes) => followRequest(changes.
 $("version").textContent = `Phiên bản ${Updater.current()}`;
 $("check").onclick = () => checkUpdate(true);
 $("update").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("update.html") });
+// Chưa có tên thì pet hỏi bằng một bubble nhỏ.
+const askName = () => $("petToggle").classList.toggle("nameless", !$("userName").value.trim());
+chrome.storage.local.get("userName").then(({ userName }) => { $("userName").value = userName || ""; askName(); });
+$("userName").oninput = () => { chrome.storage.local.set({ userName: $("userName").value.trim() }); askName(); };
 $("weekExport").onclick = () => exportWeek("all");
 $("weekClear").onclick = () => $("weekClear").dataset.sure ? clearWeek("all", "hết dữ liệu tuần này") : askClear(true);
 $("weekRestore").onclick = () => $("weekFile").click();
 $("weekFile").onchange = () => { if ($("weekFile").files[0]) restoreWeeks($("weekFile").files[0]); };
 $("weekClear").onblur = () => askClear(false);
-const asked = new URLSearchParams(location.search).get("export"); // bấm xuất từ bảng Chỉ số hoặc Research
+// Research xong bấm "Làm tiếp": sang bước đầu tiên chưa xong, đủ cả rồi thì xuất file tuần.
+async function goNext() {
+  const next = WeekFile.checklist(await WeekFile.collect()).find((step) => step.tab !== "research" && !step.ok);
+  await (next ? OPEN[next.tab]() : exportWeek("all"));
+}
+const query = new URLSearchParams(location.search), asked = query.get("export"); // bấm xuất từ bảng Chỉ số hoặc Research
+if (query.get("go") === "next") { history.replaceState(null, "", "home.html"); goNext().catch((error) => { console.error(error); message(`Không mở được bước sau: ${error.message}`, true); }); }
 if (asked) { history.replaceState(null, "", "home.html"); exportWeek(asked); } // bỏ khỏi địa chỉ để tải lại trang không xuất lần nữa
 $("keyOpen").onclick = () => { location.href = "research/panel.html#settings"; };
 $("googleOpen").onclick = () => chrome.tabs.create({ url: DRIVE }).catch((error) => { console.error(error); message(`Không mở được Google: ${error.message}`, true); });

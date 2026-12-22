@@ -3,7 +3,7 @@ const IDLE = 120000;
 let running = 0, idleTimer;
 
 const JOBS = {
-  thinkers: ({ key }) => AI.thinkers(key),
+  models: ({ key }) => AI.goodModels(key),
   plan: ({ access, input, images }) => AI.weekPlan(access, input, images, () => false),
   next: ({ access, input, images }) => AI.nextSteps(access, input, images, () => false)
 };

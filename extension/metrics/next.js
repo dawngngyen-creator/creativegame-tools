@@ -16,27 +16,49 @@
     return [...signals.slice(0, MAX_AI_IMAGES - 2), ...pick(["weak"]).slice(0, 2)];
   }
 
-  // ---------- Báo cáo creative: tab riêng, cùng kiểu với Research Creative ----------
+  // ---------- Báo cáo creative: mỗi theme một dòng, Playable và Video nằm cạnh nhau ----------
   const REPORT_COLUMNS = [
-    { key: "week", group: "Tuần", width: 12 }, { key: "game", group: "Game", width: 14 }, { key: "theme", group: "Theme", width: 18 },
-    { key: "ref", group: "REF", width: 21 }, { key: "name", group: "Tên file", width: 32 }, { key: "type", group: "Loại", width: 11 },
-    { key: "impr", group: "Chỉ số Axon", title: "Impression", width: 13 }, { key: "clicks", group: "Chỉ số Axon", title: "Clicks", width: 10 },
-    { key: "ctr", group: "Chỉ số Axon", title: "CTR", width: 9 }, { key: "trend", group: "Chỉ số Axon", title: "So với tuần trước", width: 24 },
-    { key: "verdict", group: "Đánh giá", width: 13 }, { key: "remark", group: "Phân tích", title: "Nhận xét", width: 38 },
-    { key: "action", group: "Phân tích", title: "Hướng tiếp theo", width: 38 }, { key: "link", group: "Link", width: 14 }, { key: "note", group: "Note", width: 24 }
+    { key: "week", group: "Tuần", width: 12 }, { key: "game", group: "Game", width: 14 }, { key: "theme", group: "Theme", width: 18 }, { key: "ref", group: "REF", width: 21 },
+    { key: "playableImpr", group: "Playable", title: "Impression", width: 12 }, { key: "playableCtr", group: "Playable", title: "CTR", width: 9 }, { key: "playableVerdict", group: "Playable", title: "Đánh giá", width: 13 },
+    { key: "videoImpr", group: "Video", title: "Impression", width: 12 }, { key: "videoCtr", group: "Video", title: "CTR", width: 9 }, { key: "videoVerdict", group: "Video", title: "Đánh giá", width: 13 },
+    { key: "trend", group: "So với tuần trước", width: 26 }, { key: "remark", group: "Phân tích", title: "Nhận xét", width: 34 }, { key: "action", group: "Phân tích", title: "Hướng tiếp theo", width: 46 },
+    { key: "link", group: "File chạy nhiều nhất", width: 30 }, { key: "note", group: "Note", width: 24 }
   ];
-  const ACTION = {
-    good: "Làm thêm variant: giữ theme, đổi một yếu tố (hook, độ khó hoặc màu).", potential: "Theo dõi thêm, chuẩn bị sẵn 1–2 variant cùng theme.",
-    average: "Giữ chạy, chưa cần làm thêm.", weak: "Dừng làm thêm theme này. Xem ROAS trước khi tắt.", leanHigh: "Chờ thêm số, xem lại sau vài ngày.",
-    leanLow: "Chờ thêm số, chưa tắt vội.", thin: "Chờ thêm số.", idle: "Kiểm tra vì sao chưa chạy.", alone: "Xem số trực tiếp, chưa kết luận được cao hay thấp."
-  };
+  const TYPES = ["playable", "video"], WINS = ["good", "potential"], WAITING = ["leanHigh", "leanLow", "thin"];
 
-  function remark(r, benchmark) {
-    if (r.verdict === "thin") return "Số còn quá ít để so sánh.";
-    if (benchmark === null) return `CTR ${C.pct(r.ctr)}. Chưa đủ file cùng loại để có mức so sánh.`;
-    const compared = `CTR ${C.pct(r.ctr)}, mức giữa của game là ${C.pct(benchmark)}`;
-    return { good: `${compared}. Cao hơn rõ, số đã đủ chắc.`, potential: `${compared}. Cao hơn rõ dù mới chạy ít.`, average: `${compared}. Chênh lệch chưa rõ.`,
-      weak: `${compared}. Thấp hơn rõ.`, leanHigh: `${compared}. Đang nghiêng về cao, số còn ít.`, leanLow: `${compared}. Đang nghiêng về thấp, số còn ít.` }[r.verdict];
+  // Gộp các file cùng theme (bản 30s, 60s, bản D1, D2) rồi mới đánh giá, vì nhiều file nhỏ cộng lại mới đủ số.
+  function themesOf(report) {
+    const themes = new Map();
+    for (const r of report.rows) themes.set(r.theme.toLowerCase(), [...(themes.get(r.theme.toLowerCase()) || []), r]);
+    return [...themes.values()].map((rows) => {
+      rows.sort((a, b) => b.impr - a.impr);
+      const parts = Object.fromEntries(TYPES.map((type) => [type, rows.filter((r) => r.type === type)]).filter(([, list]) => list.length).map(([type, list]) => {
+        const add = (items) => { const impr = items.reduce((n, r) => n + r.impr, 0), clicks = items.reduce((n, r) => n + r.clicks, 0); return { impr, clicks, ctr: impr ? clicks / impr : 0 }; };
+        const total = add(list), before = list.map((r) => r.prev).filter((p) => p?.impr);
+        // Chỉ so khi mọi file đang chạy đều có số cũ, nếu không thì tăng giảm chỉ là do thêm file.
+        return [type, { ...total, files: list.length, verdict: list.length === 1 ? list[0].verdict : C.classify(total, report.groups[type].benchmark), prev: before.length === list.length ? add(before.map((p) => ({ impr: p.impr, clicks: p.clicks ?? p.impr * p.ctr }))) : null }];
+      }));
+      return { theme: rows[0].theme, rows, parts, impr: rows.reduce((n, r) => n + r.impr, 0), follow: rows.map((r) => report.follow[r.id]).find(Boolean) };
+    });
+  }
+
+  const typesWith = (parts, verdicts) => TYPES.filter((type) => parts[type] && verdicts.includes(parts[type].verdict)).map((type) => LABEL[type]).join(" và ");
+
+  function remark(parts, groups) {
+    return TYPES.filter((type) => parts[type]).map((type) => {
+      const { ctr, verdict } = parts[type], middle = groups[type].benchmark;
+      if (verdict === "thin") return `${LABEL[type]}: số còn quá ít.`;
+      if (!middle) return `${LABEL[type]}: chưa đủ file để có mức so sánh.`;
+      if (verdict === "average") return `${LABEL[type]}: CTR ngang mức giữa.`;
+      const gap = Math.round((ctr / middle - 1) * 100);
+      return `${LABEL[type]}: CTR ${gap ? `${gap > 0 ? "cao" : "thấp"} hơn mức giữa ${Math.abs(gap)}%` : "bằng mức giữa"}${verdict === "good" || verdict === "weak" ? "" : ", số chưa chắc"}.`;
+    }).join("\n");
+  }
+
+  function actionOf(parts) {
+    const good = typesWith(parts, ["good"]), hopeful = typesWith(parts, ["potential"]), weak = typesWith(parts, ["weak"]);
+    return [good && `Làm thêm ${good}: giữ theme, đổi một yếu tố (hook, độ khó hoặc màu).`, hopeful && `Chuẩn bị 1–2 variant ${hopeful}, chờ thêm số rồi mới tăng.`,
+      weak && (good || hopeful ? `Tạm dừng ${weak}, đổi hook 3s đầu rồi thử lại.` : `Dừng làm thêm ${weak}. Xem ROAS trước khi tắt.`)].filter(Boolean).join("\n") || "Giữ chạy, chưa cần làm thêm.";
   }
 
   // Bản gọn của báo cáo một game để lưu theo tuần và xuất file. Creative chưa chạy chỉ được đếm.
@@ -46,28 +68,52 @@
     return { game: report.game, mine: report.mine, rangeLabel: report.rangeLabel, updated: report.updated, groups: report.groups, idle: report.rows.length - rows.length, missing: report.missing, rows, follow, next: next && { follow: next.follow, research: next.research, avoid: next.avoid } };
   }
 
-  function reportGroups(report) {
-    return ["playable", "video"].map((type) => {
-      const g = report.groups[type], rows = report.rows.filter((r) => r.type === type);
-      const middle = g.benchmark === null ? "chưa đủ file để có mức giữa" : `CTR mức giữa của game ${C.pct(g.benchmark)}`;
-      return { type, rows, banner: `${report.game} · ${LABEL[type]}${report.mine ? " của tôi" : ""} · ${report.rangeLabel}: ${rows.length} creative có chạy, ${C.num(g.impr)} impression, CTR ${C.pct(g.ctr)}, ${middle}` };
-    }).filter(({ rows }) => rows.length);
-  }
-
-  function reportCells(r, report, week) {
-    const change = r.prev && r.prev.impr ? `Impr. ${C.num(r.prev.impr)} → ${C.num(r.impr)}\nCTR ${C.pct(r.prev.ctr)} → ${C.pct(r.ctr)}` : "Chưa có số để so";
-    return { week, game: report.game, theme: r.theme, ref: "", name: r.name, type: LABEL[r.type], impr: r.impr, clicks: r.clicks, ctr: r.ctr, trend: change, verdict: C.VERDICTS[r.verdict],
-      remark: remark(r, report.groups[r.type].benchmark), action: report.follow[r.id] || ACTION[r.verdict], link: r.url, note: "" };
+  // Các khối của bảng: tiêu đề game, theme đã kết luận được (có ảnh), theme đang chờ số (dòng gọn), theme quá ít số (gom một dòng).
+  function reportBlocks(report, week) {
+    const themes = themesOf(report).sort((a, b) => b.impr - a.impr), told = new Map();
+    const isWaiting = (t) => Object.values(t.parts).every((p) => WAITING.includes(p.verdict)) && !t.follow, isThin = (t) => isWaiting(t) && Object.values(t.parts).every((p) => p.verdict === "thin");
+    const wins = (t) => Object.values(t.parts).some((p) => WINS.includes(p.verdict)) || Boolean(t.follow);
+    const toRow = (t, compact) => {
+      const cells = { week, game: report.game, theme: t.theme, ref: "", trend: "", remark: "", action: "", link: t.rows[0].name, note: "" };
+      for (const type of TYPES) {
+        const p = t.parts[type];
+        Object.assign(cells, { [`${type}Impr`]: p ? p.impr : "", [`${type}Ctr`]: p ? p.ctr : "", [`${type}Verdict`]: p ? C.VERDICTS[p.verdict] : "" });
+        if (p?.prev) cells.trend += `${cells.trend && "\n"}${LABEL[type]}: ${C.num(p.prev.impr)} → ${C.num(p.impr)}, CTR ${C.pct(p.prev.ctr)} → ${C.pct(p.ctr)}`;
+      }
+      if (!compact) {
+        cells.remark = remark(t.parts, report.groups);
+        // Một hướng AI dùng cho nhiều theme thì chỉ viết đủ ở theme đầu.
+        cells.action = !t.follow ? actionOf(t.parts) : told.has(t.follow) ? `Cùng hướng với ${told.get(t.follow)}.` : t.follow;
+        if (t.follow && !told.has(t.follow)) told.set(t.follow, t.theme);
+      }
+      return { cells, compact, image: compact ? "" : t.rows.find((r) => r.image)?.image || "", url: t.rows[0].url, verdicts: Object.fromEntries(Object.entries(t.parts).map(([type, p]) => [type, p.verdict])) };
+    };
+    const count = (type) => {
+      const g = report.groups[type], files = report.rows.filter((r) => r.type === type).length;
+      return files && `${LABEL[type]}: ${files} file, ${C.num(g.impr)} impression, CTR ${C.pct(g.ctr)}, ${g.benchmark === null ? "chưa đủ file để có mức giữa" : `mức giữa ${C.pct(g.benchmark)}`}`;
+    };
+    const clear = themes.filter((t) => !isWaiting(t)), waiting = themes.filter((t) => isWaiting(t) && !isThin(t)), thin = themes.filter(isThin);
+    return [
+      { kind: "game", title: [`${report.game}${report.mine ? " · Creative của tôi" : ""} · ${report.rangeLabel}`, ...TYPES.map(count).filter(Boolean)].join("\n"), rows: [...clear.filter(wins), ...clear.filter((t) => !wins(t))].map((t) => toRow(t, false)) },
+      { kind: "sub", title: `Đang chờ thêm số (${waiting.length} theme): chưa đủ để kết luận, xem lại sau vài ngày`, rows: waiting.map((t) => toRow(t, true)) },
+      { kind: "sub", title: `Mới chạy, số quá ít (${thin.length} theme): ${thin.map((t) => `${t.theme} ${C.num(t.impr)}`).join(", ")}`, rows: [], hidden: !thin.length }
+    ].filter((block) => block.kind === "game" || block.rows.length || block.hidden === false);
   }
 
   function reportHtml(report, week) {
-    const td = (content, style = "", attrs = "") => `<td ${attrs} style="border:1px solid #dce4ec;vertical-align:top;white-space:pre-wrap;font-family:Arial;font-size:10pt;${style}">${content}</td>`;
-    const safe = (v) => esc(/^[=+@-]/.test(v) ? `'${v}` : v).replace(/\n/g, "<br>"), HEAD = "font-weight:bold;background-color:#1f3a5f;color:#ffffff;";
-    const cell = (cells, r) => ({ key }) => key === "ref" ? td(r.image ? `<img src="${esc(r.image)}" width="118" alt="">` : "")
-      : key === "link" ? td(r.url ? `<a href="${esc(r.url)}">Mở file gốc</a>` : "") : key === "ctr" ? td(C.pct(r.ctr)) : td(typeof cells[key] === "number" ? cells[key] : safe(cells[key]));
-    const body = reportGroups(report).flatMap(({ banner, rows }) => [td(safe(banner), "font-weight:bold;background-color:#ffe8b3;", `colspan="${REPORT_COLUMNS.length}"`),
-      ...rows.map((r) => REPORT_COLUMNS.map(cell(reportCells(r, report, week), r)).join(""))]);
-    return `<meta charset="utf-8"><table><tbody><tr>${REPORT_COLUMNS.map((c) => td(c.title || c.group, HEAD)).join("")}</tr>${body.map((r) => `<tr>${r}</tr>`).join("")}</tbody></table>`;
+    const td = (content, style = "", attrs = "") => `<td ${attrs} style="border:1px solid #dce4ec;vertical-align:middle;white-space:pre-wrap;font-family:Arial;font-size:10pt;${style}">${content}</td>`;
+    const safe = (v) => esc(/^[=+@-]/.test(v) ? `'${v}` : v).replace(/\n/g, "<br>"), HEAD = "font-weight:bold;background-color:#1f3a5f;color:#ffffff;", span = `colspan="${REPORT_COLUMNS.length}"`;
+    const cell = ({ cells, image, url }, first, size) => ({ key }) => {
+      const value = cells[key];
+      if (key === "week" || key === "game") return first ? td(safe(value), "text-align:center;", `rowspan="${size}"`) : "";
+      if (key === "ref") return td(image ? `<img src="${esc(image)}" width="118" alt="">` : "");
+      if (key === "link") return td(url ? `<a href="${esc(url)}">${esc(value)}</a>` : safe(value));
+      return td(typeof value !== "number" ? safe(value) : key.endsWith("Ctr") ? C.pct(value) : value);
+    };
+    const body = reportBlocks(report, week).flatMap(({ kind, title, rows }) => [td(safe(title), `font-weight:bold;background-color:${kind === "game" ? "#ffe8b3" : "#eef0f3"};`, span),
+      ...rows.map((r, i) => REPORT_COLUMNS.map(cell(r, i === 0, rows.length)).join(""))]);
+    const heads = REPORT_COLUMNS.map((c) => td(TYPES.some((type) => LABEL[type] === c.group) ? `${c.group}: ${c.title}` : c.title || c.group, HEAD));
+    return `<meta charset="utf-8"><table><tbody><tr>${heads.join("")}</tr>${body.map((r) => `<tr>${r}</tr>`).join("")}</tbody></table>`;
   }
 
   // stored: dữ liệu của phần Research trong cùng extension.
@@ -121,17 +167,26 @@
 
   // Số lượng luôn lấy theo người dùng nhập; AI chia pack sai tổng thì bỏ phần chia chứ không sửa hộ.
   function checkPlan(answer, { goal, quantity }) {
-    const packs = (answer.packs || []).filter((p) => p.name).slice(0, 4), strategy = clean(answer.strategy).slice(0, 4);
+    const packs = (answer.packs || []).filter((p) => p.name).slice(0, 4), strategy = clean(answer.strategy).slice(0, 5);
     if (!packs.length || !strategy.length) throw new Error("AI chưa lập được kế hoạch dùng được. Bấm lại để thử lần nữa.");
     const total = (key) => packs.reduce((sum, p) => sum + (Number(p[key]) || 0), 0);
     const split = total("video") === quantity.video && total("pla") === quantity.pla;
-    return { goal: goal || answer.goal || "", strategy, quantity, split, packs: packs.map(({ name, detail, why, video, pla }) => ({ name, detail, why, video, pla })), note: clean(answer.note).slice(0, 2) };
+    const goals = [...new Set([goal, ...clean([].concat(answer.goal || []))].filter(Boolean))].slice(0, 3);
+    return { goals, strategy, quantity, split, note: clean(answer.note).slice(0, 4),
+      packs: packs.map(({ name, detail, why, video, pla, items, hook }) => ({ name, detail, why, video, pla, items: clean(items).slice(0, 8), hook: hook || "" })) };
   }
 
   const bullets = (items) => items.map((t) => `- ${t}`).join("\n");
+  const STATUSES = ["Pending", "Doing", "Done"];
+  const shortDate = (key) => key ? `${Number(key.slice(8))}/${Number(key.slice(5, 7))}` : ""; // 2026-12-24 thành 24/12, đúng cách ghi trong sheet
+  // Game đứng thứ mấy thì xong vào ngày đó, từ thứ 3 tới thứ 6. Người dùng sửa được.
+  const defaultDeadline = (week, rank) => { const start = new Date(`${week}T00:00:00`); start.setDate(start.getDate() + Math.min(rank + 1, 4)); return start.toLocaleDateString("sv-SE"); };
+  const peopleOf = (plans) => [...new Set(Object.values(plans).flatMap((games) => Object.values(games)).map((p) => p.people).filter(Boolean))];
   function planCells(game, p) {
-    const pack = (k, i) => `- Pack ${i + 1}${p.split ? ` (${k.pla} PLA + ${k.video} Video)` : ""}: ${k.name}${k.detail ? `. ${k.detail}` : ""}`;
-    return [game, p.goal, bullets(p.strategy), `- Video: ${p.quantity.video}\n- PLA: ${p.quantity.pla}`, "", p.packs.map(pack).join("\n"), "", "Pending", "", bullets(p.note)];
+    const pack = (k, i) => [`- Pack ${i + 1}${p.split ? ` (${k.pla} PLA + ${k.video} Video)` : ""}: ${k.name}${k.detail ? `. ${k.detail}` : ""}`,
+      ...(k.items || []).map((t) => `   + ${t}`), k.hook && `   Hook 3s: ${k.hook}`, k.why && `   Căn cứ: ${k.why}`].filter(Boolean).join("\n");
+    // Kế hoạch lưu từ bản cũ chỉ có một câu mục tiêu.
+    return [game, p.goals ? bullets(p.goals) : p.goal, bullets(p.strategy), `- Video: ${p.quantity.video}\n- PLA: ${p.quantity.pla}`, "", p.packs.map(pack).join("\n"), p.people || "", p.status || STATUSES[0], shortDate(p.deadline), bullets(p.note)];
   }
 
   // plans: { tên game: kế hoạch } của một tuần. Không kèm tiêu đề để dán tiếp vào bảng có sẵn.
@@ -166,5 +221,13 @@
   const briefTag = (game, brief) => { const tags = [brief?.priority === game && "ưu tiên", brief?.main === game && "bạn pic chính"].filter(Boolean); return tags.length ? ` (${tags.join(", ")})` : ""; };
   const briefFocus = (game, brief) => brief ? { is_priority: brief.priority === game, is_main: brief.main === game, rank: brief.order.indexOf(game) + 1 || null, games_this_week: brief.order.length } : null;
 
-  globalThis.MgisNext = { needsBrief, EMPTY_BRIEF, briefReady, setPriority, setMain, toggleGame, rankGames, rankPlans, briefLeft, briefTag, briefFocus, OTHER_GAME, PLAN_HEAD, monday, weekLabel, checkPlan, planCells, planHtml, planTsv, shotRows, aiRows, REPORT_COLUMNS, snapshot, reportGroups, reportCells, reportHtml, aiInput, checkAnswer, toLines };
+  // Đoán theo các lần chạy trước. Lần đầu chưa có gì để so thì nói thẳng.
+  function timeLeft(expected, elapsed) {
+    if (!expected) return 'Lần đầu, chưa đoán được giờ';
+    const left = expected - elapsed;
+    if (left <= 0) return 'Lâu hơn mọi lần, vẫn đang chạy';
+    return left > 60 ? `Còn khoảng ${Math.ceil(left / 60)} phút` : `Còn khoảng ${Math.ceil(left / 5) * 5} giây`;
+  }
+
+  globalThis.MgisNext = { timeLeft, needsBrief, EMPTY_BRIEF, briefReady, setPriority, setMain, toggleGame, rankGames, rankPlans, briefLeft, briefTag, briefFocus, OTHER_GAME, PLAN_HEAD, monday, weekLabel, checkPlan, planCells, planHtml, planTsv, shotRows, aiRows, REPORT_COLUMNS, snapshot, reportBlocks, STATUSES, defaultDeadline, peopleOf, reportHtml, aiInput, checkAnswer, toLines };
 })();

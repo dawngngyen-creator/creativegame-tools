@@ -12,12 +12,12 @@ const WeekFile = (() => {
 
   // Những gì đã có cho tuần này. Creative Order lấy cả tuần sau nếu đã lập sớm.
   async function collect(now = new Date()) {
-    const stored = await chrome.storage.local.get(["saved", "summaries", "savedAt", "plans", "reports", "briefs", "games"]);
+    const stored = await chrome.storage.local.get(["saved", "summaries", "savedAt", "plans", "reports", "briefs", "games", "userName"]);
     const week = dayKey(N.monday(now)), brief = stored.briefs?.[week];
     const plans = Object.entries(stored.plans || {}).filter(([key, games]) => key >= week && Object.keys(games).length).sort(([a], [b]) => a.localeCompare(b))
       .map(([key, games]) => [key, N.rankPlans(games, stored.briefs?.[key])]);
     return {
-      week, label: N.weekLabel(N.monday(now)), saved: stored.saved || [], summaries: stored.summaries || {}, savedAt: stored.savedAt,
+      week, label: N.weekLabel(N.monday(now)), userName: stored.userName || "", saved: stored.saved || [], summaries: stored.summaries || {}, savedAt: stored.savedAt,
       stale: Boolean(stored.savedAt) && dayKey(N.monday(new Date(stored.savedAt))) < week,
       brief, games: globalThis.MgisCore.gamesOf(stored.games).map((g) => g.name),
       plans, reports: Object.entries(N.rankPlans(stored.reports?.[week] || {}, brief))
@@ -42,9 +42,11 @@ const WeekFile = (() => {
 
   const nothing = (sheet, text) => { sheet.addRow([text]).font = { italic: true }; };
 
-  function orderSheet(book, plans) {
+  function orderSheet(book, { plans, week, brief, reports }) {
     const sheet = book.addWorksheet("Creative Order", { views: [{ state: "frozen", ySplit: 1 }] });
-    sheet.columns = [14, 16, 34, 48, 20, 24, 48, 16, 14, 14, 36].map((width) => ({ width }));
+    const ORDER_WIDTHS = [14, 16, 34, 48, 18, 24, 62, 18, 14, 14, 36];
+    const addStatus = (row) => { row.getCell(9).dataValidation = { type: "list", allowBlank: true, showErrorMessage: false, formulae: [`"${N.STATUSES.join(",")}"`] }; };
+    sheet.columns = ORDER_WIDTHS.map((width) => ({ width }));
     sheet.addRow(N.PLAN_HEAD).eachCell((cell) => Object.assign(cell, { fill: fill("FFFFF2CC"), font: { bold: true }, alignment: HEAD.alignment, border: BORDER }));
     sheet.getColumn(6).hidden = true; // cột Concept ẩn như trong sheet của team
     if (!plans.length) return nothing(sheet, "Chưa lập Creative Order cho tuần này.");
@@ -53,8 +55,17 @@ const WeekFile = (() => {
       for (const [game, plan] of Object.entries(games)) {
         const cells = N.planCells(game, plan), row = sheet.addRow([label, ...cells]);
         row.eachCell({ includeEmpty: true }, (cell, column) => Object.assign(cell, { border: BORDER, alignment: { vertical: "middle", wrapText: true, horizontal: [1, 2, 8, 9, 10].includes(column) ? "center" : "left" } }));
-        row.height = Math.max(80, 15 * Math.max(...cells.map((text) => text.split("\n").reduce((sum, part) => sum + Math.ceil((part.length || 1) / 42), 0))));
-        row.getCell(9).dataValidation = { type: "list", allowBlank: true, showErrorMessage: false, formulae: ['"Pending,Doing,Done"'] };
+        const lines = cells.map((text, i) => text.split("\n").reduce((sum, part) => sum + Math.ceil((part.length || 1) / (ORDER_WIDTHS[i + 1] * 0.95)), 0));
+        row.height = Math.min(409, Math.max(80, 15 * Math.max(...lines))); // 409 là mức cao nhất Excel cho phép
+        addStatus(row);
+      }
+      // Game đã chốt hoặc đã có số mà chưa lập thì vẫn có dòng, để nhìn bảng là biết còn thiếu gì.
+      const expected = key === week ? brief?.order || reports.map(([game]) => game).filter((game) => game !== N.OTHER_GAME) : [];
+      for (const game of expected.filter((name) => !games[name])) {
+        const row = sheet.addRow([label, game, "", "", "", "", "", "", "", "", "Chưa lập kế hoạch"]);
+        row.eachCell({ includeEmpty: true }, (cell) => Object.assign(cell, { border: BORDER, alignment: { vertical: "middle", horizontal: "center", wrapText: true } }));
+        row.height = 40;
+        addStatus(row);
       }
       if (sheet.rowCount > first) sheet.mergeCells(first, 1, sheet.rowCount, 1);
     }
@@ -82,23 +93,31 @@ const WeekFile = (() => {
     }
     if (!reports.length) return nothing(sheet, "Chưa lấy số 7 ngày của game nào trong tuần này.");
     const at = (key) => N.REPORT_COLUMNS.findIndex((c) => c.key === key) + 1;
-    for (const [, report] of reports) for (const { banner, rows } of N.reportGroups(report)) {
-      const head = sheet.addRow([banner]);
+    let compared = false;
+    for (const [, report] of reports) for (const { kind, title, rows } of N.reportBlocks(report, label)) {
+      const head = sheet.addRow([title]);
       sheet.mergeCells(head.number, 1, head.number, N.REPORT_COLUMNS.length);
-      Object.assign(head.getCell(1), { fill: fill("FFFFE8B3"), font: { bold: true }, alignment: { vertical: "middle" } });
-      head.height = 28;
-      for (const r of rows) {
-        const cells = N.reportCells(r, report, label), row = sheet.addRow(N.REPORT_COLUMNS.map(({ key }) => cells[key]));
-        row.eachCell({ includeEmpty: true }, (cell) => Object.assign(cell, { border: BORDER, alignment: { vertical: "top", wrapText: true } }));
-        row.height = r.image ? 172 : 78;
-        row.getCell(at("impr")).numFmt = row.getCell(at("clicks")).numFmt = "#,##0";
-        row.getCell(at("ctr")).numFmt = "0.0%";
+      Object.assign(head.getCell(1), { fill: fill(kind === "game" ? "FFFFE8B3" : "FFEEF0F3"), font: { bold: true }, alignment: { vertical: "middle", wrapText: true } });
+      head.height = 8 + 17 * title.split("\n").reduce((n, part) => n + Math.ceil(part.length / 220), 0);
+      for (const { cells, compact, image, url, verdicts } of rows) {
+        const row = sheet.addRow(N.REPORT_COLUMNS.map(({ key }) => cells[key]));
+        row.eachCell({ includeEmpty: true }, (cell) => Object.assign(cell, { border: BORDER, alignment: { vertical: "middle", wrapText: true } }));
+        for (const key of ["week", "game"]) row.getCell(at(key)).alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+        row.height = image ? 172 : compact ? 32 : 78;
+        for (const type of ["playable", "video"]) {
+          row.getCell(at(`${type}Impr`)).numFmt = "#,##0";
+          row.getCell(at(`${type}Ctr`)).numFmt = "0.0%";
+          if (VERDICT_FILL[verdicts[type]]) row.getCell(at(`${type}Verdict`)).fill = fill(VERDICT_FILL[verdicts[type]]);
+        }
         row.getCell(at("theme")).font = { bold: true };
-        if (VERDICT_FILL[r.verdict]) row.getCell(at("verdict")).fill = fill(VERDICT_FILL[r.verdict]);
-        if (r.url) Object.assign(row.getCell(at("link")), { value: { text: "Mở file gốc", hyperlink: r.url }, font: { underline: true, color: { argb: "FF1A56DB" } } });
-        if (r.image) sheet.addImage(book.addImage({ base64: r.image, extension: "jpeg" }), { tl: { col: at("ref") - 1 + 0.05, row: row.number - 1 + 0.03 }, ext: await sizeOf(r.image), editAs: "oneCell" });
+        compared ||= Boolean(cells.trend);
+        if (url) Object.assign(row.getCell(at("link")), { value: { text: cells.link, hyperlink: url }, font: { underline: true, color: { argb: "FF1A56DB" } } });
+        if (image) sheet.addImage(book.addImage({ base64: image, extension: "jpeg" }), { tl: { col: at("ref") - 1 + 0.05, row: row.number - 1 + 0.03 }, ext: await sizeOf(image), editAs: "oneCell" });
       }
+      // Tuần và game chỉ ghi một lần cho cả khối.
+      if (rows.length > 1) for (const key of ["week", "game"]) sheet.mergeCells(head.number + 1, at(key), sheet.rowCount, at(key));
     }
+    sheet.getColumn(at("trend")).hidden = !compared; // chưa có tuần trước để so thì khỏi hiện cột trống
   }
 
   // ---------- Dữ liệu nhớ của các tuần ----------
@@ -141,7 +160,7 @@ const WeekFile = (() => {
     return { weeks: Object.keys(seen).length, items: Object.values(seen).flat().length };
   }
 
-  const FILE_NAME = { all: "creative", research: "research-creative", order: "creative-order", report: "bao-cao-creative" };
+  const FILE_NAME = { all: "Plan Creative", research: "Research Creative", order: "Creative Order", report: "Báo cáo Creative" };
 
   // tab: "all" là đủ ba tab, còn lại là xuất riêng một tab.
   async function build(data, onProgress, tab = "all") {
@@ -151,13 +170,12 @@ const WeekFile = (() => {
     let failedImages = 0;
     if (wants("research")) failedImages = await Sheet.addResearch(book, { records: Core.table(data.saved, data.brief), date: Core.dateText((data.savedAt || Date.now()) / 1000), summaries: data.summaries }, onProgress);
     onProgress("Đang ghép bảng");
-    if (wants("order")) orderSheet(book, data.plans);
+    if (wants("order")) orderSheet(book, data);
     if (wants("report")) await reportSheet(book, data.label, data.reports);
     await memorySheet(book, data);
     const buffer = await book.xlsx.writeBuffer();
-    const now = new Date(), two = (n) => String(n).padStart(2, "0");
-    const stamp = `${two(now.getDate())}-${two(now.getMonth() + 1)}_${two(now.getHours())}h${two(now.getMinutes())}m${two(now.getSeconds())}`; // mỗi lần xuất một tên, để không ghi đè file đã sửa trên Drive
-    return { failedImages, name: `${FILE_NAME[tab]}-${data.label.replace("Tuần ", "tuan-").replace("/", "-thang-")}_${stamp}.xlsx`, blob: new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) };
+    const owner = data.userName.replace(/[\\/:*?"<>|]/g, " ").trim(); // các ký tự Windows không cho đặt tên file
+    return { failedImages, name: `${FILE_NAME[tab]} ${data.label.replace("/", " Tháng ")}${owner && ` - ${owner}`}.xlsx`, blob: new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) };
   }
 
   // ---------- Xoá để làm lại ----------
