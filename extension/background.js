@@ -39,5 +39,16 @@ const refreshMark = () => markWeek().catch(console.error);
 chrome.alarms.create("week", { periodInMinutes: 60 });
 chrome.alarms.onAlarm.addListener(refreshMark);
 chrome.runtime.onStartup.addListener(refreshMark);
+
+// Thanh bên đang mở thì trang MGIS hiện nút nổi. Trang tự ghi lúc đóng thì Chrome không chờ ghi xong, nên theo dõi kết nối ở đây.
+const homes = new Set(); // mỗi cửa sổ Chrome có thể mở một thanh bên
+const markHome = () => chrome.storage.local.set({ homeOpen: homes.size > 0 }).catch(console.error);
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== "home") return;
+  homes.add(port);
+  port.onDisconnect.addListener(() => { homes.delete(port); markHome(); });
+  markHome();
+});
+chrome.runtime.onStartup.addListener(markHome); // Chrome tắt đột ngột thì cờ cũ còn sót
 chrome.storage.local.onChanged.addListener((changes) => { if (changes.briefs) refreshMark(); });
 refreshMark();

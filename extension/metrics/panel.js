@@ -60,7 +60,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
 @container (max-width:699px){th,td{padding:6px 5px;font-size:12px}}
 @media (prefers-reduced-motion:reduce){#panel{transition:none}#progress i::after{animation-duration:4s}}
 </style>
-<button id="open" class="primary">Báo cáo creative</button>
+<button id="open" class="primary" hidden>Báo cáo creative</button>
 <section id="panel" role="dialog" aria-label="Báo cáo creative" hidden>
   <header><button id="back" title="Về Creative Tools" aria-label="Về Creative Tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Chỉ số creative</h1><button id="expand" hidden title="Mở rộng" aria-label="Mở rộng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6"/></svg></button><button id="close" title="Đóng" aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <div id="tabs" role="tablist"><button id="tabReport" role="tab"><b>1. Báo cáo creative</b><small></small></button><button id="tabOrder" role="tab"><b>2. Creative Order</b><small></small></button></div>
@@ -152,7 +152,12 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     if (tab === 'order') await openPlan();
   }
 
-  function showPanel(open) { $('panel').hidden = !open; $('open').hidden = open; }
+  // Nút nổi chỉ có khi thanh bên Creative Tools đang mở (background.js ghi "homeOpen"), để không che trang lúc không dùng.
+  let homeOpen = false;
+  const drawOpen = () => { $('open').hidden = !homeOpen || !$('panel').hidden; };
+  function showPanel(open) { $('panel').hidden = !open; drawOpen(); }
+  chrome.storage.local.get('homeOpen').then((stored) => { homeOpen = Boolean(stored.homeOpen); drawOpen(); });
+  chrome.storage.local.onChanged.addListener(({ homeOpen: change }) => { if (change) { homeOpen = Boolean(change.newValue); drawOpen(); } });
 
   function fillGames() {
     const current = $('game').value;

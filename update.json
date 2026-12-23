@@ -1,6 +1,6 @@
 {
-  "version": "2.6.3",
-  "notes": "Sửa lỗi Research chỉ hiện Có bản mới, không vào được ở 2.6.0 và 2.6.1",
+  "version": "2.6.4",
+  "notes": "Nút Báo cáo creative trên MGIS chỉ hiện khi đang mở Creative Tools",
   "files": [
     {
       "path": "app.css",
@@ -8,7 +8,7 @@
     },
     {
       "path": "background.js",
-      "sha256": "d8a62430d8a517aa78b2b7b46e2e61a69e2fc31a418919c7a17ad04ca9323101"
+      "sha256": "f6122291a350fc67fd60ba97c7fbd019d01afd369da524cefe89ec86f5ab5661"
     },
     {
       "path": "bg.svg",
@@ -32,7 +32,7 @@
     },
     {
       "path": "home.js",
-      "sha256": "281fab02716a01f4b1b7796fdeac5a96f0e14201650b4aa33d20723085780f95"
+      "sha256": "141276caa029ae3429095d8aa08de3c43710bd8dca735c747ee34b2ec2891261"
     },
     {
       "path": "icons/128.png",
@@ -56,7 +56,7 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "12eec4656d1bcf6b178a67f9fc55b276eb0233a508052eb792bfadd990203c10"
+      "sha256": "da13863da19524055cb1c9ae5aa48b29b1dfd6b08e6fc38a0c585c7062a2535b"
     },
     {
       "path": "metrics/core.js",
@@ -72,7 +72,7 @@
     },
     {
       "path": "metrics/panel.js",
-      "sha256": "a3120573861cb03a915f97f6db234bf64b744b88ef1c0723c4b15cff6dc208ef"
+      "sha256": "79102c408b75c827943ba119e531e9e92cf6ddc780aafe6895b06ae3d9dd6687"
     },
     {
       "path": "metrics/scraper.js",
@@ -128,7 +128,7 @@
     },
     {
       "path": "research/panel.js",
-      "sha256": "7ff71b3046bdc9972410a07a8ddc64be12bffca944f0a8894883ce9ce500b09f"
+      "sha256": "60ca439a3c03f5133b216a266fabec6ba7002d4e543b3d69083074010d940031"
     },
     {
       "path": "research/sheet.js",

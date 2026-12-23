@@ -195,3 +195,10 @@ chrome.storage.local.onChanged.addListener((changes) => {
   if (["saved", "savedAt", "plans", "reports", "briefs", "games"].some((key) => changes[key])) drawWeek().catch(console.error);
 });
 checkUpdate(false);
+// Trang MGIS chỉ hiện nút nổi khi thanh bên đang mở. Màn hình này mở dạng tab (lúc xuất file) thì không tính.
+chrome.tabs.getCurrent().then((tab) => {
+  if (tab) return;
+  // Giữ một kết nối để background biết lúc thanh bên đóng. Background ngủ thì kết nối đứt, nối lại là được.
+  const hold = () => chrome.runtime.connect({ name: "home" }).onDisconnect.addListener(hold);
+  hold();
+}).catch(console.error);
