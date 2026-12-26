@@ -283,7 +283,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   async function readGame(game, range, wanted, onProgress) {
     const keywords = keywordsOf(game);
     const { rows, updated } = await globalThis.MgisScraper.scrape({ project: game.project, keywords, range, onProgress });
-    if (!rows.length) throw new Error('Không có file nào khớp từ khoá. Kiểm tra lại danh sách game.');
+    if (!rows.length) throw new Error('Không có file khớp từ khoá có đủ số lượt hiển thị và lượt nhấp.');
     const now = Date.now(), gameKey = `${game.project}|${keywords.join(',').toLowerCase()}`;
     const { history = [] } = await chrome.storage.local.get('history');
     const baseline = C.findBaseline(history, gameKey, range, now);
@@ -333,7 +333,10 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
       }
       if (!reports.length) throw new Error(failed.join(' '));
       const first = C.findMissing(reports.flatMap((r) => r.rows), wanted, allCodes());
-      if (first.missing.length) await readOtherGames(first.missing);
+      if (first.missing.length) {
+        try { await readOtherGames(first.missing); }
+        catch (error) { failed.push(`Game khác: ${error.message}`); }
+      }
       const found = reports.filter((r) => r.rows.length), total = C.findMissing(reports.flatMap((r) => r.rows), wanted, allCodes());
       if (!found.length) throw new Error(`Không thấy theme nào trên Axon. Kiểm tra lại tên theme.${failed.length ? ` Chưa đọc được ${failed.join(' ')}` : ''}`);
       for (const r of found) r.missing = total.missing; // theme thiếu là thiếu ở mọi game, không phải ở riêng game nào

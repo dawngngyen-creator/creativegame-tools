@@ -50,9 +50,11 @@
   }
 
   function parseCount(text) {
-    const clean = text.trim().replace(/,/g, '');
-    if (!/^\d+$/.test(clean)) throw new Error(`Không đọc được số "${text}"`);
-    return Number(clean);
+    const value = text.trim();
+    const grouped = /^\d{1,3}([., \u00a0\u202f])\d{3}(?:\1\d{3})*$/;
+    const count = /^\d+$/.test(value) ? Number(value)
+      : grouped.test(value) ? Number(value.replace(/\D/g, '')) : NaN;
+    return Number.isSafeInteger(count) ? count : null;
   }
 
   function median(values) {

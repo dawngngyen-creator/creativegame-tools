@@ -32,8 +32,10 @@
   const accountId = () => document.body.innerText.match(/Axon account\s+[^\n]*\((\d+)\)/)?.[1];
 
   function pagination() {
-    const m = text(document.querySelector('nav[aria-label="Pagination"]')).match(/Showing ([\d,]+)-([\d,]+) of ([\d,]+)/);
-    return m ? { from: parseCount(m[1]), to: parseCount(m[2]), total: parseCount(m[3]) } : null;
+    const m = text(document.querySelector('nav[aria-label="Pagination"]')).match(/Showing\s+([\d., \u00a0\u202f]+?)\s*[-–]\s*([\d., \u00a0\u202f]+?)\s+of\s+([\d., \u00a0\u202f]+)/);
+    if (!m) return null;
+    const [from, to, total] = m.slice(1).map(parseCount);
+    return [from, to, total].includes(null) ? null : { from, to, total };
   }
 
   function columnIndex() {
@@ -51,10 +53,11 @@
     return [...document.querySelectorAll('table tbody tr')].map((tr) => {
       const cells = tr.children;
       const m = text(cells[col.name]).match(/^([\s\S]+?)\s*ID:\s*(\d+)$/);
-      if (!m) throw new Error('Không đọc được tên file trong bảng. Có thể trang đã đổi giao diện.');
+      const impr = parseCount(text(cells[col.impr])), clicks = parseCount(text(cells[col.clicks]));
+      if (!m || impr === null || clicks === null) return null;
       return {
         id: m[2], name: m[1].trim(), type, status: text(cells[col.status]), uploaded: text(cells[col.uploaded]),
-        impr: parseCount(text(cells[col.impr])), clicks: parseCount(text(cells[col.clicks])),
+        impr, clicks,
       };
     });
   }
@@ -112,19 +115,22 @@
     await sleep(200);
     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true, cancelable: true }));
     const seen = new Map();
-    let total = 0;
+    let total = 0, skippedRows = 0;
     for (let page = 0; page < maxPages; page++) {
       await waitForPage({ resourceType: TABS[type].resourceType, range, search: keyword, offset: page * PAGE_SIZE }, keyword);
       const info = pagination();
       total = info?.total || 0;
       if (!total) break;
       if (total > maxPages * PAGE_SIZE) throw Object.assign(new Error(`Từ khoá "${keyword}" ra tới ${total} file. Hãy dùng từ khoá hẹp hơn.`), { code: 'TOO_MANY' });
-      for (const row of readRows(type)) seen.set(row.id, row);
+      for (const row of readRows(type)) {
+        if (row) seen.set(row.id, row);
+        else skippedRows++;
+      }
       onPage?.(info);
       if (info.to >= total) break;
       document.querySelector('button[aria-label="Next page"]').click();
     }
-    if (seen.size !== total) throw new Error(`Đọc thiếu file ở "${keyword}" (${seen.size}/${total}). Danh sách vừa thay đổi, hãy chạy lại.`);
+    if (seen.size + skippedRows !== total) throw new Error(`Đọc thiếu file ở "${keyword}" (${seen.size + skippedRows}/${total}). Danh sách vừa thay đổi, hãy chạy lại.`);
     return [...seen.values()];
   }
 
