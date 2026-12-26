@@ -1,6 +1,6 @@
 {
-  "version": "2.6.4",
-  "notes": "Nút Báo cáo creative trên MGIS chỉ hiện khi đang mở Creative Tools",
+  "version": "2.6.5",
+  "notes": "Báo cáo creative nhận tên file PLA khi chọn thư mục hoặc dán tên file",
   "files": [
     {
       "path": "app.css",
@@ -56,11 +56,11 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "da13863da19524055cb1c9ae5aa48b29b1dfd6b08e6fc38a0c585c7062a2535b"
+      "sha256": "e762d16ec4fed4553116ab830878d68a603fdb260ab1e583a3e96a4405f17b4e"
     },
     {
       "path": "metrics/core.js",
-      "sha256": "39f974978703477ecd7b3894cc401dc9e10bc2802144d31a556e5157607ffab4"
+      "sha256": "7adb3d74f4be42d31d8d209aaafcd7202eed54c9373dbdb816eeaf72390532dd"
     },
     {
       "path": "metrics/hook.js",
@@ -72,7 +72,7 @@
     },
     {
       "path": "metrics/panel.js",
-      "sha256": "79102c408b75c827943ba119e531e9e92cf6ddc780aafe6895b06ae3d9dd6687"
+      "sha256": "fa08563f68a04eb9d830666e815c87548609544cd6ca6beaec5b2e5f7a754a24"
     },
     {
       "path": "metrics/scraper.js",
