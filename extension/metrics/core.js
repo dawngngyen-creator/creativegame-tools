@@ -1,6 +1,8 @@
 // Phần tính toán thuần: không đụng DOM, để test được bằng Node.
 (() => {
   const DAY = 24 * 60 * 60 * 1000;
+  const CREATIVE_EXTENSION = /\.(mp4|mov|html|zip|pla)$/i;
+  const isCreativeFile = (name) => CREATIVE_EXTENSION.test(name);
 
   // Trang tìm theo chuỗi con, nên lọc lại theo từng cụm của tên: "ITS" không được khớp "ITSI".
   function matchesKeyword(name, keywords) {
@@ -16,7 +18,7 @@
   // Theme là cụm đầu tiên có nghĩa: Otter_ISB_PLA_EN_P10, BegaSand_Otter_applovin đều ra "Otter".
   function themeOf(name, codes = []) {
     const extra = new Set(codes.map((k) => k.toLowerCase()));
-    const tokens = name.replace(/\.(mp4|mov|html|zip)$/i, '').split(/[_\s]+/).filter(Boolean);
+    const tokens = name.replace(CREATIVE_EXTENSION, '').split(/[_\s]+/).filter(Boolean);
     return tokens.find((t) => !NOT_THEME.has(t.toLowerCase()) && !extra.has(t.toLowerCase()) && !CODE.test(t)) || tokens[0] || '';
   }
 
@@ -28,7 +30,7 @@
       const file = raw.trim().replace(/^@?["']|["']$/g, '').split(/[\\/]/).pop().trim();
       if (!file) continue;
       const hasExt = /\.[a-z][a-z0-9]{1,4}$/i.test(file);
-      const isCreative = /\.(mp4|mov|html|zip)$/i.test(file);
+      const isCreative = isCreativeFile(file);
       if ((hasExt || /[\\/]/.test(raw)) && !isCreative) { ignored.push(raw.trim()); continue; }
       const theme = themeOf(file, codes);
       const item = wanted.get(theme.toLowerCase()) || { theme, files: [], types: new Set() };
@@ -222,5 +224,5 @@
     : games.flatMap((g) => g.keywords === 'IBT, ICF' ? [{ ...g, keywords: 'IBT' }, DEFAULT_GAMES.find((d) => d.keywords === 'ICF')] : [g]);
   const gamesOf = (saved) => saved?.length ? splitCardFall(saved) : DEFAULT_GAMES;
 
-  globalThis.MgisCore = { gamesOf, keywordsOf, gamesFor, matchesKeyword, themeOf, parseNames, parseCount, median, wilson, classify, findBaseline, findMissing, analyze, toCsv, toText, num, pct, short, VERDICTS };
+  globalThis.MgisCore = { gamesOf, keywordsOf, gamesFor, matchesKeyword, themeOf, isCreativeFile, parseNames, parseCount, median, wilson, classify, findBaseline, findMissing, analyze, toCsv, toText, num, pct, short, VERDICTS };
 })();

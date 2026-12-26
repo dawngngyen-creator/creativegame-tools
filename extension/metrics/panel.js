@@ -203,12 +203,12 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     const { wanted, ignored } = readNames();
     const folder = ignored.find((x) => /[\\/]/.test(x) && !/\.[a-z0-9]{2,5}$/i.test(x));
     $('count').textContent = folder ? 'Chrome không cho đọc thư mục từ đường dẫn dán vào. Bấm “Chọn thư mục” để trỏ tới nó.'
-      : `${wanted.length} theme${wanted.length ? `: ${wanted.map((w) => w.theme).join(', ')}` : ''}${ignored.length ? `. Bỏ qua ${ignored.length} dòng không phải mp4/html/zip` : ''}${wanted.length ? `. Sẽ tìm ở ${C.gamesFor(wanted, state.games).map((g) => g.name).join(', ')}` : ''}. Chỉ đọc tên file, không tải file lên đâu cả.`;
+      : `${wanted.length} theme${wanted.length ? `: ${wanted.map((w) => w.theme).join(', ')}` : ''}${ignored.length ? `. Bỏ qua ${ignored.length} dòng không phải MP4/MOV/HTML/ZIP/PLA` : ''}${wanted.length ? `. Sẽ tìm ở ${C.gamesFor(wanted, state.games).map((g) => g.name).join(', ')}` : ''}. Chỉ đọc tên file, không tải file lên đâu cả.`;
   }
 
   function addFolder(files) {
-    const names = [...files].map((f) => f.name).filter((n) => /\.(mp4|mov|html|zip)$/i.test(n));
-    if (!names.length) return status('Thư mục này không có file mp4, html hay zip.', true);
+    const names = [...files].map((f) => f.name).filter(C.isCreativeFile);
+    if (!names.length) return status('Thư mục này không có file MP4, MOV, HTML, ZIP hay PLA.', true);
     const lines = $('names').value.split('\n').map((l) => l.trim()).filter(Boolean);
     $('names').value = [...new Set([...lines, ...names])].join('\n');
     refreshNames(); status(`Đã thêm ${names.length} file từ thư mục.`);
