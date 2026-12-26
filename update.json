@@ -1,6 +1,6 @@
 {
-  "version": "2.6.5",
-  "notes": "Báo cáo creative nhận tên file PLA khi chọn thư mục hoặc dán tên file",
+  "version": "2.6.6",
+  "notes": "Đọc được số có dấu phân cách hàng nghìn trên Axon và bỏ qua dòng thiếu số liệu",
   "files": [
     {
       "path": "app.css",
@@ -56,11 +56,11 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "e762d16ec4fed4553116ab830878d68a603fdb260ab1e583a3e96a4405f17b4e"
+      "sha256": "18ff2e51b18d26150cfef7dae67fb309fdb104c62df5052362a9d97702180600"
     },
     {
       "path": "metrics/core.js",
-      "sha256": "7adb3d74f4be42d31d8d209aaafcd7202eed54c9373dbdb816eeaf72390532dd"
+      "sha256": "5e4fe6c9116e73ff1c9255b02c70964c148fccbc75b088aa250d4b63f1177cec"
     },
     {
       "path": "metrics/hook.js",
@@ -72,11 +72,11 @@
     },
     {
       "path": "metrics/panel.js",
-      "sha256": "fa08563f68a04eb9d830666e815c87548609544cd6ca6beaec5b2e5f7a754a24"
+      "sha256": "d7fb0ed422a0e3281f362110c4978144a6bfcfd4294599f29e42863765ab2c49"
     },
     {
       "path": "metrics/scraper.js",
-      "sha256": "db4d39144c8f5047076d1bb7d49bc73e11f271a263fa3c3a53cadfbf4b2f0e8d"
+      "sha256": "30df0f3c3772a14567cd41e59f4ebce4ac0f99e23747b0dccf798580d2f74081"
     },
     {
       "path": "metrics/thumbs.js",
