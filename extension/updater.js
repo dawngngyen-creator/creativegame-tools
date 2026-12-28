@@ -1,10 +1,12 @@
 // Kiểm tra bản mới trên GitHub và ghi đè file trong thư mục extension.
 // Chrome không tự cập nhật extension cài bằng "Load unpacked", nên người dùng phải trỏ tới thư mục đó một lần.
 const Updater = (() => {
-  const BASE = `https://raw.githubusercontent.com/${UPDATE_REPO}/main/`;
-  const ZIP = `https://github.com/${UPDATE_REPO}/archive/refs/heads/main.zip`;
+  // Thiếu config.js thì coi như tắt cập nhật. Để hàm này lỗi giữa chừng là trang nào nhắc tới Updater cũng hỏng theo.
+  const REPO = typeof UPDATE_REPO === "undefined" ? "" : UPDATE_REPO;
+  const BASE = `https://raw.githubusercontent.com/${REPO}/main/`;
+  const ZIP = `https://github.com/${REPO}/archive/refs/heads/main.zip`;
   const SAFE_PATH = /^(?!.*\.\.)[\w-][\w.-]*(\/[\w-][\w.-]*)*$/;
-  const enabled = Boolean(UPDATE_REPO);
+  const enabled = Boolean(REPO);
   const current = () => chrome.runtime.getManifest().version;
 
   function isNewer(a, b) {

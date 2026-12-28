@@ -143,8 +143,10 @@ async function restoreWeeks(file) {
   }
 }
 
+// updater.js hoặc config.js có thể bị thiếu (diệt virus xoá, chép sót): chỉ mất phần cập nhật, mọi việc khác vẫn phải chạy. boot.js báo tên file thiếu.
+const canUpdate = typeof Updater !== "undefined" && Updater.enabled;
 async function checkUpdate(byUser) {
-  if (!Updater.enabled) { if (byUser) message("Bản này chưa được gắn địa chỉ cập nhật."); return; }
+  if (!canUpdate) { if (byUser) message("Chưa kiểm tra được bản mới vì extension thiếu file hoặc chưa được gắn địa chỉ cập nhật.", true); return; }
   $("check").disabled = true;
   try {
     const info = await Updater.check();
@@ -168,7 +170,7 @@ function followRequest(view) {
 chrome.storage.session.get("openView").then(({ openView }) => followRequest(openView));
 chrome.storage.session.onChanged.addListener((changes) => followRequest(changes.openView?.newValue));
 
-$("version").textContent = `Phiên bản ${Updater.current()}`;
+$("version").textContent = `Phiên bản ${chrome.runtime.getManifest().version}`;
 $("check").onclick = () => checkUpdate(true);
 $("update").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("update.html") });
 $("weekExport").onclick = () => exportWeek("all");

@@ -1,6 +1,6 @@
 {
-  "version": "2.6.9",
-  "notes": "Màn hình chính tự báo khi thư mục cài thiếu hoặc hỏng file, kèm cách sửa, không còn đứng im",
+  "version": "2.6.10",
+  "notes": "Thiếu file cập nhật thì các tính năng khác vẫn chạy bình thường, kèm báo tên file thiếu",
   "files": [
     {
       "path": "app.css",
@@ -36,11 +36,11 @@
     },
     {
       "path": "home.html",
-      "sha256": "d4b78e71d61edf207503ff186dc0bff5bb4a7353dd30db015bf8a417a2ff6948"
+      "sha256": "59adcd1dc863a62feb80827eee20a5aa0f1224a5963a250869a3a3e7fbcef0db"
     },
     {
       "path": "home.js",
-      "sha256": "c9562589c7a571beacb40631d5b97ed04849919391a1b39ed7ccc097982c793f"
+      "sha256": "64f8b22093e3ddaba674e232c9186f9834b4b94dfbcf94a13544a5b3811b3360"
     },
     {
       "path": "icons/128.png",
@@ -88,7 +88,7 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "faa48e415a3385f2cf4db11053aa9ff572a020eccf2895b3740d49b4043db8aa"
+      "sha256": "8945d5f558699e033d69f9324554bfd556f11dcd43875312f9da46fcc0663258"
     },
     {
       "path": "metrics/core.js",
@@ -164,7 +164,7 @@
     },
     {
       "path": "research/panel.js",
-      "sha256": "a3b6fb3d205e37b58fc0478f11366f756a6c757b8d08c1a1697728a0fe140e10"
+      "sha256": "acc01c38f9526ca30d46f35819d17dfdeb64e9f64aedb35bf1cad9c310bd4da9"
     },
     {
       "path": "research/sheet.js",
@@ -184,7 +184,7 @@
     },
     {
       "path": "updater.js",
-      "sha256": "f81764b992c5a10fe1ebad438f29a74e595913e1ffdf0ab2b6dbd8b7aa1f2c2d"
+      "sha256": "0eecb5b56da2d4e8daba7fe724735b72907cc1f1ff3b61c4ea86fafe0be43119"
     },
     {
       "path": "week-file.js",
