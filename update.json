@@ -1,10 +1,10 @@
 {
-  "version": "2.6.8",
-  "notes": "Game mới chưa có số vẫn lập được Creative Order nhờ Research. Bỏ Bus Traffic và Card Fall khỏi danh sách, dữ liệu đang làm giữ nguyên",
+  "version": "2.6.9",
+  "notes": "Màn hình chính tự báo khi thư mục cài thiếu hoặc hỏng file, kèm cách sửa, không còn đứng im",
   "files": [
     {
       "path": "app.css",
-      "sha256": "1ba877ce94fbd9c3df4071c4c46d44b3e3d9e82448446823027531143bc4c5c8"
+      "sha256": "71dc71a9d3cdbd1a27a7eca973152c5f3c5b03fb836bdcddad3d85930f7d0a91"
     },
     {
       "path": "background.js",
@@ -13,6 +13,10 @@
     {
       "path": "bg.svg",
       "sha256": "bdb103af60136cd2bf49924fa37e1a2f30efb19571df07ae63f75660d1af9ecc"
+    },
+    {
+      "path": "boot.js",
+      "sha256": "1b9f72880a97c75d51f5074a3c801ed99775060fcf9341794962fa203bbc1463"
     },
     {
       "path": "config.js",
@@ -32,11 +36,11 @@
     },
     {
       "path": "home.html",
-      "sha256": "5dd1d7659a4ae2a81a6aa3328a5c015b19339948a3b755e88ee871e2a4dc5bab"
+      "sha256": "d4b78e71d61edf207503ff186dc0bff5bb4a7353dd30db015bf8a417a2ff6948"
     },
     {
       "path": "home.js",
-      "sha256": "a654dcfd5093f1f0ede05acb19874cc86d9e70922dfea4a90d86b3b523f6a44b"
+      "sha256": "c9562589c7a571beacb40631d5b97ed04849919391a1b39ed7ccc097982c793f"
     },
     {
       "path": "icons/128.png",
@@ -84,7 +88,7 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "a87a0d6c7619f1764515a04197e6501e6a576c0af71985ce20d687cae647e56c"
+      "sha256": "faa48e415a3385f2cf4db11053aa9ff572a020eccf2895b3740d49b4043db8aa"
     },
     {
       "path": "metrics/core.js",
@@ -117,6 +121,10 @@
     {
       "path": "pet.js",
       "sha256": "4cff2f8ad1f82c614cfbc701578957ecf31c4c27996eafefbccdfef05ce9383b"
+    },
+    {
+      "path": "ready.js",
+      "sha256": "10f250155df5bfb0145f16715088ff30ec0844d57545e07d9988ed139def10d5"
     },
     {
       "path": "research/ai.js",
@@ -156,7 +164,7 @@
     },
     {
       "path": "research/panel.js",
-      "sha256": "ed01112efea234f7bb66229c7880d12d6a290a59de5f6897ee14ac767c82b07f"
+      "sha256": "a3b6fb3d205e37b58fc0478f11366f756a6c757b8d08c1a1697728a0fe140e10"
     },
     {
       "path": "research/sheet.js",

@@ -199,6 +199,7 @@ checkUpdate(false);
 chrome.tabs.getCurrent().then((tab) => {
   if (tab) return;
   // Giữ một kết nối để background biết lúc thanh bên đóng. Background ngủ thì kết nối đứt, nối lại là được.
-  const hold = () => chrome.runtime.connect({ name: "home" }).onDisconnect.addListener(hold);
+  // Chờ một nhịp: file đã mới mà Chrome chưa tải lại extension thì background cũ từ chối ngay, nối liền tay sẽ lặp hàng nghìn lần mỗi giây.
+  const hold = () => chrome.runtime.connect({ name: "home" }).onDisconnect.addListener(() => setTimeout(hold, 1000));
   hold();
 }).catch(console.error);

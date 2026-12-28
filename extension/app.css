@@ -120,3 +120,10 @@ footer { display: flex; justify-content: space-between; align-items: center; mar
 #pet .editor-note { color: #9a2b10; }
 #pet .editor-note.done { color: #0b5a2b; }
 .game-editor .editor-note:empty { display: none; }
+
+/* Báo thiếu file: tự hiện sau 5 giây mà không cần script, home.html chạy đủ thì ready.js gỡ đi. */
+#broken { max-height: 0; overflow: hidden; visibility: hidden; padding-block: 0; margin: 0; border-width: 0; animation: broken 0s 5s forwards; }
+#broken.now { animation-delay: 0s; }
+#broken p { margin: 8px 0 0; }
+#broken a { color: inherit; }
+@keyframes broken { to { max-height: none; visibility: visible; padding-block: 14px; margin: 0 0 18px; border-width: 1px; } }

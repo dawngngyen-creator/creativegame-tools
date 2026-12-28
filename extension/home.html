@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="lazy/lazy.css">
 </head>
 <body>
+<script src="boot.js"></script>
 <main class="glass">
   <div class="pane rim liquid" data-bend="26" data-blur="4"></div>
   <button id="petToggle" type="button" aria-expanded="false" aria-controls="pet" hidden></button>
@@ -17,6 +18,11 @@
     <h1>Creative Tools</h1>
     <p class="soft">Bạn muốn làm gì hôm nay?</p>
   </div>
+  <section id="broken" role="alert"><strong>Extension bị thiếu hoặc hỏng file</strong>
+    <p id="brokenFiles"></p>
+    <p>Dữ liệu của bạn vẫn còn. <b>Đừng gỡ extension</b>, gỡ là mất dữ liệu.</p>
+    <p>Cách sửa: <a href="https://github.com/dawngngyen-creator/creativegame-tools/archive/refs/heads/main.zip" target="_blank">tải file zip</a>, giải nén, chép mọi thứ trong thư mục extension đè lên thư mục cũ, rồi bấm nút tải lại ở chrome://extensions.</p>
+  </section>
   <section id="setup" aria-label="Chuẩn bị">
     <div id="googleRow"><span id="googleText"></span><button id="googleOpen" class="text" type="button">Đăng nhập</button></div>
     <div><span id="keyText"></span><button id="keyOpen" class="text" type="button"></button></div>
@@ -43,5 +49,6 @@
 <script src="lazy/plan.js"></script>
 <script src="lazy/card.js"></script>
 <script src="glass.js"></script>
+<script src="ready.js"></script>
 </body>
 </html>
