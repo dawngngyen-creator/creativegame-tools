@@ -151,6 +151,16 @@
     };
   }
 
+  // Game chưa có số trên MGIS: báo cáo rỗng, và chỉ giữ dữ liệu Research của đối thủ game đó để AI không lấy nhầm game khác.
+  const emptyReport = (game) => ({ game, rangeLabel: "chưa có số", groups: {}, rows: [] });
+  function onlyRivals(stored, isRival) {
+    const saved = (stored.saved || []).filter(isRival), records = (stored.run?.records || []).filter(isRival);
+    const keys = new Set([...saved, ...records].map((r) => r.adKey)), apps = new Set([...saved, ...records].map((r) => r.game));
+    return { ...stored, saved, run: { records }, apps: (stored.apps || []).filter(isRival), recentApps: [],
+      summaries: Object.fromEntries(Object.entries(stored.summaries || {}).filter(([key]) => apps.has(key.slice(0, key.lastIndexOf("#"))))),
+      directions: Object.fromEntries(Object.entries(stored.directions || {}).map(([week, items]) => [week, items.filter((d) => d.adKeys?.some((key) => keys.has(key)))])) };
+  }
+
   // Bỏ ID và tên app mà AI tự nghĩ ra; hướng "follow" không còn creative nào làm căn cứ thì bỏ hẳn.
   function checkAnswer(answer, input) {
     const own = new Map(input.own.map((r) => [String(r.id), r])), apps = new Set(input.known_apps);
@@ -228,6 +238,21 @@
   // Pic chính mà chưa có trong danh sách thì chen ngay sau game ưu tiên. Đã xếp rồi thì giữ đúng chỗ người dùng xếp.
   const setMain = (b, name) => ({ ...b, main: name, order: b.order.includes(name) ? b.order : b.priority ? [b.priority, name, ...b.order.filter((g) => g !== b.priority)] : [name, ...b.order] });
   // Bỏ một game khỏi danh sách thì nó cũng thôi là ưu tiên hay pic chính, phải chọn lại.
+  // Bản 2.6.8 bỏ hai game này khỏi danh sách. Chỉ dọn một lần cho mỗi máy, nên ai tự thêm lại sau đó thì vẫn giữ.
+  // Chỉ đụng tới danh sách game và lựa chọn trong Research. Báo cáo, bảng Research, Creative Order, câu chốt với pet của người dùng giữ nguyên.
+  const RETIRED = ["Bus Traffic", "Card Fall"];
+  const RETIRED_APPS = ["Bus Traffic Fever!", "Bus Fever Party!", "Bus Crowd - Traffic Jam", "Catedrop: Card Puzzle", "Cardegory: Picture Sort Tiles", "Cardrop: Sort & Match"];
+  function retire({ retired, games, rivals, settings, apps, knownApps }) {
+    if (retired) return null;
+    const keys = RETIRED_APPS.map((name) => knownApps?.[name]?.key), stays = (game) => !RETIRED.includes(game);
+    return { retired: true,
+      ...(games && { games: games.filter((g) => stays(g.name)) }),
+      ...(rivals && { rivals: Object.fromEntries(Object.entries(rivals).filter(([game]) => stays(game))) }),
+      ...(settings?.games && { settings: { ...settings, games: settings.games.filter(stays) } }),
+      ...(apps && { apps: apps.filter((app) => !RETIRED_APPS.includes(app.name) && !keys.includes(app.key)) }) };
+  }
+  // Game đã bỏ mà người dùng không thêm lại: số cũ vẫn xem được nhưng không nhắc lập Creative Order nữa.
+  const goneGames = (configured, rivals = {}) => RETIRED.filter((game) => !configured.includes(game) && !rivals[game]);
   // Game bị xoá khỏi danh sách thì câu trả lời nào đang chọn nó phải chọn lại.
   const dropGame = (b, name) => ({ priority: b.priority === name ? null : b.priority, main: b.main === name ? null : b.main, order: b.order.filter((g) => g !== name) });
   const toggleGame = (b, name) => !b.order.includes(name) ? { ...b, order: [...b.order, name] }
@@ -239,6 +264,11 @@
   const rankPlans = (plans, brief) => Object.fromEntries(rankGames(Object.keys(plans), brief).map((game) => [game, plans[game]]));
   // Game đã chốt cho tuần mà chưa làm. Game gõ thêm nhưng chưa khai trong “Sửa game” thì chưa đọc số được nên không tính.
   const briefLeft = (brief, configured, done) => (brief?.order || []).filter((game) => configured.includes(game) && !done.includes(game));
+  // Creative Order lập được cả khi game chưa có số, nên mọi game đã chốt đều phải có.
+  const orderLeft = (brief, gone, done) => (brief?.order || []).filter((game) => !gone.includes(game) && !done.includes(game));
+  // Game lập được Creative Order: đã có báo cáo, đã chốt với pet, tự thêm, hoặc đang chọn trong Research. Game đã xoá thì bỏ.
+  const orderGames = ({ reports, brief, rivals = {}, picked = [], gone = [] }) => rankGames([...new Set([...reports, ...(brief?.order || []), ...picked, ...Object.keys(rivals)])]
+    .filter((game) => game !== OTHER_GAME && !gone.includes(game) && (reports.includes(game) || rivals[game] !== null)), brief);
   const briefTag = (game, brief) => { const tags = [brief?.priority === game && "ưu tiên", brief?.main === game && "bạn pic chính"].filter(Boolean); return tags.length ? ` (${tags.join(", ")})` : ""; };
   const briefFocus = (game, brief) => brief ? { is_priority: brief.priority === game, is_main: brief.main === game, rank: brief.order.indexOf(game) + 1 || null, games_this_week: brief.order.length } : null;
 
@@ -250,5 +280,5 @@
     return left > 60 ? `Còn khoảng ${Math.ceil(left / 60)} phút` : `Còn khoảng ${Math.ceil(left / 5) * 5} giây`;
   }
 
-  globalThis.MgisNext = { timeLeft, needsBrief, EMPTY_BRIEF, briefReady, setPriority, setMain, toggleGame, dropGame, rankGames, rankPlans, briefLeft, briefTag, briefFocus, OTHER_GAME, PLAN_HEAD, monday, weekLabel, checkPlan, planCells, planHtml, planTsv, shotRows, aiRows, REPORT_COLUMNS, snapshot, reportBlocks, STATUSES, defaultDeadline, peopleOf, reportHtml, aiInput, checkAnswer, toLines };
+  globalThis.MgisNext = { timeLeft, needsBrief, EMPTY_BRIEF, briefReady, setPriority, setMain, toggleGame, dropGame, retire, goneGames, rankGames, rankPlans, briefLeft, orderLeft, orderGames, emptyReport, onlyRivals, briefTag, briefFocus, OTHER_GAME, PLAN_HEAD, monday, weekLabel, checkPlan, planCells, planHtml, planTsv, shotRows, aiRows, REPORT_COLUMNS, snapshot, reportBlocks, STATUSES, defaultDeadline, peopleOf, reportHtml, aiInput, checkAnswer, toLines };
 })();

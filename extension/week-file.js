@@ -12,14 +12,15 @@ const WeekFile = (() => {
 
   // Những gì đã có cho tuần này. Creative Order lấy cả tuần sau nếu đã lập sớm.
   async function collect(now = new Date()) {
-    const stored = await chrome.storage.local.get(["saved", "summaries", "savedAt", "plans", "reports", "briefs", "games", "userName"]);
+    const stored = await chrome.storage.local.get(["saved", "summaries", "savedAt", "plans", "reports", "briefs", "games", "rivals", "userName"]);
     const week = dayKey(N.monday(now)), brief = stored.briefs?.[week];
     const plans = Object.entries(stored.plans || {}).filter(([key, games]) => key >= week && Object.keys(games).length).sort(([a], [b]) => a.localeCompare(b))
       .map(([key, games]) => [key, N.rankPlans(games, stored.briefs?.[key])]);
+    const games = globalThis.MgisCore.gamesOf(stored.games).map((g) => g.name);
     return {
       week, label: N.weekLabel(N.monday(now)), userName: stored.userName || "", saved: stored.saved || [], summaries: stored.summaries || {}, savedAt: stored.savedAt,
       stale: Boolean(stored.savedAt) && dayKey(N.monday(new Date(stored.savedAt))) < week,
-      brief, games: globalThis.MgisCore.gamesOf(stored.games).map((g) => g.name),
+      brief, games, gone: N.goneGames(games, stored.rivals),
       plans, reports: Object.entries(N.rankPlans(stored.reports?.[week] || {}, brief))
     };
   }
@@ -27,22 +28,22 @@ const WeekFile = (() => {
   // Ba bước của tuần, cũng là ba tab của file: { tab, name, has: có gì để xuất, ok: xong cho tuần này, text }.
   function checklist(data) {
     const orders = [...new Set(data.plans.flatMap(([, games]) => Object.keys(games)))];
-    const games = data.reports.map(([game]) => game), left = games.filter((game) => !orders.includes(game) && game !== N.OTHER_GAME);
+    const games = data.reports.map(([game]) => game), left = games.filter((game) => !orders.includes(game) && !data.gone.includes(game) && game !== N.OTHER_GAME);
     // Đã trả lời 3 câu đầu tuần thì phải đủ các game đã chốt mới tính là xong.
-    const noReport = N.briefLeft(data.brief, data.games, games), noOrder = N.briefLeft(data.brief, data.games, orders);
+    const noReport = N.briefLeft(data.brief, data.games, games), noOrder = N.orderLeft(data.brief, data.gone, orders);
     return [
       { tab: "research", name: "Research Creative", has: data.saved.length > 0, ok: data.saved.length > 0 && !data.stale,
         text: !data.saved.length ? "Chưa làm. Bấm để tìm mẫu đối thủ" : data.stale ? "Bảng của tuần cũ. Bấm để làm bảng mới" : `Xong: ${data.saved.length} mẫu${data.savedAt ? `, ngày ${day(data.savedAt)}` : ""}` },
       { tab: "report", name: "Báo cáo creative", has: games.length > 0, ok: games.length > 0 && !noReport.length,
         text: noReport.length && games.length ? `Đã có: ${games.join(", ")}. Còn: ${noReport.join(", ")}` : games.length ? `Xong: ${games.join(", ")}` : "Chưa làm. Bấm để lấy số trên MGIS" },
       { tab: "order", name: "Creative Order", has: orders.length > 0, ok: orders.length > 0 && !noOrder.length,
-        text: noOrder.length && orders.length ? `Đã có: ${orders.join(", ")}. Còn: ${noOrder.join(", ")}` : orders.length ? `Xong: ${orders.join(", ")}${left.length ? `. Chưa lập: ${left.join(", ")}` : ""}` : games.length ? "Chưa làm. Bấm để lập" : "Cần có Báo cáo creative trước" }
+        text: noOrder.length && orders.length ? `Đã có: ${orders.join(", ")}. Còn: ${noOrder.join(", ")}` : orders.length ? `Xong: ${orders.join(", ")}${left.length ? `. Chưa lập: ${left.join(", ")}` : ""}` : games.length || data.saved.length ? "Chưa làm. Bấm để lập" : "Cần có Research trước" }
     ];
   }
 
   const nothing = (sheet, text) => { sheet.addRow([text]).font = { italic: true }; };
 
-  function orderSheet(book, { plans, week, brief, reports }) {
+  function orderSheet(book, { plans, week, brief, reports, gone }) {
     const sheet = book.addWorksheet("Creative Order", { views: [{ state: "frozen", ySplit: 1 }] });
     const ORDER_WIDTHS = [14, 16, 34, 48, 18, 24, 62, 18, 14, 14, 36];
     const addStatus = (row) => { row.getCell(9).dataValidation = { type: "list", allowBlank: true, showErrorMessage: false, formulae: [`"${N.STATUSES.join(",")}"`] }; };
@@ -61,7 +62,7 @@ const WeekFile = (() => {
       }
       // Game đã chốt hoặc đã có số mà chưa lập thì vẫn có dòng, để nhìn bảng là biết còn thiếu gì.
       const expected = key === week ? brief?.order || reports.map(([game]) => game).filter((game) => game !== N.OTHER_GAME) : [];
-      for (const game of expected.filter((name) => !games[name])) {
+      for (const game of expected.filter((name) => !games[name] && !gone.includes(name))) {
         const row = sheet.addRow([label, game, "", "", "", "", "", "", "", "", "Chưa lập kế hoạch"]);
         row.eachCell({ includeEmpty: true }, (cell) => Object.assign(cell, { border: BORDER, alignment: { vertical: "middle", horizontal: "center", wrapText: true } }));
         row.height = 40;

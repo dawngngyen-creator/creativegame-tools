@@ -1,6 +1,6 @@
 {
-  "version": "2.6.7",
-  "notes": "Tự thêm, sửa, xoá game và đối thủ ở pet và Research. Sửa lỗi Research bị khoá ở bản 2.6.5 và 2.6.6",
+  "version": "2.6.8",
+  "notes": "Game mới chưa có số vẫn lập được Creative Order nhờ Research. Bỏ Bus Traffic và Card Fall khỏi danh sách, dữ liệu đang làm giữ nguyên",
   "files": [
     {
       "path": "app.css",
@@ -8,7 +8,7 @@
     },
     {
       "path": "background.js",
-      "sha256": "f6122291a350fc67fd60ba97c7fbd019d01afd369da524cefe89ec86f5ab5661"
+      "sha256": "cfac3c3e7e8a62b43a708c42679f0b99a8fad801ad2bfc1bd5ac705ae2d573a8"
     },
     {
       "path": "bg.svg",
@@ -36,7 +36,7 @@
     },
     {
       "path": "home.js",
-      "sha256": "5047bdc1c07f173d11d8bf677dfa894c0a396d93bbc277b4af845604b21c1fc3"
+      "sha256": "a654dcfd5093f1f0ede05acb19874cc86d9e70922dfea4a90d86b3b523f6a44b"
     },
     {
       "path": "icons/128.png",
@@ -84,11 +84,11 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "42109837d765e293a1930e6d41dd67ccffe37e84da369b76816f73821ffc7b9f"
+      "sha256": "a87a0d6c7619f1764515a04197e6501e6a576c0af71985ce20d687cae647e56c"
     },
     {
       "path": "metrics/core.js",
-      "sha256": "5e4fe6c9116e73ff1c9255b02c70964c148fccbc75b088aa250d4b63f1177cec"
+      "sha256": "50f449795ece77673bb516efd0bfdfff8d1ead54c7d6af1e6c98be8f78e5244e"
     },
     {
       "path": "metrics/hook.js",
@@ -96,11 +96,11 @@
     },
     {
       "path": "metrics/next.js",
-      "sha256": "52b273f09b162e41e4a151b79e3d065767584fedfce2e6f05bb9af8c23528b39"
+      "sha256": "b260a306bf565d1ebf9e57a188ebcdf072cdb86a2adfe27da7b0f56693eef397"
     },
     {
       "path": "metrics/panel.js",
-      "sha256": "f2f87f8d1fce70008976ff82dc39a07e48120b016b0b557e1e9ca23f2a4db80f"
+      "sha256": "52fc7a34b3b4be503b8326db6fa1cc2e858c0e032048b73c7937014c29fe93d2"
     },
     {
       "path": "metrics/scraper.js",
@@ -120,11 +120,11 @@
     },
     {
       "path": "research/ai.js",
-      "sha256": "2204cd6111399383c43dc94c36a3b99444ec8064a41ca353730517de11613c8d"
+      "sha256": "f876c29b1303a7c3e715e42195ace2720bca6447bd8d7c3249263d2940bcb987"
     },
     {
       "path": "research/core.js",
-      "sha256": "6e03b38a16f412c7a32142e6f9c6e8f1c3ba27bfbfde1ab94fe750d7bf2a31ca"
+      "sha256": "220578d3cef7365cffdf979c5a49619bbec5625229a79e9e142e4eaa0fb315ac"
     },
     {
       "path": "research/driver.js",
@@ -156,7 +156,7 @@
     },
     {
       "path": "research/panel.js",
-      "sha256": "544a3dff356d4e8d4c504c1e88167627ec5bf8301368225c93fe8915627f7c84"
+      "sha256": "ed01112efea234f7bb66229c7880d12d6a290a59de5f6897ee14ac767c82b07f"
     },
     {
       "path": "research/sheet.js",
@@ -180,7 +180,7 @@
     },
     {
       "path": "week-file.js",
-      "sha256": "b8ef2a0c7f19c0744f0fc5e021de0c8082b5045d0c3ce1c3668d7160bdd33745"
+      "sha256": "268a7d3bee04f4962257942e46a3d6ac265a5d01f4244dee05d61c2f06f73f39"
     },
     {
       "path": "worker.html",

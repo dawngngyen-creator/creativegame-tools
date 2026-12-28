@@ -191,7 +191,7 @@ Pet.draw();
 drawWeek().catch((error) => { console.error(error); message(`Không đọc được dữ liệu tuần: ${error.message}`, true); });
 chrome.storage.local.onChanged.addListener((changes) => {
   if (changes.aiKey || changes.googleReady) drawSetup().catch(console.error);
-  if (changes.briefs || changes.userName) Pet.draw();
+  if (changes.briefs || changes.userName || changes.retired) Pet.draw();
   if (["saved", "savedAt", "plans", "reports", "briefs", "games"].some((key) => changes[key])) drawWeek().catch(console.error);
 });
 checkUpdate(false);

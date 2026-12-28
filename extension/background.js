@@ -29,6 +29,14 @@ chrome.tabs.onUpdated.addListener((_id, change, tab) => {
   if (change.status === "complete" && tab.url?.startsWith("https://drive.google.com/drive")) chrome.storage.local.set({ googleReady: true });
 });
 
+// Dọn game đã bỏ khỏi bộ có sẵn, một lần sau khi cập nhật.
+async function retireGames() {
+  const stored = await chrome.storage.local.get(["retired", "games", "rivals", "settings", "apps", "knownApps"]);
+  const change = globalThis.MgisNext.retire(stored);
+  if (change) await chrome.storage.local.set(change);
+}
+retireGames().catch(console.error);
+
 // Thứ 2 mà chưa trả lời 3 câu của pet thì icon có dấu "?". Ngày khác không nhắc.
 async function markWeek() {
   const { briefs } = await chrome.storage.local.get("briefs"), nudge = globalThis.MgisNext.needsBrief(briefs);

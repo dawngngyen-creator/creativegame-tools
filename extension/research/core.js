@@ -564,16 +564,13 @@ const Core = (() => {
 
   // Thứ tự dòng trong bảng: gom theo app và phần, trong nhóm thì impression cao đứng trước.
   // Đối thủ của từng game, chọn game là tự thêm. games: đối thủ này để tham khảo cho game nào của team.
-  const SAND = ["Sand Bus", "Bus Sand 2"], BUS = ["Bus Traffic"], TIDY = ["Tidy Sort"], CARD = ["Card Fall"];
+  const SAND = ["Sand Bus", "Bus Sand 2"], TIDY = ["Tidy Sort"];
   const DEFAULT_APPS = [
     { name: "Sand Bus Traffic : Bus Puzzle", games: SAND }, { name: "Jam Bus:Sandfall", studios: ["Nova Games Technology Limited"], games: SAND },
     { name: "Sandy Bus: Masterpiece", names: ["Sandy Bus: ASMR Masterpiece"], studios: ["Hyper Surfer Games", "Finger Rush Limited"], games: SAND },
-    { name: "Bus Traffic Fever!", games: BUS }, { name: "Bus Fever Party!", games: BUS }, { name: "Bus Crowd - Traffic Jam", games: BUS },
     { name: "Tidy Room!", studios: ["Circle Games Teknoloji A.Ş.", "Circle Games Teknoloji Anonim Sirketi"], games: TIDY }, { name: "Happy Tidy Room", studios: ["Brave Labs", "Brave HK Limited"], games: TIDY },
     { name: "Tidy House", names: ["Tidy House: Room Sort Puzzle", "Tidy House: Clean Room Sort"], studios: ["Shycheese", "SUPLIFE PTE. LTD."], games: TIDY },
     { name: "Cozy Repair", studios: ["FALCON GAMES", "CONE LIMITED", "CYLINDER GLOBAL PTE. LTD."], games: TIDY }, { name: "Amochi: Rooom Sort", names: ["Amochi: Room Sort", "Amochi"], studios: ["ABF ALPENHOF"], games: TIDY },
-    { name: "Catedrop: Card Puzzle", studios: ["GOODROID,Inc."], games: CARD }, { name: "Cardegory: Picture Sort Tiles", studios: ["ZenEcho Studio", "Glee Gate Limited"], games: CARD },
-    { name: "Cardrop: Sort & Match", studios: ["Iridium Mobile Team", "One Dot Mobile Limited"], games: CARD }
   ];
   const DEFAULT_GAMES = [...new Set(DEFAULT_APPS.flatMap((s) => s.games))];
   const SAVED_APPS = [...DEFAULT_APPS], SAVED_GAMES = [...DEFAULT_GAMES];

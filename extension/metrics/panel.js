@@ -74,7 +74,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     <div class="go"><button id="run" class="primary">Lấy số</button><button id="edit">Sửa game</button></div>
   </div>
   <div id="mine" class="mine" hidden>
-    <label>Theme hoặc tên file, mỗi dòng một mục<textarea id="names" spellcheck="false" placeholder="Otter&#10;Blossom_IBT_D1_EN.mp4"></textarea></label>
+    <label>Theme hoặc tên file, mỗi dòng một mục<textarea id="names" spellcheck="false" placeholder="Otter&#10;Blossom_ISB_D1_EN.mp4"></textarea></label>
     <div class="acts"><button id="pick">Chọn thư mục</button><input id="folder" type="file" webkitdirectory multiple hidden><button id="clear">Xoá danh sách</button><span id="count" class="note"></span></div>
   </div>
   </details>
@@ -84,7 +84,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     <div id="ideas"></div><div id="result"></div>
     <details id="more" hidden><summary>Copy và xuất kiểu khác</summary><div class="row"><button id="exportAll">Xuất file tuần (3 tab)</button><button id="copyTable">Copy bảng</button><button id="copy">Copy chữ</button><button id="csv">Tải CSV</button></div></details></div>
   <div id="order" hidden>
-    <div id="planEmpty" hidden><h2>Cần có số trước</h2><p>Creative Order dựa vào creative nào của bạn đang chạy tốt. Lấy số 7 ngày của game trước, rồi quay lại đây.</p><button id="toReport" class="primary">Sang Báo cáo creative</button></div>
+    <div id="planEmpty" hidden><h2>Cần có số trước</h2><p>Lấy số 7 ngày của game trước, rồi quay lại đây. Game mới chưa có số thì thêm game ở pet hoặc Research rồi làm bảng Research.</p><button id="toReport" class="primary">Sang Báo cáo creative</button></div>
     <div id="planForm" class="planform"><label>Game<select id="planGame"></select></label><label>Tuần<select id="planWeek"></select></label>
       <label>Số video cần làm<input id="planVideo" type="number" min="0" max="99" value="12"></label><label>Số PLA cần làm<input id="planPla" type="number" min="0" max="99" value="12"></label>
       <label>Người làm<input id="planPeople" list="planNames" autocomplete="off" placeholder="Tên, cách nhau dấu phẩy"><datalist id="planNames"></datalist></label><label>Deadline<input id="planDeadline" type="date"></label>
@@ -121,11 +121,11 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     const games = Object.keys(await weekReports()), plans = await plansOf();
     const orders = [...new Set(Object.entries(plans).filter(([week]) => week >= thisWeek()).flatMap(([, list]) => Object.keys(list)))];
     const set = (id, done, todo, text) => { $(id).className = done ? 'done' : todo ? 'todo' : ''; $(id).querySelector('small').textContent = text; };
-    const noReport = N.briefLeft(brief, names, games), noOrder = N.briefLeft(brief, names, orders);
+    const noReport = N.briefLeft(brief, names, games), { gone, games: can } = await orderable(brief), noOrder = N.orderLeft(brief, gone, orders), canOrder = can.length > 0;
     const progress = (done, left) => left.length ? `Đã có: ${done.join(', ')}. Còn: ${left.join(', ')}` : `✓ Xong: ${done.join(', ')}`;
     set('tabReport', games.length && !noReport.length, true, games.length ? progress(games, noReport) : 'Chưa làm');
-    set('tabOrder', orders.length && !noOrder.length, games.length, orders.length ? progress(orders, noOrder) : games.length ? 'Chưa làm, làm tiếp ở đây' : 'Cần có báo cáo trước');
-    drawGoOn(games, noReport, games.filter((game) => game !== OTHER_GAME && !orders.includes(game)));
+    set('tabOrder', orders.length && !noOrder.length, canOrder, orders.length ? progress(orders, noOrder) : canOrder ? 'Chưa làm, làm tiếp ở đây' : 'Cần có báo cáo trước');
+    drawGoOn(games, noReport, games.filter((game) => can.includes(game) && !orders.includes(game)));
   }
 
   // Một nút dẫn sang việc kế tiếp của tuần: game còn thiếu số, rồi Creative Order, rồi xuất file.
@@ -434,12 +434,26 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   });
 
   // Gom số liệu, creative đối thủ đã lưu và ảnh cho AI. Trả về null nếu chưa có key (đã mở trang cài đặt).
-  async function aiMaterial(report, getImages) {
-    const stored = await chrome.storage.local.get(['aiKey', 'settings', 'saved', 'summaries', 'directions', 'run', 'apps', 'recentApps']);
+  // Các game chọn được ở Creative Order, kèm game nào chưa có số tuần này.
+  async function orderable(brief) {
+    const { rivals, settings } = await chrome.storage.local.get(['rivals', 'settings']), reports = Object.keys(await weekReports());
+    const gone = N.goneGames(state.games.map((g) => g.name), rivals);
+    return { reports, gone, games: N.orderGames({ reports, brief, rivals, picked: settings?.games, gone }) };
+  }
+
+  // fromResearch là game chưa có số: chỉ dùng mẫu của đối thủ game đó trong Research.
+  async function aiMaterial(report, getImages, fromResearch = false) {
+    const stored = await chrome.storage.local.get(['aiKey', 'settings', 'saved', 'summaries', 'directions', 'run', 'apps', 'recentApps', 'rivals']);
     if (!stored.aiKey || !stored.settings?.aiModel) {
       await chrome.runtime.sendMessage({ type: 'open-ai-settings' });
       status('Dán key AI vào trang vừa mở, bấm lưu, rồi quay lại bấm nút này lần nữa.', true);
       return null;
+    }
+    if (fromResearch) {
+      Core.useRivals(stored.rivals);
+      const input = N.aiInput(report, N.onlyRivals(stored, (r) => Core.gamesOfApp(r.name).includes(report.game)));
+      if (!input.competitors.length) throw new Error(`${report.game} chưa có số trên MGIS và cũng chưa có mẫu đối thủ nào trong Research. Vào Research, bấm chọn ${report.game}, làm bảng rồi quay lại đây.`);
+      return { input, images: [], access: { key: stored.aiKey, model: stored.settings.aiModel } };
     }
     const input = N.aiInput(report, stored);
     if (!input.own.length) throw new Error('Chưa creative nào có impression nên chưa có gì để phân tích.');
@@ -454,13 +468,13 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
 
   async function openPlan() {
     const week = $('planWeek').value, brief = await briefOf(week), planned = (await plansOf())[week] || {};
-    const games = N.rankGames(Object.keys(await weekReports()).filter((game) => game !== OTHER_GAME), brief);
-    const chosen = $('planGame').value || games.find((game) => !planned[game]);
-    const waiting = N.briefLeft(brief, state.games.map((g) => g.name), games);
-    $('planWait').textContent = waiting.length ? `Tuần này còn ${waiting.join(', ')} chưa có số. Lấy số ở Báo cáo creative trước.` : '';
+    const { games, reports } = await orderable(brief), tag = (game) => reports.includes(game) ? '' : ' · chưa có số, dựa vào Research';
+    const waiting = N.briefLeft(brief, state.games.map((g) => g.name), reports);
+    const chosen = $('planGame').value || games.find((game) => !planned[game] && !waiting.includes(game)) || games.find((game) => !planned[game]);
+    $('planWait').textContent = waiting.length ? `Tuần này còn ${waiting.join(', ')} chưa có số. Lấy số ở Báo cáo creative trước thì kế hoạch sát hơn.` : '';
     $('planEmpty').hidden = games.length > 0;
     $('planForm').hidden = !games.length;
-    $('planGame').replaceChildren(...games.map((name) => el('option', { value: name, textContent: name + N.briefTag(name, brief) })));
+    $('planGame').replaceChildren(...games.map((name) => el('option', { value: name, textContent: name + N.briefTag(name, brief) + tag(name) })));
     if (games.includes(chosen)) $('planGame').value = chosen;
     if (games.length) await namePlan();
     await renderPlan();
@@ -505,8 +519,8 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     const quantity = { video: $('planVideo').valueAsNumber, pla: $('planPla').valueAsNumber };
     if (!Object.values(quantity).every((n) => Number.isInteger(n) && n >= 0) || !(quantity.video + quantity.pla)) throw new Error('Nhập số video và số PLA cần làm trong tuần.');
     // Dùng số và ảnh đã lấy trong tuần, nên không phải mở lại từng game.
-    const game = $('planGame').value, report = (await weekReports())[game];
-    const material = await aiMaterial(report, async () => N.aiRows(report).filter((r) => r.image).map(({ id, image }) => ({ id, image })));
+    const game = $('planGame').value, report = (await weekReports())[game] || N.emptyReport(game);
+    const material = await aiMaterial(report, async () => N.aiRows(report).filter((r) => r.image).map(({ id, image }) => ({ id, image })), !report.rows.some((r) => r.impr));
     if (!material) return false;
     const week = $('planWeek').value, goal = $('planGoal').value.trim(), plans = await plansOf();
     const people = $('planPeople').value.trim(), deadline = $('planDeadline').value;
@@ -518,7 +532,9 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     const latest = await plansOf(); // đọc lại vì tab khác có thể vừa lưu game khác
     await chrome.storage.local.set({ planModel: model, plans: { ...latest, [week]: { ...latest[week], [game]: { ...N.checkPlan(answer, { goal, quantity }), people, deadline, status: N.STATUSES[0] } } } });
     await renderPlan(); await drawTabs();
-    const left = [...$('planGame').options].map((o) => o.value).filter((name) => !(name in (latest[week] || {})) && name !== game);
+    // Game lấy số được mà chưa lấy thì nên lấy số trước, không tự nhảy sang.
+    const reports = Object.keys(await weekReports()), needsNumbers = state.games.map((g) => g.name).filter((name) => !reports.includes(name));
+    const left = [...$('planGame').options].map((o) => o.value).filter((name) => !(name in (latest[week] || {})) && name !== game && !needsNumbers.includes(name));
     if (left.length) $('planGame').value = left[0];
     await namePlan();
     status(`Đã lập Creative Order cho ${game}.${left.length ? ` Còn ${left.join(', ')}.` : ' Bấm Xuất Creative Order để lấy file.'}`);
@@ -625,7 +641,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   });
   // Xoá ở màn hình chính thì bảng đang mở cũng bỏ theo.
   chrome.storage.local.onChanged.addListener((changes) => {
-    if (!host.isConnected || !['reports', 'plans', 'briefs'].some((key) => changes[key])) return;
+    if (!host.isConnected || !['reports', 'plans', 'briefs', 'rivals'].some((key) => changes[key])) return;
     const { oldValue, newValue } = changes.reports || {}, week = thisWeek();
     if (oldValue?.[week] && !newValue?.[week]) {
       Object.assign(state, { report: null, shots: null, next: null, views: [], failed: [] });

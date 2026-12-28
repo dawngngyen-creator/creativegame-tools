@@ -217,14 +217,9 @@
 
   const DEFAULT_GAMES = [
     { name: 'Sand Bus', project: 'iB Sand Bus', keywords: 'ISB, BegaSand' },
-    { name: 'Bus Traffic', project: 'iB Bus Traffic', keywords: 'IBT' },
-    { name: 'Card Fall', project: 'iB Card Fall', keywords: 'ICF' },
     { name: 'Tidy Sort', project: 'iB Tidify Sort', keywords: 'ITS, TidySort' },
   ];
-  // Bản trước gộp ICF vào Bus Traffic. Chỉ tách khi người dùng chưa tự sửa mục này.
-  const splitCardFall = (games) => games.some((g) => keywordsOf(g).includes('ICF') && g.keywords !== 'IBT, ICF') ? games
-    : games.flatMap((g) => g.keywords === 'IBT, ICF' ? [{ ...g, keywords: 'IBT' }, DEFAULT_GAMES.find((d) => d.keywords === 'ICF')] : [g]);
-  const gamesOf = (saved) => saved?.length ? splitCardFall(saved) : DEFAULT_GAMES;
+  const gamesOf = (saved) => saved?.length ? saved : DEFAULT_GAMES;
 
   globalThis.MgisCore = { gamesOf, keywordsOf, gamesFor, matchesKeyword, themeOf, isCreativeFile, parseNames, parseCount, median, wilson, classify, findBaseline, findMissing, analyze, toCsv, toText, num, pct, short, VERDICTS };
 })();
