@@ -95,11 +95,9 @@ footer { display: flex; justify-content: space-between; align-items: center; mar
 #pet .pet-note { margin: 0; color: #9a2b10; }
 #pet :focus-visible { outline-color: #3b2fc0; outline-offset: 1px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chips button, .add button { min-height: 32px; padding: 4px 11px; border: 1px solid #b9c1e6; border-radius: 16px; background: #fff; }
-.chips button:hover, .add button:hover { background: #eef0ff; }
+.chips button { min-height: 32px; padding: 4px 11px; border: 1px solid #b9c1e6; border-radius: 16px; background: #fff; }
+.chips button:hover { background: #eef0ff; }
 .chips .on, .chips .on:hover { border-color: #3b2fc0; background: #3b2fc0; color: #fff; font-weight: 600; }
-.add { display: flex; gap: 6px; margin-top: 6px; }
-.add input { flex: 1; min-width: 0; padding: 4px 11px; border: 1px solid #b9c1e6; border-radius: 16px; font: inherit; color: inherit; }
 .end { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
 .save { min-height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: #15803d; color: #fff; font-weight: 600; }
 .save:disabled { background: #e3e5ef; color: #4d5573; opacity: 1; }
@@ -110,3 +108,15 @@ footer { display: flex; justify-content: space-between; align-items: center; mar
 #petToggle.nameless::before { content: 'bạn tên gì zạ :">'; position: absolute; top: calc(100% + 5px); right: 0; padding: 4px 9px; border-radius: 12px 3px 12px 12px; background: #fff; color: #1d2a6b; font: 700 12px/16px "Segoe UI", system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
 #petToggle.nameless.left::before { right: auto; left: 0; border-radius: 3px 12px 12px 12px; }
 #petToggle.nameless.low::before { top: auto; bottom: calc(100% + 5px); }
+
+/* Bảng thêm, sửa game và đối thủ, mở trong khung của pet. */
+#petGames { margin-top: 8px; }
+.end #petGames { margin-top: 0; }
+#pet .end { flex-wrap: wrap; row-gap: 6px; }
+.game-editor .chips { margin-top: 10px; }
+.game-editor label { display: block; margin-top: 12px; font-weight: 600; }
+.game-editor input, .game-editor textarea { display: block; width: 100%; margin-top: 4px; padding: 7px 11px; border: 1px solid #b9c1e6; border-radius: 12px; background: #fff; font: inherit; font-weight: 400; color: inherit; resize: vertical; }
+.game-editor small { display: block; margin-top: 4px; color: #4d5573; }
+#pet .editor-note { color: #9a2b10; }
+#pet .editor-note.done { color: #0b5a2b; }
+.game-editor .editor-note:empty { display: none; }

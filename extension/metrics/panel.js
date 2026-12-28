@@ -670,6 +670,11 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   $('planRun').onclick = makePlan;
   $('range').replaceChildren(...Object.entries(RANGES).map(([value, textContent]) => el('option', { value, textContent })));
 
+  // Thêm hoặc xoá game ở pet, Research thì danh sách ở đây đổi theo, trừ lúc đang sửa dở.
+  chrome.storage.local.onChanged.addListener((changes) => {
+    if (!changes.games || !$('games').hidden) return;
+    state.games = C.gamesOf(changes.games.newValue); fillGames(); refreshNames(); report(drawTabs());
+  });
   chrome.storage.local.get(['games', 'names', 'openReport', 'openView']).then(({ games, names, openReport, openView }) => {
     state.games = C.gamesOf(games);
     if (names) $('names').value = names;

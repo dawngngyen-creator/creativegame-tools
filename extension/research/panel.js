@@ -1,5 +1,5 @@
 // Giao diện: Làm bảng -> Bảng tuần, và Chọn mẫu khi muốn tự chọn. Chạy ở thanh bên hoặc toàn màn hình, điều khiển tab SocialPeta cùng cửa sổ.
-const VERSION = "2.6.4"; // phải trùng manifest.json, có test kiểm
+const VERSION = "2.6.7"; // phải trùng manifest.json, có test kiểm
 const SITE = "https://socialpeta.com/";
 const LIST_URL = `${SITE}modules/creative/display-ads`;
 const FULL = new URLSearchParams(location.search).has("full");
@@ -196,14 +196,30 @@ async function resolveSaved(saved) {
   if (state.knownApps[saved.name]) return state.knownApps[saved.name];
   const texts = new Set(Core.namesOf(saved).flatMap((name) => [name, Core.shortName(name)]).filter(Boolean));
   for (const text of texts) {
-    const app = Core.exactApp(await askApps(text), saved);
-    if (!app) continue;
-    state.knownApps = { ...state.knownApps, [saved.name]: app };
-    save("knownApps");
-    return app;
+    const found = await askApps(text), app = Core.exactApp(found, saved);
+    if (app) return rememberApp(saved, app);
+    if (saved.own) similar[saved.name] = [...(similar[saved.name] || []), ...found].filter((a, i, all) => all.findIndex((b) => b.key === a.key) === i).slice(0, 3);
   }
   return null;
 }
+// Đối thủ tự gõ mà tên chưa đúng hẳn: giữ vài app gần giống để người dùng bấm chọn.
+let similar = {};
+async function rememberApp(saved, app) {
+  state.knownApps = { ...state.knownApps, [saved.name]: app };
+  if (saved.own && !Core.sameName(saved.name, app.name)) {
+    await GameList.renameRival(saved.name, app.name);
+    state.knownApps = { ...state.knownApps, [app.name]: app };
+  }
+  save("knownApps");
+  return app;
+}
+async function useSimilar(saved, app) {
+  await rememberApp(saved, app);
+  $("findNote").replaceChildren();
+  choose(app, false);
+}
+const chooseSimilar = (saved) => el("span", { className: "similar" }, `Không thấy đúng tên "${saved.name}". Có phải: `,
+  ...similar[saved.name].map((app) => el("button", { type: "button", className: "app recent", disabled: state.busy, onclick: () => useSimilar(saved, app).catch((error) => { console.error(error); toast(`Không lưu được: ${error.message}`); }) }, logo(app, ""), el("span", { className: "clip", textContent: app.name }))));
 
 // Thêm một loạt đối thủ, có thanh tiến trình. App nào không thấy thì báo tên, các app khác vẫn được thêm.
 async function addSaved(list) {
@@ -214,6 +230,7 @@ async function addSaved(list) {
   drawForm();
   const missing = [];
   let failed = null;
+  similar = {};
   try {
     for (const [i, saved] of list.entries()) {
       if (!state.knownApps[saved.name]) {
@@ -222,7 +239,7 @@ async function addSaved(list) {
         $("findNote").textContent = `Đang tìm ${saved.name} trên SocialPeta (${i + 1}/${list.length})`;
       }
       const app = await resolveSaved(saved);
-      if (!app) missing.push(saved.name);
+      if (!app) missing.push(saved);
       else if (!state.apps.some((a) => a.key === app.key)) {
         if (state.apps.length >= MAX_APPS) { toast(`Tối đa ${MAX_APPS} app mỗi lượt.`); break; }
         state.apps = [...state.apps, app];
@@ -235,9 +252,10 @@ async function addSaved(list) {
     failed = error;
   } finally {
     state.finding = false;
+    const lost = missing.filter((s) => !similar[s.name]?.length);
     $("findBar").hidden = true;
     $("findNote").replaceChildren(...(failed ? [`${lookupError(failed)} `, el("button", { type: "button", className: "text", textContent: "Thử lại", onclick: () => addSaved(list) })]
-      : missing.length ? [`Không thấy trên SocialPeta: ${missing.join(", ")}. Gõ vài chữ đầu ở ô bên dưới để tìm.`] : []));
+      : [...(lost.length ? [`Không thấy trên SocialPeta: ${lost.map((s) => s.name).join(", ")}. Gõ vài chữ đầu ở ô bên dưới để tìm.`] : []), ...missing.filter((s) => !lost.includes(s)).map(chooseSimilar)]));
     drawForm();
     if (state.view === "ai") draw();
   }
@@ -254,8 +272,59 @@ function pickGame(game) {
   $("findNote").replaceChildren();
   drawForm();
   if (state.view === "ai") draw();
-  if (on) return addSaved(Core.SAVED_APPS.filter((s) => s.games.includes(game)));
+  const rivals = Core.SAVED_APPS.filter((s) => s.games.includes(game));
+  if (on && !rivals.length) $("findNote").textContent = `${game} chưa có đối thủ nào. Tìm app ở ô bên dưới, rồi bấm lưu vào ${game}.`;
+  else if (on) return addSaved(rivals);
 }
+
+// App vừa tìm mà chưa thuộc game nào: bấm một lần để các tuần sau chọn game là có luôn.
+function offerRival(app) {
+  if (Core.gamesOfApp(app.name).length) return;
+  const { games } = state.settings, order = [...Core.SAVED_GAMES].sort((a, b) => games.includes(b) - games.includes(a));
+  const keep = async (game) => {
+    await GameList.addRival(game, app.name);
+    state.knownApps = { ...state.knownApps, [app.name]: app };
+    save("knownApps");
+    $("findNote").replaceChildren();
+    if (!state.settings.games.includes(game)) await pickGame(game); // bật game luôn, nếu không app sẽ bị bỏ khi đổi game khác
+    drawForm();
+    if (!$("findNote").hasChildNodes()) $("findNote").textContent = `Đã lưu ${app.name} vào đối thủ của ${game}.`;
+  };
+  $("findNote").replaceChildren(`Lưu ${app.name} làm đối thủ của game nào để lần sau tự chọn?`, el("span", { className: "chips", id: "keepRival" },
+    ...order.map((game) => el("button", { type: "button", textContent: game, onclick: () => keep(game).catch((error) => { console.error(error); toast(`Không lưu được: ${error.message}`); }) }))));
+}
+
+// Vừa sửa đối thủ (ở đây hoặc ở pet): bỏ app đã xoá, game đang bật thì thêm app mới.
+async function followEdits(edits) {
+  if (!edits || state.busy || state.finding) return; // đang chạy thì để lần mở sau
+  await chrome.storage.local.remove("rivalsEdited");
+  await GameList.load();
+  const { settings } = state, removed = new Set(Object.values(edits).flat().map((name) => state.knownApps[name]?.key).filter(Boolean));
+  state.apps = state.apps.filter((app) => !removed.has(app.key) || Core.gamesOfApp(app.name).some((game) => settings.games.includes(game)));
+  settings.games = settings.games.filter((game) => Core.SAVED_GAMES.includes(game));
+  save("apps", "settings");
+  drawForm();
+  const added = Core.SAVED_APPS.filter((s) => s.games.some((game) => Object.hasOwn(edits, game) && settings.games.includes(game)));
+  if (added.length) await addSaved(added);
+}
+$("editGames").onclick = async () => {
+  try {
+    const fresh = [];
+    // Đóng bảng rồi mới tìm trên SocialPeta, để thanh tiến trình không bị che. Bấm Xong hay phím Esc đều qua đây, chỉ làm một lần.
+    let finished = false;
+    const finish = async () => {
+      if (finished) return;
+      finished = true;
+      $("gamesDialog").close();
+      state.settings.games = [...new Set([...state.settings.games, ...fresh])];
+      try { await followEdits((await chrome.storage.local.get("rivalsEdited")).rivalsEdited); }
+      catch (error) { console.error(error); toast(`Chưa cập nhật được đối thủ: ${error.message}`); }
+    };
+    $("gamesEditor").replaceChildren(await GameList.editor({ onClose: finish, onSave: (name, isNew) => { if (isNew) fresh.push(name); }, onRemove: () => {} }));
+    $("gamesDialog").onclose = finish;
+    $("gamesDialog").showModal();
+  } catch (error) { console.error(error); toast(`Không mở được danh sách game: ${error.message}`); }
+};
 
 const logo = (app, className = "logo") => app.logo ? el("img", { src: app.logo, alt: "", className }) : el("span", { className });
 
@@ -279,7 +348,7 @@ function closeOptions() {
   showOptions([]);
 }
 
-function choose(app) {
+function choose(app, offer = true) {
   closeOptions();
   $("query").value = "";
   if (state.apps.some((a) => a.key === app.key)) return;
@@ -288,6 +357,7 @@ function choose(app) {
   state.recentApps = [app, ...state.recentApps.filter((a) => a.key !== app.key)].slice(0, 6);
   save("apps", "recentApps");
   drawForm();
+  if (offer) offerRival(app);
   if (state.view === "ai") draw();
 }
 
@@ -323,7 +393,7 @@ function drawForm() {
   const chosen = apps.map((app) => el("span", { className: "app" }, logo(app, ""), el("span", { className: "clip", textContent: app.name }),
     el("button", { type: "button", ariaLabel: `Bỏ ${app.name}`, disabled: busy, onclick: () => remove(app) }, icon("close"))));
   const isPicked = (name) => apps.some((a) => a.key === state.knownApps[name]?.key);
-  const isSaved = (app) => Object.values(state.knownApps).some((a) => a.key === app.key);
+  const isSaved = (app) => Core.SAVED_APPS.some((s) => state.knownApps[s.name]?.key === app.key);
   const rank = (game) => brief?.order.includes(game) ? brief.order.indexOf(game) : Infinity;
   const games = brief ? [...Core.SAVED_GAMES].sort((a, b) => rank(a) === rank(b) ? 0 : rank(a) - rank(b)) : Core.SAVED_GAMES;
   $("games").replaceChildren(...games.map((game) => el("button", {
@@ -352,7 +422,7 @@ function drawForm() {
   $("sheetHint").textContent = apps.length ? `${apps.length} đối thủ, mỗi đối thủ tối đa 10 mẫu: 5 mạnh nhất năm, 5 mới ra. Làm nhiều game thì bật hết rồi chạy một lần, vì bảng mới sẽ thay bảng cũ.` : "Chọn game ở trên để bắt đầu.";
   const aiStart = $("weekly-start");
   if (aiStart) aiStart.disabled = busy || !apps.length;
-  $("query").disabled = $("fromPageButton").disabled = busy;
+  $("query").disabled = $("fromPageButton").disabled = $("editGames").disabled = busy;
 }
 
 // ---------- Chạy việc ----------
@@ -1488,6 +1558,8 @@ chrome.storage.local.onChanged.addListener((changes) => {
   const outside = changes.savedAt && (!changes.savedAt.newValue || (!changes.savedAt.oldValue && changes.saved)) && !state.busy;
   // Khôi phục từ file ở màn hình chính: lấy theo, nếu không lần lưu sau sẽ ghi đè mất.
   for (const key of ["seen", "directions"]) if (changes[key] && !state.busy && !unsaved.has(key)) state[key] = changes[key].newValue || {};
+  if (changes.rivals) { Core.useRivals(changes.rivals.newValue); drawForm(); }
+  if (changes.rivalsEdited?.newValue && !$("gamesDialog").open) followEdits(changes.rivalsEdited.newValue).catch(console.error);
   if (!changes.briefs && !outside) return;
   if (outside) for (const key of ["saved", "summaries", "run", "directions", "seen"]) if (changes[key]) state[key] = changes[key].newValue;
   if (changes.briefs) state.brief = Core.briefOf(changes.briefs.newValue);
@@ -1502,6 +1574,7 @@ chrome.storage.local.onChanged.addListener((changes) => {
   if (outdated()) return;
   const other = await chrome.runtime.sendMessage({ type: "hello", from: me }).catch(() => null); // không có cửa sổ nào khác
   const stored = await chrome.storage.local.get(["apps", "recentApps", "saved", "summaries", "run", "settings", "aiKey", "goodModels", "weekly", "weeklyReports", "seen", "directions", "knownApps", "briefs"]);
+  await GameList.load();
   state.brief = Core.briefOf(stored.briefs);
   delete stored.briefs;
   if (!Array.isArray(stored.run?.apps)) delete stored.run; // dữ liệu bản cũ khác cấu trúc
@@ -1516,8 +1589,10 @@ chrome.storage.local.onChanged.addListener((changes) => {
   drawForm();
   draw();
   refreshPage();
+  const edits = chrome.storage.local.get("rivalsEdited").then(({ rivalsEdited }) => followEdits(rivalsEdited)).catch((error) => { console.error(error); toast(error.message); });
   chrome.storage.local.set({ pickedKeys: state.saved.map((r) => r.adKey), panelOpen: true, pick: false });
   setTimeout(() => chrome.storage.local.set({ panelOpen: true }), 1000); // cửa sổ cũ vừa đóng có thể ghi đè thành false
+  if (LAZY) await edits; // đang thêm đối thủ mới sửa thì chờ xong, nếu không lượt tự chạy sẽ bỏ sót
   if (LAZY) return other?.busy ? chrome.runtime.sendMessage({ type: "lazy-done", error: "Research đang chạy ở cửa sổ khác. Chờ bên đó xong rồi chạy lại.", notes: [] }) : lazyRun();
   if (location.hash === "#settings") { $("settings").showModal(); $("aiKey").focus(); } // mở từ bảng chỉ số để gắn key
 })();

@@ -38,6 +38,7 @@
 <form id="find" autocomplete="off">
   <span class="title" id="gamesTitle">Làm cho game nào?</span>
   <div id="games" class="chips" role="group" aria-labelledby="gamesTitle"></div>
+  <button id="editGames" type="button" class="text">Thêm, sửa game và đối thủ</button>
   <progress id="findBar" max="1" hidden></progress>
   <p id="findNote" class="soft" role="status"></p>
   <div id="chosen"></div>
@@ -89,8 +90,12 @@
   <p class="soft">Key chỉ lưu trong Chrome này và chỉ gửi tới cổng AI iKame.</p>
 </dialog>
 
+<dialog id="gamesDialog" aria-labelledby="gamesDialogTitle"><h2 id="gamesDialogTitle">Game và đối thủ của bạn</h2><div id="gamesEditor"></div></dialog>
+
 <script src="lib/countries.js"></script>
 <script src="core.js"></script>
+<script src="../metrics/core.js"></script>
+<script src="../games.js"></script>
 <script src="lib/exceljs.min.js"></script>
 <script src="sheet.js"></script>
 <script src="ai.js"></script>

@@ -1,9 +1,9 @@
 // Pet (hình ở pet-kinds.js, mỗi máy random một bạn rồi giữ): nằm im, kéo đặt đâu cũng được, bấm vào mới hỏi tên và 3 câu của tuần. Sang tuần mới thì hỏi lại từ đầu. Riêng thứ 2 có chấm nhắc nếu tuần đó chưa trả lời.
 // Câu trả lời lưu ở storage "briefs" theo thứ 2 của tuần, Creative Order dùng để xếp game.
 const Pet = (() => {
-  const C = globalThis.MgisCore, N = globalThis.MgisNext, KEEP_WEEKS = 4;
+  const N = globalThis.MgisNext, KEEP_WEEKS = 4;
   const box = document.getElementById("pet"), toggle = document.getElementById("petToggle");
-  let draft = null, extra = []; // extra: game gõ thêm, chưa có trong "Sửa game"
+  let draft = null;
   let kind = PetKinds.KINDS[0];
   let owner = ""; // người dùng máy này, ghi vào tên file; chưa có thì pet hỏi bằng bubble nhỏ
   let shownWeek = ""; // tuần đang hiện trong khung: để mở qua đêm sang tuần mới thì bỏ câu trả lời cũ
@@ -13,10 +13,10 @@ const Pet = (() => {
   const run = (work) => work.catch((error) => { console.error(error); box.querySelector(".pet-note")?.replaceChildren(`Không lưu được: ${error.message}`); });
 
   async function load() {
-    const stored = await chrome.storage.local.get(["briefs", "games", "userName"]);
+    const stored = await chrome.storage.local.get(["briefs", "userName"]);
     owner = TEAM.includes(stored.userName) ? stored.userName : "";
     const start = N.monday(new Date());
-    return { key: start.toLocaleDateString("sv-SE"), label: N.weekLabel(start), briefs: stored.briefs || {}, games: C.gamesOf(stored.games).map((g) => g.name) };
+    return { key: start.toLocaleDateString("sv-SE"), label: N.weekLabel(start), briefs: stored.briefs || {}, games: (await GameList.load()).names };
   }
 
   // Máy mới thì random một bạn, sau đó giữ luôn. Không thích thì bấm đổi.
@@ -38,9 +38,8 @@ const Pet = (() => {
   })); row.setAttribute("role", "group"); row.setAttribute("aria-label", label); return row; };
 
   function drawQuestions(week) {
-    const names = [...new Set([...week.games, ...extra, ...draft.order])], redraw = () => drawQuestions(week);
+    const names = [...new Set([...week.games, ...draft.order])], redraw = () => drawQuestions(week);
     const set = (change) => { draft = change(draft); redraw(); };
-    const add = make("input", { placeholder: "Thêm game khác", ariaLabel: "Tên game khác", maxLength: 40 });
     const people = chips("Bạn là ai", TEAM.map((name) => ({ text: name, name, on: owner === name, pick: () => run(setOwner(name, week)) })));
     people.classList.add("names");
     const save = make("button", { type: "button", className: "save", textContent: "Chốt tuần này", disabled: !N.briefReady(draft) || !owner, onclick: () => run(store(week)) });
@@ -53,19 +52,26 @@ const Pet = (() => {
         ...names.map((name) => ({ text: name, name, on: draft.priority === name, pick: () => set((d) => N.setPriority(d, name)) }))]),
       make("p", { textContent: "3. Thứ tự các game cần làm? Bấm lần lượt, bấm lại để bỏ." }),
       chips("Thứ tự game", names.map((name) => { const at = draft.order.indexOf(name); return { text: at < 0 ? name : `${at + 1}. ${name}`, name, on: at >= 0, pick: () => set((d) => N.toggleGame(d, name)) }; })),
-      make("form", { className: "add", onsubmit: (event) => {
-        event.preventDefault();
-        const name = add.value.trim();
-        if (!name) return;
-        const known = names.find((n) => n.toLowerCase() === name.toLowerCase()) || name;
-        if (known === name) extra = [...extra, name];
-        set((d) => d.order.includes(known) ? d : N.toggleGame(d, known));
-      } }, add, make("button", { textContent: "Thêm" })),
+      editButton(),
       make("p", { textContent: "4. Bạn phải pic chính game nào?" }),
       chips("Game pic chính", names.map((name) => ({ text: name, name, on: draft.main === name, pick: () => set((d) => N.setMain(d, name)) }))),
       make("div", { className: "end" }, save, make("button", { type: "button", className: "later", textContent: "Để sau", onclick: close }), swap()),
       make("p", { className: "pet-note" })
     );
+  }
+
+  const editButton = () => make("button", { type: "button", className: "later", id: "petGames", textContent: "Thêm, sửa game và đối thủ", onclick: () => run(editGames()) });
+  // Mở bảng sửa game ngay trong khung. Game mới được đưa luôn vào thứ tự tuần này, game xoá thì bỏ khỏi câu trả lời.
+  async function editGames() {
+    const week = await load();
+    const answer = () => draft || week.briefs[week.key] || N.EMPTY_BRIEF;
+    const back = () => run(draw().then(() => document.getElementById("petGames")?.focus()));
+    const editor = await GameList.editor({
+      onClose: back,
+      onSave: (name, isNew) => { if (isNew && !answer().order.includes(name)) draft = N.toggleGame(answer(), name); },
+      onRemove: (name) => { const d = answer(); if (d.order.includes(name) || d.priority === name || d.main === name) draft = N.dropGame(d, name); }
+    });
+    bubble(make("strong", { textContent: "Game và đối thủ của bạn" }), editor);
   }
 
   async function setOwner(name, week) {
@@ -86,7 +92,7 @@ const Pet = (() => {
 
   async function draw() {
     const week = await load(), brief = week.briefs[week.key];
-    if (shownWeek !== week.key) { shownWeek = week.key; draft = null; extra = []; }
+    if (shownWeek !== week.key) { shownWeek = week.key; draft = null; }
     toggle.classList.toggle("nameless", !owner);
     toggle.classList.toggle("nudge", N.needsBrief(week.briefs));
     toggle.title = toggle.ariaLabel = brief ? "Xem kế hoạch game tuần này" : "Trả lời 4 câu cho tuần này";
@@ -96,7 +102,7 @@ const Pet = (() => {
     if (!brief || !owner) return edit(); // chưa có tên thì hỏi nốt, bubble mới mất được
     bubble(...[`Người làm: ${owner}`, `Ưu tiên: ${brief.priority || "không có"}`, `Thứ tự: ${brief.order.join(", ")}`, `Bạn pic chính: ${brief.main}`].map((line) => make("div", { textContent: line })),
       make("p", { textContent: "Research và Creative Order đang xếp theo thứ tự này." }),
-      make("div", { className: "end" }, make("button", { type: "button", className: "later", textContent: "Sửa", onclick: edit }), swap()),
+      make("div", { className: "end" }, make("button", { type: "button", className: "later", textContent: "Sửa", onclick: edit }), editButton(), swap()),
       make("p", { className: "pet-note" }));
   }
 

@@ -166,6 +166,7 @@ const WeekFile = (() => {
   async function build(data, onProgress, tab = "all") {
     if (!FILE_NAME[tab]) throw new Error(`Không có tab "${tab}".`);
     if (tab !== "all" && !checklist(data).find((step) => step.tab === tab).has) throw new Error("Phần này tuần này chưa có dữ liệu.");
+    Core.useRivals((await chrome.storage.local.get("rivals")).rivals); // để xếp đúng cả đối thủ của game tự thêm
     const book = new ExcelJS.Workbook(), wants = (name) => tab === "all" || tab === name;
     let failedImages = 0;
     if (wants("research")) failedImages = await Sheet.addResearch(book, { records: Core.table(data.saved, data.brief), date: Core.dateText((data.savedAt || Date.now()) / 1000), summaries: data.summaries }, onProgress);

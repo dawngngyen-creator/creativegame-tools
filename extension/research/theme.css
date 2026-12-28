@@ -64,3 +64,18 @@ body:not(.full) #progress { position: sticky; top: 94px; z-index: 3; box-shadow:
 .saved { margin: 8px 0 0; border-top: 0; }
 #savedApps { display: flex; flex-wrap: wrap; gap: 6px; }
 #savedApps .app { padding-left: 10px; color: var(--ink); border-style: solid; }
+
+/* Bảng thêm, sửa game và đối thủ. */
+#editGames { margin-bottom: 6px; }
+.game-editor .chips { margin-top: 10px; }
+.game-editor .chips .on { border-color: var(--accent); background: var(--accent); color: #fff; }
+.game-editor label { display: block; margin-top: 12px; font-weight: 600; }
+.game-editor label :is(input, textarea) { margin-top: 4px; font-weight: 400; resize: vertical; }
+.game-editor small { display: block; margin-top: 4px; color: var(--soft); }
+.editor-note { margin: 12px 0 0; color: #9a2b10; font-weight: 600; }
+.editor-note.done { color: #0b5a2b; }
+.editor-note:empty { display: none; }
+.game-editor .end { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
+.game-editor .primary { padding: 0 18px; }
+#keepRival { margin-top: 6px; }
+.similar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }

@@ -103,7 +103,7 @@ async function exportWeek(tab) {
   $("weekExport").disabled = true;
   try {
     message("Đang chuẩn bị file…");
-    for (const src of ["lib/countries.js", "core.js", "lib/exceljs.min.js", "sheet.js"]) await loadScript(`research/${src}`);
+    for (const src of ["lib/exceljs.min.js", "sheet.js"]) await loadScript(`research/${src}`);
     const { blob, name, failedImages } = await WeekFile.build(await WeekFile.collect(), message, tab);
     const lost = failedImages ? ` ${failedImages} ảnh không chèn được.` : "";
     try {

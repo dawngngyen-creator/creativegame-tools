@@ -1,10 +1,10 @@
 {
-  "version": "2.6.6",
-  "notes": "Đọc được số có dấu phân cách hàng nghìn trên Axon và bỏ qua dòng thiếu số liệu",
+  "version": "2.6.7",
+  "notes": "Tự thêm, sửa, xoá game và đối thủ ở pet và Research. Sửa lỗi Research bị khoá ở bản 2.6.5 và 2.6.6",
   "files": [
     {
       "path": "app.css",
-      "sha256": "adf62d9a4ebcfbb79fe0f2c0af23d0f258f891d921d666d8e12a6c55d5de6347"
+      "sha256": "1ba877ce94fbd9c3df4071c4c46d44b3e3d9e82448446823027531143bc4c5c8"
     },
     {
       "path": "background.js",
@@ -23,16 +23,20 @@
       "sha256": "18311bd4c9d4ff81ac260f668b92e8e06f704b4ae9e73e3206d65cd521437dd6"
     },
     {
+      "path": "games.js",
+      "sha256": "992e34e9d03f9a11a49b159dab374bb3ce6a77cf928648a7ed3cd9a0105e427a"
+    },
+    {
       "path": "glass.js",
       "sha256": "d0758d023b231d1e7973208d84c05b46eedf06110eca5a46b4c82a1f797e3fde"
     },
     {
       "path": "home.html",
-      "sha256": "5ca90a034eea7a79084a8885a402684130bdbeebcc67f37499210a964b41c038"
+      "sha256": "5dd1d7659a4ae2a81a6aa3328a5c015b19339948a3b755e88ee871e2a4dc5bab"
     },
     {
       "path": "home.js",
-      "sha256": "141276caa029ae3429095d8aa08de3c43710bd8dca735c747ee34b2ec2891261"
+      "sha256": "5047bdc1c07f173d11d8bf677dfa894c0a396d93bbc277b4af845604b21c1fc3"
     },
     {
       "path": "icons/128.png",
@@ -55,8 +59,32 @@
       "sha256": "15436a1a1a805e85db2ec7ac38b65c83389ea998165ad20ea3910e05e134f2a2"
     },
     {
+      "path": "lazy/card.js",
+      "sha256": "ded1274c0102e065648b5bee967f12c8460f48c406dd87152c90af0781a4e747"
+    },
+    {
+      "path": "lazy/clock.js",
+      "sha256": "3c5dcc6839192079617dc6923816d05a1d3b8af820546506241d6d57b6986bc0"
+    },
+    {
+      "path": "lazy/lazy.css",
+      "sha256": "8e01c9f96b1d0d0c938734d3db7db2045de389736fd5a97422adbd5ef16fd912"
+    },
+    {
+      "path": "lazy/plan.js",
+      "sha256": "646f08ccf380bae300a0617b77af3e837e1122a3df1012e9c3b417d538ab80fa"
+    },
+    {
+      "path": "lazy/run.html",
+      "sha256": "12721b479e81ae8e418b5d69e72aed007c304a8cbc1f73bdb564b88b3fa03dc6"
+    },
+    {
+      "path": "lazy/run.js",
+      "sha256": "0f9eb4087f0146dbf95fb8d99b6a0347cf5d489ee56cf9235ef2203ca13b938c"
+    },
+    {
       "path": "manifest.json",
-      "sha256": "18ff2e51b18d26150cfef7dae67fb309fdb104c62df5052362a9d97702180600"
+      "sha256": "42109837d765e293a1930e6d41dd67ccffe37e84da369b76816f73821ffc7b9f"
     },
     {
       "path": "metrics/core.js",
@@ -68,11 +96,11 @@
     },
     {
       "path": "metrics/next.js",
-      "sha256": "bbf0043252dc14fbf6d6eaa2178b99c545b90ac383482c57bb1766bf24edfbe1"
+      "sha256": "52b273f09b162e41e4a151b79e3d065767584fedfce2e6f05bb9af8c23528b39"
     },
     {
       "path": "metrics/panel.js",
-      "sha256": "d7fb0ed422a0e3281f362110c4978144a6bfcfd4294599f29e42863765ab2c49"
+      "sha256": "f2f87f8d1fce70008976ff82dc39a07e48120b016b0b557e1e9ca23f2a4db80f"
     },
     {
       "path": "metrics/scraper.js",
@@ -88,7 +116,7 @@
     },
     {
       "path": "pet.js",
-      "sha256": "306f458efe517de1f3c5c3da71619b2f9d843609d37d3d12429ecf145aa17d79"
+      "sha256": "4cff2f8ad1f82c614cfbc701578957ecf31c4c27996eafefbccdfef05ce9383b"
     },
     {
       "path": "research/ai.js",
@@ -96,7 +124,7 @@
     },
     {
       "path": "research/core.js",
-      "sha256": "5bf475e0f50a2b5bf51862e8ab0440d06ab88667af41973d982d5303ea99b2ff"
+      "sha256": "6e03b38a16f412c7a32142e6f9c6e8f1c3ba27bfbfde1ab94fe750d7bf2a31ca"
     },
     {
       "path": "research/driver.js",
@@ -124,11 +152,11 @@
     },
     {
       "path": "research/panel.html",
-      "sha256": "ab1eb4a2dbc2f064cf72b0ff53868b622879276f7a65394971f6dea1801763b3"
+      "sha256": "deda1adeeb75ff4e296ff49943d9cd2ee17c801af8b632ca38cba21867ede3e2"
     },
     {
       "path": "research/panel.js",
-      "sha256": "60ca439a3c03f5133b216a266fabec6ba7002d4e543b3d69083074010d940031"
+      "sha256": "544a3dff356d4e8d4c504c1e88167627ec5bf8301368225c93fe8915627f7c84"
     },
     {
       "path": "research/sheet.js",
@@ -136,7 +164,7 @@
     },
     {
       "path": "research/theme.css",
-      "sha256": "6c8716c84b1e1fadbaf2ab1aacfa00999b0d50cb7d357c9034e489700ee1cce5"
+      "sha256": "ab1ce2efc2c73c679b30e1143a8f354925cadfe9ed93513e08ae354f4c46d003"
     },
     {
       "path": "update-page.js",
@@ -152,7 +180,7 @@
     },
     {
       "path": "week-file.js",
-      "sha256": "8dd208060a991d5b31b1039da9db0101aed4f259fde4663de65bae41d73f0f2f"
+      "sha256": "b8ef2a0c7f19c0744f0fc5e021de0c8082b5045d0c3ce1c3668d7160bdd33745"
     },
     {
       "path": "worker.html",
@@ -161,30 +189,6 @@
     {
       "path": "worker.js",
       "sha256": "2ee66a48f9e41fb3522aabfc197c2c9ede0dcfba1a32f7084fa8d45329b2982e"
-    },
-    {
-      "path": "lazy/card.js",
-      "sha256": "ded1274c0102e065648b5bee967f12c8460f48c406dd87152c90af0781a4e747"
-    },
-    {
-      "path": "lazy/clock.js",
-      "sha256": "3c5dcc6839192079617dc6923816d05a1d3b8af820546506241d6d57b6986bc0"
-    },
-    {
-      "path": "lazy/lazy.css",
-      "sha256": "8e01c9f96b1d0d0c938734d3db7db2045de389736fd5a97422adbd5ef16fd912"
-    },
-    {
-      "path": "lazy/plan.js",
-      "sha256": "646f08ccf380bae300a0617b77af3e837e1122a3df1012e9c3b417d538ab80fa"
-    },
-    {
-      "path": "lazy/run.html",
-      "sha256": "12721b479e81ae8e418b5d69e72aed007c304a8cbc1f73bdb564b88b3fa03dc6"
-    },
-    {
-      "path": "lazy/run.js",
-      "sha256": "0f9eb4087f0146dbf95fb8d99b6a0347cf5d489ee56cf9235ef2203ca13b938c"
     }
   ]
 }

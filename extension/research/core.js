@@ -65,6 +65,8 @@ const Core = (() => {
 
   // Đối thủ lưu sẵn: names là các tên khác của cùng app (App Store và Google Play hay đặt khác nhau).
   const namesOf = ({ name, names = [] }) => [name, ...names];
+  const sameName = (a, b) => normalize(a) === normalize(b), hasLetters = (text) => normalize(text) !== "";
+  const hasName = (saved, name) => namesOf(saved).some((n) => sameName(n, name));
   const startsLike = (saved, name) => namesOf(saved).some((n) => normalize(name).startsWith(normalize(n)));
   // Lấy app trùng đúng tên, ưu tiên đúng studio rồi tới bản chạy nhiều quảng cáo nhất. Tên chỉ giống phần đầu thì phải đúng studio mới nhận.
   function exactApp(apps, saved) {
@@ -563,7 +565,7 @@ const Core = (() => {
   // Thứ tự dòng trong bảng: gom theo app và phần, trong nhóm thì impression cao đứng trước.
   // Đối thủ của từng game, chọn game là tự thêm. games: đối thủ này để tham khảo cho game nào của team.
   const SAND = ["Sand Bus", "Bus Sand 2"], BUS = ["Bus Traffic"], TIDY = ["Tidy Sort"], CARD = ["Card Fall"];
-  const SAVED_APPS = [
+  const DEFAULT_APPS = [
     { name: "Sand Bus Traffic : Bus Puzzle", games: SAND }, { name: "Jam Bus:Sandfall", studios: ["Nova Games Technology Limited"], games: SAND },
     { name: "Sandy Bus: Masterpiece", names: ["Sandy Bus: ASMR Masterpiece"], studios: ["Hyper Surfer Games", "Finger Rush Limited"], games: SAND },
     { name: "Bus Traffic Fever!", games: BUS }, { name: "Bus Fever Party!", games: BUS }, { name: "Bus Crowd - Traffic Jam", games: BUS },
@@ -573,13 +575,26 @@ const Core = (() => {
     { name: "Catedrop: Card Puzzle", studios: ["GOODROID,Inc."], games: CARD }, { name: "Cardegory: Picture Sort Tiles", studios: ["ZenEcho Studio", "Glee Gate Limited"], games: CARD },
     { name: "Cardrop: Sort & Match", studios: ["Iridium Mobile Team", "One Dot Mobile Limited"], games: CARD }
   ];
-  const SAVED_GAMES = [...new Set(SAVED_APPS.flatMap((s) => s.games))];
+  const DEFAULT_GAMES = [...new Set(DEFAULT_APPS.flatMap((s) => s.games))];
+  const SAVED_APPS = [...DEFAULT_APPS], SAVED_GAMES = [...DEFAULT_GAMES];
+  // Áp danh sách người dùng tự sửa (games.js) lên danh sách mặc định. Đổi ngay trong hai mảng trên để mọi nơi đang dùng đều thấy.
+  function useRivals(rivals = {}) {
+    const apps = DEFAULT_APPS.map((s) => ({ ...s, games: s.games.filter((game) => !Object.hasOwn(rivals, game)) }));
+    for (const [game, names] of Object.entries(rivals)) for (const name of names || []) {
+      const known = apps.find((s) => hasName(s, name));
+      if (known) known.games = [...new Set([...known.games, game])];
+      else apps.push({ name, games: [game], own: true });
+    }
+    SAVED_APPS.splice(0, Infinity, ...apps.filter((s) => s.games.length));
+    SAVED_GAMES.splice(0, Infinity, ...new Set([...DEFAULT_GAMES, ...Object.keys(rivals)].filter((game) => rivals[game] !== null)));
+  }
   // Kế hoạch game chốt với pet cho tuần này. Tuần không dùng pet thì không có, mọi thứ giữ thứ tự mặc định.
   function briefOf(briefs, now = new Date()) {
     const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7);
     return briefs?.[monday.toLocaleDateString("sv-SE")] || null;
   }
-  const gamesOfApp = (name) => SAVED_APPS.find((s) => startsLike(s, name))?.games || [];
+  // App tự thêm phải trùng đúng tên, vì tên ngắn như "Bus" sẽ khớp nhầm phần đầu của nhiều app.
+  const gamesOfApp = (name) => (SAVED_APPS.find((s) => hasName(s, name)) || SAVED_APPS.find((s) => !s.own && startsLike(s, name)))?.games || [];
   // Đối thủ của game đứng trước thì lên trước; app chưa biết thuộc game nào nằm cuối, giữ nguyên thứ tự.
   function byBrief(items, brief) {
     if (!brief) return items;
@@ -676,7 +691,7 @@ const Core = (() => {
     }).join("\n");
   }
 
-  return { SAVED_APPS, SAVED_GAMES, namesOf, briefOf, gamesOfApp, byBrief, exactApp, signal, HOOK_TYPES, hookTypes, sheetPicks, SHEET_SECTIONS, SHEET_PICKS, assetId, diversifyWeekly, conciseText, emphasisParts, compactBullets, balanceWeekly, seasonalCalendar, weeklyRows, weekKey, sameWeeklyAsset, angles, observedAge, observation, COLUMNS, SECTIONS, groupApps, appOf, shortName, pick, toRecord, toRow, toTsv, toHtml, aiContent, inherit, table, groupKey, groups, summary, suggest, lifeText, reason, unique, order, insights, prompt, fileName, detailUrl, dateText, compact };
+  return { useRivals, sameName, hasLetters, SAVED_APPS, SAVED_GAMES, namesOf, briefOf, gamesOfApp, byBrief, exactApp, signal, HOOK_TYPES, hookTypes, sheetPicks, SHEET_SECTIONS, SHEET_PICKS, assetId, diversifyWeekly, conciseText, emphasisParts, compactBullets, balanceWeekly, seasonalCalendar, weeklyRows, weekKey, sameWeeklyAsset, angles, observedAge, observation, COLUMNS, SECTIONS, groupApps, appOf, shortName, pick, toRecord, toRow, toTsv, toHtml, aiContent, inherit, table, groupKey, groups, summary, suggest, lifeText, reason, unique, order, insights, prompt, fileName, detailUrl, dateText, compact };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 

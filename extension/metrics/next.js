@@ -228,6 +228,8 @@
   // Pic chính mà chưa có trong danh sách thì chen ngay sau game ưu tiên. Đã xếp rồi thì giữ đúng chỗ người dùng xếp.
   const setMain = (b, name) => ({ ...b, main: name, order: b.order.includes(name) ? b.order : b.priority ? [b.priority, name, ...b.order.filter((g) => g !== b.priority)] : [name, ...b.order] });
   // Bỏ một game khỏi danh sách thì nó cũng thôi là ưu tiên hay pic chính, phải chọn lại.
+  // Game bị xoá khỏi danh sách thì câu trả lời nào đang chọn nó phải chọn lại.
+  const dropGame = (b, name) => ({ priority: b.priority === name ? null : b.priority, main: b.main === name ? null : b.main, order: b.order.filter((g) => g !== name) });
   const toggleGame = (b, name) => !b.order.includes(name) ? { ...b, order: [...b.order, name] }
     : { priority: b.priority === name ? null : b.priority, main: b.main === name ? null : b.main, order: b.order.filter((g) => g !== name) };
 
@@ -248,5 +250,5 @@
     return left > 60 ? `Còn khoảng ${Math.ceil(left / 60)} phút` : `Còn khoảng ${Math.ceil(left / 5) * 5} giây`;
   }
 
-  globalThis.MgisNext = { timeLeft, needsBrief, EMPTY_BRIEF, briefReady, setPriority, setMain, toggleGame, rankGames, rankPlans, briefLeft, briefTag, briefFocus, OTHER_GAME, PLAN_HEAD, monday, weekLabel, checkPlan, planCells, planHtml, planTsv, shotRows, aiRows, REPORT_COLUMNS, snapshot, reportBlocks, STATUSES, defaultDeadline, peopleOf, reportHtml, aiInput, checkAnswer, toLines };
+  globalThis.MgisNext = { timeLeft, needsBrief, EMPTY_BRIEF, briefReady, setPriority, setMain, toggleGame, dropGame, rankGames, rankPlans, briefLeft, briefTag, briefFocus, OTHER_GAME, PLAN_HEAD, monday, weekLabel, checkPlan, planCells, planHtml, planTsv, shotRows, aiRows, REPORT_COLUMNS, snapshot, reportBlocks, STATUSES, defaultDeadline, peopleOf, reportHtml, aiInput, checkAnswer, toLines };
 })();

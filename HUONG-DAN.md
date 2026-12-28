@@ -30,7 +30,19 @@ Pet nằm ở góc màn hình chính. Có 20 bạn, mỗi máy mở lần đầu
 
 Pet che mất chỗ nào thì kéo nó đi chỗ khác trên màn hình chính, lần sau mở lại vẫn ở đó.
 
-Chốt xong, Research đưa đối thủ của game đứng trước lên trước (cả chỗ chọn app, bảng tuần và file xuất), còn Creative Order xếp game theo thứ tự này. Tuần nào không dùng pet thì giữ thứ tự mặc định. Nút của tab chỉ chuyển xanh khi đủ các game đã chốt. Game gõ thêm mà chưa khai trong **Sửa game** thì chưa đọc số được nên không tính.
+Chốt xong, Research đưa đối thủ của game đứng trước lên trước (cả chỗ chọn app, bảng tuần và file xuất), còn Creative Order xếp game theo thứ tự này. Tuần nào không dùng pet thì giữ thứ tự mặc định. Nút của tab chỉ chuyển xanh khi đủ các game đã chốt. Game mới mà chưa khai mã file và tên app trên MGIS thì chưa đọc số được nên không tính.
+
+## Thêm game mới và đối thủ
+
+Được phân game mới thì bấm vào pet, chọn **Thêm, sửa game và đối thủ** (trong Research cũng có nút này):
+
+1. Bấm **+ Game mới**, nhập tên game và các đối thủ, mỗi dòng một app, gõ tên như trên store.
+2. Có mã trong tên file (ví dụ ISB) và tên app trên MGIS thì nhập luôn để lấy được số. Chưa có thì bỏ trống, khai sau cũng được.
+3. Bấm **Thêm game**. Game có ngay ở pet, Research và bảng chỉ số (nếu đã khai mã).
+
+Bấm vào một game có sẵn để thêm, bớt đối thủ hoặc xoá game đó. Đối thủ gõ chưa đúng hẳn tên thì khi chọn game, Research đưa ra vài app gần giống để bấm chọn, rồi nhớ luôn tên đúng. App tìm lẻ ở ô **Thêm đối thủ khác** cũng lưu được vào một game bằng một lần bấm.
+
+Danh sách này lưu riêng trên máy của từng người.
 
 ## Mỗi tuần ra một file 3 tab
 
