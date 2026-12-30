@@ -547,6 +547,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     const cards = Object.entries(plans).map(([game, p]) => {
       const cells = N.planCells(game, p), list = el('dl');
       [1, 2, 3, 5, 9].filter((i) => cells[i]).forEach((i) => list.append(el('dt', { textContent: N.PLAN_HEAD[i + 1] }), el('dd', { textContent: cells[i] })));
+      if (p.next?.length) list.append(el('dt', { textContent: 'Dự định tuần sau' }), el('dd', { textContent: p.next.map((n) => `- ${n.name}${n.when ? `. Làm khi: ${n.when}` : ''}`).join('\n') }));
       // Sửa ngay tại đây, không phải lập lại bằng AI.
       const patch = async (change) => { const now = await plansOf(); await chrome.storage.local.set({ plans: { ...now, [week]: { ...now[week], [game]: { ...now[week][game], ...change } } } }); };
       const people = el('input', { value: p.people || '', placeholder: 'Chưa có người làm', onchange: (e) => report(patch({ people: e.target.value.trim() })) });

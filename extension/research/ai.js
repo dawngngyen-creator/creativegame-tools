@@ -219,7 +219,7 @@ Mô tả bố cục, chủ thể, tương phản, chuyển động camera, thứ
     const items = records.map((r, i) => `${i + 1}. ${r.media}, "${r.content}", ${r.impression} impression, ${r.days} ngày, ra ngày ${r.firstSeenText}, ${r.running ? "còn chạy" : "đã dừng"}.\n${r.creativeContent}\nNhận xét:\n${r.note || ""}`);
     const instruction = `${STYLE}
 
-Viết cột Tổng kết cho một nhóm creative của cùng đối thủ: 3 đến 5 ý, mỗi ý tối đa 45 từ. Nêu điểm lặp lại giữa các creative, khác biệt giữa creative còn chạy và đã dừng, hướng chủ đề, vật lý, màu sắc, và một ý team nên thử. Mỗi ý phải dựa vào creative cụ thể, ghi số thứ tự trong ngoặc, ví dụ (1, 3). Dữ liệu quá ít để kết luận thì nói rõ. Không tự thêm dấu gạch đầu dòng.`;
+Viết cột Tổng kết cho một nhóm creative của cùng đối thủ: 3 đến 5 ý, mỗi ý tối đa 45 từ. Ý đầu tiên là kết luận quan trọng nhất, tối đa 20 từ, đọc riêng vẫn hiểu, vì quản lý chỉ đọc ý đó. Các ý sau nêu điểm lặp lại giữa các creative, khác biệt giữa creative còn chạy và đã dừng, hướng chủ đề, vật lý, màu sắc, và một ý team nên thử. Mỗi ý phải dựa vào creative cụ thể, ghi số thứ tự trong ngoặc, ví dụ (1, 3). Dữ liệu quá ít để kết luận thì nói rõ. Không tự thêm dấu gạch đầu dòng.`;
     const { points } = await withRetry(() => generate(access, instruction, [{ type: "text", text: `Đối thủ: ${appName}\n${facts}\n\n${items.join("\n\n")}` }], SUMMARY_SCHEMA), isStopped);
     return points.map((p) => `- ${p}`).join("\n");
   }
@@ -304,10 +304,11 @@ ${input.own.length ? "" : `Game này MỚI, team chưa có số nào ("own" tr�
 "strategy": 3 đến 5 ý, mỗi ý tối đa 25 từ. Nói rõ chia mấy hướng, mỗi hướng bao nhiêu phần trăm số lượng, giữ gì từ creative đang thắng, bỏ gì từ creative đang thua, học gì từ đối thủ. Dạng "Focus ingame..., follow <creative hoặc đối thủ> về <visual, hook, độ khó>". Chỉ nhắc tên app và creative có trong dữ liệu. Chỉ có số AppLovin nên không kết luận về network khác.
 Viết gọn như người trong team ghi sheet, ví dụ giọng: "Creative đánh tệp ads: follow <app đối thủ> về visual và màu sắc", "Pack 1: Làm theo ingame, dễ", "Pack 2: Làm theo ingame, khó", "Pack 3: Đồ ngọt (donut, cake, ice cream)".
 "packs": 2 đến 4 pack, tổng video và pla của các pack đúng bằng quantity. "name" là hướng của pack, tối đa 15 từ. "detail" là điều cần làm khác biệt trong pack, tối đa 20 từ. "items" là 3 đến 6 creative cụ thể để người làm bắt tay vào ngay, mỗi mục tối đa 16 từ, ghi rõ theme hoặc vật thể, độ khó hay bố cục (ví dụ "Thỏ trắng 3D, nền hồng, xe xếp dọc, dễ"); không lặp giữa các pack, không trùng theme đã có trong "own" trừ khi ghi rõ đổi gì. "hook" là 3 giây đầu của pack, tối đa 18 từ. "why" là căn cứ có số hoặc tên mẫu, tối đa 20 từ.
-"note": tối đa 4 ý cần người trong team chuẩn bị, quyết hoặc kiểm tra (asset, art, số cần chờ), mỗi ý tối đa 18 từ. Không nêu tên người, không tự đặt deadline. Không có thì để rỗng.`;
+"note": tối đa 4 ý cần người trong team chuẩn bị, quyết hoặc kiểm tra (asset, art, số cần chờ), mỗi ý tối đa 18 từ. Không nêu tên người, không tự đặt deadline. Không có thì để rỗng.
+"next_week": 1 đến 3 việc dự định làm TUẦN SAU cho game này, xếp theo thứ tự nên làm, để quản lý biết trước. "name" là việc sẽ làm, tối đa 15 từ, nối tiếp từ pack tuần này hoặc hướng chưa kịp làm. "when" là điều kiện để làm, tối đa 18 từ, nói rõ chờ số nào hay asset nào. Đây là dự kiến: không ghi số lượng, không hứa kết quả. "next" trong "previous_plan" là dự định ghi từ kỳ trước: việc nào số liệu cho thấy đã đủ điều kiện thì đưa vào pack tuần này, không thì bỏ.`;
     const text = { type: "string" }, count = { type: "integer" };
     const object = (properties) => ({ type: "object", properties, required: Object.keys(properties) });
-    const schema = object({ goal: list, strategy: list, packs: { type: "array", items: object({ name: text, detail: text, items: list, hook: text, why: text, video: count, pla: count }) }, note: list });
+    const schema = object({ goal: list, strategy: list, packs: { type: "array", items: object({ name: text, detail: text, items: list, hook: text, why: text, video: count, pla: count }) }, note: list, next_week: { type: "array", items: object({ name: text, when: text }) } });
     const content = [{ type: "text", text: JSON.stringify(input) },
       ...images.flatMap(({ id, image }) => [{ type: "text", text: `Ảnh của ID ${id}:` }, { type: "image_url", image_url: { url: image } }])];
     return withRetry(() => generate({ ...access, deep: true }, instruction, content, schema), isStopped);

@@ -1,6 +1,6 @@
 {
-  "version": "2.6.10",
-  "notes": "Thiếu file cập nhật thì các tính năng khác vẫn chạy bình thường, kèm báo tên file thiếu",
+  "version": "2.6.11",
+  "notes": "Tab Research Creative thành một trang dễ đọc: tuần này làm gì, bao nhiêu, vì sao, và dự định tuần sau. Số liệu chi tiết nằm ở tab riêng",
   "files": [
     {
       "path": "app.css",
@@ -40,7 +40,7 @@
     },
     {
       "path": "home.js",
-      "sha256": "64f8b22093e3ddaba674e232c9186f9834b4b94dfbcf94a13544a5b3811b3360"
+      "sha256": "f6d9df56ab70d8cb558e50ccb05995c1d01357336b37b109fbec38d6a1aa7d9f"
     },
     {
       "path": "icons/128.png",
@@ -80,7 +80,7 @@
     },
     {
       "path": "lazy/run.html",
-      "sha256": "12721b479e81ae8e418b5d69e72aed007c304a8cbc1f73bdb564b88b3fa03dc6"
+      "sha256": "b65e551cda6e403d6deb7f06e76de9cdaeb721ff3ae5b870d9025dc48cd05e0f"
     },
     {
       "path": "lazy/run.js",
@@ -88,7 +88,7 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "8945d5f558699e033d69f9324554bfd556f11dcd43875312f9da46fcc0663258"
+      "sha256": "bc10a76bd38f439e7adc3c7e46773dd623c9a3f1120e1b409d5b37c9e81aea27"
     },
     {
       "path": "metrics/core.js",
@@ -100,11 +100,11 @@
     },
     {
       "path": "metrics/next.js",
-      "sha256": "b260a306bf565d1ebf9e57a188ebcdf072cdb86a2adfe27da7b0f56693eef397"
+      "sha256": "39440ea7db9bf3934c1f23ba759f5953ad67983631d2a0077eda3a001926cd23"
     },
     {
       "path": "metrics/panel.js",
-      "sha256": "52fc7a34b3b4be503b8326db6fa1cc2e858c0e032048b73c7937014c29fe93d2"
+      "sha256": "40c6bc35dc3efabab1af86af066457152340048c95cfc96d1fec3f62e52e4da3"
     },
     {
       "path": "metrics/scraper.js",
@@ -128,7 +128,7 @@
     },
     {
       "path": "research/ai.js",
-      "sha256": "f876c29b1303a7c3e715e42195ace2720bca6447bd8d7c3249263d2940bcb987"
+      "sha256": "fce3e1ee69fdc82c7264f97ce438dbda9dca17c11022a1e3f3113908f1dfb02e"
     },
     {
       "path": "research/core.js",
@@ -155,6 +155,10 @@
       "sha256": "7e49da68588e250dbb8bba190d2caa8ab3787cc0284bda1d8b2f805c4df742c9"
     },
     {
+      "path": "research/overview.js",
+      "sha256": "a99611405ba8df37eebaff158680941372439e5bb11710034335296670fb08af"
+    },
+    {
       "path": "research/panel.css",
       "sha256": "756db99937fa48f454534cb5f04f3dcc319b5ac1045fa38d9dabfab48bfe9778"
     },
@@ -164,11 +168,11 @@
     },
     {
       "path": "research/panel.js",
-      "sha256": "acc01c38f9526ca30d46f35819d17dfdeb64e9f64aedb35bf1cad9c310bd4da9"
+      "sha256": "e6413569ebb9babb1c6a98a1003dae5223271a0f1de291b453c0076e43a2fea5"
     },
     {
       "path": "research/sheet.js",
-      "sha256": "c781786c4884e89db81b3e0ec96fb70ab5a385fe57aea20a11caf18426eeea2e"
+      "sha256": "92fdef7c2426583fb84150c4ba893b0e356d08779606422c4316524e891ac95f"
     },
     {
       "path": "research/theme.css",
@@ -188,7 +192,7 @@
     },
     {
       "path": "week-file.js",
-      "sha256": "268a7d3bee04f4962257942e46a3d6ac265a5d01f4244dee05d61c2f06f73f39"
+      "sha256": "ce66dd1cdb92138aad24f13cb9f92b5f97593499681bb647f04603f7cb4d8d0c"
     },
     {
       "path": "worker.html",

@@ -1,4 +1,4 @@
-// File của tuần: một Excel gồm 3 tab Research Creative, Creative Order, Báo cáo creative. Mở bằng Google Sheets được.
+// File của tuần: một Excel gồm 3 tab Research Creative, Creative Order, Báo cáo creative, và tab Chi tiết đối thủ ở cuối để tra số. Mở bằng Google Sheets được.
 const WeekFile = (() => {
   const N = globalThis.MgisNext;
   const line = { style: "thin", color: { argb: "FFD0D5DD" } }, BORDER = { top: line, left: line, bottom: line, right: line };
@@ -12,13 +12,13 @@ const WeekFile = (() => {
 
   // Những gì đã có cho tuần này. Creative Order lấy cả tuần sau nếu đã lập sớm.
   async function collect(now = new Date()) {
-    const stored = await chrome.storage.local.get(["saved", "summaries", "savedAt", "plans", "reports", "briefs", "games", "rivals", "userName"]);
+    const stored = await chrome.storage.local.get(["saved", "summaries", "savedAt", "plans", "reports", "briefs", "games", "rivals", "userName", "directions"]);
     const week = dayKey(N.monday(now)), brief = stored.briefs?.[week];
     const plans = Object.entries(stored.plans || {}).filter(([key, games]) => key >= week && Object.keys(games).length).sort(([a], [b]) => a.localeCompare(b))
       .map(([key, games]) => [key, N.rankPlans(games, stored.briefs?.[key])]);
     const games = globalThis.MgisCore.gamesOf(stored.games).map((g) => g.name);
     return {
-      week, label: N.weekLabel(N.monday(now)), userName: stored.userName || "", saved: stored.saved || [], summaries: stored.summaries || {}, savedAt: stored.savedAt,
+      week, label: N.weekLabel(N.monday(now)), userName: stored.userName || "", saved: stored.saved || [], summaries: stored.summaries || {}, savedAt: stored.savedAt, directions: stored.directions || {},
       stale: Boolean(stored.savedAt) && dayKey(N.monday(new Date(stored.savedAt))) < week,
       brief, games, gone: N.goneGames(games, stored.rivals),
       plans, reports: Object.entries(N.rankPlans(stored.reports?.[week] || {}, brief))
@@ -169,11 +169,13 @@ const WeekFile = (() => {
     if (tab !== "all" && !checklist(data).find((step) => step.tab === tab).has) throw new Error("Phần này tuần này chưa có dữ liệu.");
     Core.useRivals((await chrome.storage.local.get("rivals")).rivals); // để xếp đúng cả đối thủ của game tự thêm
     const book = new ExcelJS.Workbook(), wants = (name) => tab === "all" || tab === name;
-    let failedImages = 0;
-    if (wants("research")) failedImages = await Sheet.addResearch(book, { records: Core.table(data.saved, data.brief), date: Core.dateText((data.savedAt || Date.now()) / 1000), summaries: data.summaries }, onProgress);
+    const research = { records: Core.table(data.saved, data.brief), date: Core.dateText((data.savedAt || Date.now()) / 1000), summaries: data.summaries };
+    const { images, failedImages } = wants("research") ? await Sheet.loadAll(research, onProgress) : { failedImages: 0 };
+    if (wants("research")) Overview.draw(book, data, research.records, images, Sheet.addImage);
     onProgress("Đang ghép bảng");
     if (wants("order")) orderSheet(book, data);
     if (wants("report")) await reportSheet(book, data.label, data.reports);
+    if (wants("research") && research.records.length) Sheet.researchSheet(book, research, images); // để cuối, chỉ mở khi cần tra số
     await memorySheet(book, data);
     const buffer = await book.xlsx.writeBuffer();
     const owner = data.userName.replace(/[\\/:*?"<>|]/g, " ").trim(); // các ký tự Windows không cho đặt tên file

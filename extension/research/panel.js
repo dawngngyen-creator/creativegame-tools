@@ -1,5 +1,5 @@
 // Giao diện: Làm bảng -> Bảng tuần, và Chọn mẫu khi muốn tự chọn. Chạy ở thanh bên hoặc toàn màn hình, điều khiển tab SocialPeta cùng cửa sổ.
-const VERSION = "2.6.10"; // phải trùng manifest.json, có test kiểm
+const VERSION = "2.6.11"; // phải trùng manifest.json, có test kiểm
 const SITE = "https://socialpeta.com/";
 const LIST_URL = `${SITE}modules/creative/display-ads`;
 const FULL = new URLSearchParams(location.search).has("full");
@@ -1364,8 +1364,8 @@ function drawCounts() {
   }
   const item = (title, text, action) => el("button", { type: "button", disabled: busy, onclick: () => { menu.open = false; action(); } }, el("b", { textContent: title }), el("small", { textContent: text }));
   const menu = el("details", { className: "menu" }, el("summary", { textContent: waiting.length ? "Xuất bảng" : "Xuất kiểu khác" }), el("div", {},
-    item("File Excel", "Chỉ tab Research, có ảnh REF", exportExcel),
-    item("File tuần 3 tab", "Gộp cả Creative Order và Báo cáo", async () => { await flush(); location.href = "../home.html?export=all"; }),
+    item("File Excel", "Bảng chi tiết từng mẫu, có ảnh REF", exportExcel),
+    item("File tuần 3 tab", "Có trang kế hoạch để gửi quản lý", async () => { await flush(); location.href = "../home.html?export=all"; }),
     item("Prompt viết kịch bản", "Dán vào Gemini hoặc ChatGPT kèm video", copyPrompt),
     item("Tải file gốc", "Video, ảnh, playable về máy", downloadFiles)));
   $("actions").replaceChildren(line(waiting.length ? `${count} creative, ${waiting.length} chưa phân tích` : `${count} creative`),

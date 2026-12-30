@@ -107,7 +107,7 @@
     };
     const block = (group, title) => {
       const rows = themes.filter((t) => groupOf(t) === group).map(toRow);
-      return { kind: "sub", title: title(rows.length), rows };
+      return { kind: "sub", group, title: title(rows.length), rows };
     };
     return [
       { kind: "game", title: [`${report.game}${report.mine ? " · Creative của tôi" : ""} · ${report.rangeLabel}`, ...TYPES.map(count).filter(Boolean)].join("\n"), rows: [] },
@@ -202,6 +202,7 @@
     const split = total("video") === quantity.video && total("pla") === quantity.pla;
     const goals = [...new Set([goal, ...clean([].concat(answer.goal || []))].filter(Boolean))].slice(0, 3);
     return { goals, strategy, quantity, split, note: clean(answer.note).slice(0, 4),
+      next: (answer.next_week || []).filter((n) => n?.name).slice(0, 3).map(({ name, when }) => ({ name, when: when || "" })),
       packs: packs.map(({ name, detail, why, video, pla, items, hook }) => ({ name, detail, why, video, pla, items: clean(items).slice(0, 8), hook: hook || "" })) };
   }
 

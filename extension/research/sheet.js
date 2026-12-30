@@ -1,4 +1,4 @@
-// Xuất Excel theo bố cục tab "Research Creative": tiêu đề 2 tầng, ảnh REF, dropdown, hai phần mỗi game.
+// Bảng đầy đủ của từng mẫu đối thủ, tab "Chi tiết đối thủ": tiêu đề 2 tầng, ảnh REF, dropdown, hai phần mỗi game.
 const Sheet = (() => {
   const IMAGE_HEIGHT = 220, IMAGE_WIDTH = 165, ROW_POINTS = 200;
   const SHOT_WIDTH = 350, SHOT_HEIGHT = 145;
@@ -34,11 +34,13 @@ const Sheet = (() => {
     return { buffer: await blob.arrayBuffer(), width: Math.round(width * fit), height: Math.round(height * fit) };
   }
 
-  function addImage(book, sheet, image, row, column) {
+  // box: khung nhỏ hơn thì thu ảnh lại cho vừa.
+  function addImage(book, sheet, image, row, column, box = image) {
+    const fit = Math.min(1, box.width / image.width, box.height / image.height);
     const id = book.addImage({ buffer: image.buffer, extension: "jpeg" });
     sheet.addImage(id, {
       tl: { col: column - 1 + 0.04, row: row - 1 + 0.03 },
-      ext: { width: image.width, height: image.height },
+      ext: { width: Math.round(image.width * fit), height: Math.round(image.height * fit) },
       editAs: "oneCell"
     });
   }
@@ -70,7 +72,7 @@ const Sheet = (() => {
   }
 
   function researchSheet(book, run, images) {
-    const sheet = book.addWorksheet("Research Creative", { views: [{ state: "frozen", xSplit: 2, ySplit: 2 }] });
+    const sheet = book.addWorksheet("Chi tiết đối thủ", { views: [{ state: "frozen", xSplit: 2, ySplit: 2 }] });
     header(sheet);
     let row = 3;
     for (const game of new Set(run.records.map((r) => r.game))) for (const section of Object.keys(Core.SECTIONS)) {
@@ -134,7 +136,7 @@ const Sheet = (() => {
     });
   }
 
-  // Thêm tab Research vào một file có sẵn; trả về số ảnh không chèn được và các ảnh đã tải.
+  // Tải mọi ảnh một lần, dùng chung cho các tab.
   async function loadAll(run, onProgress) {
     const urls = [...new Set(run.records.flatMap((r) => [r.image, r.shot]).filter(Boolean))];
     const images = new Map();
@@ -151,12 +153,6 @@ const Sheet = (() => {
     return { images, failedImages };
   }
 
-  async function addResearch(book, run, onProgress) {
-    const { images, failedImages } = await loadAll(run, onProgress);
-    researchSheet(book, run, images);
-    return failedImages;
-  }
-
   async function build(run, onProgress = () => {}) {
     const { images, failedImages } = await loadAll(run, onProgress), book = new ExcelJS.Workbook();
     researchSheet(book, run, images);
@@ -164,5 +160,5 @@ const Sheet = (() => {
     return { buffer: await book.xlsx.writeBuffer(), failedImages };
   }
 
-  return { build, addResearch };
+  return { build, loadAll, researchSheet, addImage };
 })();
