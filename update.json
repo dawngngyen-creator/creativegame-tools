@@ -1,14 +1,22 @@
 {
-  "version": "2.6.11",
-  "notes": "Tab Research Creative thành một trang dễ đọc: tuần này làm gì, bao nhiêu, vì sao, và dự định tuần sau. Số liệu chi tiết nằm ở tab riêng",
+  "version": "2.6.12",
+  "notes": "Tuần cũ tự lưu lên Drive. Mỗi tuần một hướng khác: AI đọc kế hoạch 8 tuần trước, pack trùng thì làm lại. Mẫu đối thủ cũ vẫn chạy rất mạnh được giữ lại để khai thác cách mới",
   "files": [
     {
       "path": "app.css",
-      "sha256": "71dc71a9d3cdbd1a27a7eca973152c5f3c5b03fb836bdcddad3d85930f7d0a91"
+      "sha256": "312be2eee1805e55a57b63fa26a9c523187d168099fb62ad0beb510ad98adb7b"
+    },
+    {
+      "path": "autosave.html",
+      "sha256": "6462eab0179ce2927efcbecc10354a57921fd1eb1a49ad7684965288a161599a"
+    },
+    {
+      "path": "autosave.js",
+      "sha256": "a3a47202b37065e7045088297c723e7ee4ebe791958d6fdc8dad0bf8a21680b8"
     },
     {
       "path": "background.js",
-      "sha256": "cfac3c3e7e8a62b43a708c42679f0b99a8fad801ad2bfc1bd5ac705ae2d573a8"
+      "sha256": "815fae414322f9b120c948e72a249183006a5503181f81fc15e39f199900d67b"
     },
     {
       "path": "bg.svg",
@@ -24,7 +32,7 @@
     },
     {
       "path": "drive.js",
-      "sha256": "18311bd4c9d4ff81ac260f668b92e8e06f704b4ae9e73e3206d65cd521437dd6"
+      "sha256": "e36adc8e54bccfd6ccd732c0ca99eb2f25c4310f368c2aec9ed91b40a2f6d884"
     },
     {
       "path": "games.js",
@@ -36,11 +44,11 @@
     },
     {
       "path": "home.html",
-      "sha256": "59adcd1dc863a62feb80827eee20a5aa0f1224a5963a250869a3a3e7fbcef0db"
+      "sha256": "62a06d6f5650603a90dfb7aee242e687f9c61259a91420c8bca0d264156d5b19"
     },
     {
       "path": "home.js",
-      "sha256": "f6d9df56ab70d8cb558e50ccb05995c1d01357336b37b109fbec38d6a1aa7d9f"
+      "sha256": "18401ec1171bfb4b0b73fe357f4e0944b2e98443e8db0564d56685a3eebbb9dd"
     },
     {
       "path": "icons/128.png",
@@ -84,11 +92,11 @@
     },
     {
       "path": "lazy/run.js",
-      "sha256": "0f9eb4087f0146dbf95fb8d99b6a0347cf5d489ee56cf9235ef2203ca13b938c"
+      "sha256": "3b81696bacdd71475cfa9108064ced606e4cc7005b678512b5995894b8dbce81"
     },
     {
       "path": "manifest.json",
-      "sha256": "bc10a76bd38f439e7adc3c7e46773dd623c9a3f1120e1b409d5b37c9e81aea27"
+      "sha256": "23caca75ffdc54e237ad7cfca835e107ae3bcca12cebde1b551c0bd38271eadc"
     },
     {
       "path": "metrics/core.js",
@@ -100,11 +108,11 @@
     },
     {
       "path": "metrics/next.js",
-      "sha256": "39440ea7db9bf3934c1f23ba759f5953ad67983631d2a0077eda3a001926cd23"
+      "sha256": "14f24afde55e703df53387720bcf08fce97b8cbf65dda9ebe33d63a49531ed92"
     },
     {
       "path": "metrics/panel.js",
-      "sha256": "40c6bc35dc3efabab1af86af066457152340048c95cfc96d1fec3f62e52e4da3"
+      "sha256": "f218c9857e2ebf4c75224fc8c9712ca750cbddbb5b673af0fe7df62b923153c4"
     },
     {
       "path": "metrics/scraper.js",
@@ -128,11 +136,11 @@
     },
     {
       "path": "research/ai.js",
-      "sha256": "fce3e1ee69fdc82c7264f97ce438dbda9dca17c11022a1e3f3113908f1dfb02e"
+      "sha256": "1d30261e0ae60e4362a128ed9af939ecdee65a57957878cc397e273b24b27f3e"
     },
     {
       "path": "research/core.js",
-      "sha256": "220578d3cef7365cffdf979c5a49619bbec5625229a79e9e142e4eaa0fb315ac"
+      "sha256": "075c0a7bfdf87a41770a1b083d4ceebb06d2aa11a588b853778e6de38d861064"
     },
     {
       "path": "research/driver.js",
@@ -156,7 +164,7 @@
     },
     {
       "path": "research/overview.js",
-      "sha256": "a99611405ba8df37eebaff158680941372439e5bb11710034335296670fb08af"
+      "sha256": "7b2eea3172845034a6dee80f3eeb9765f700466e4295ccd54a882858053d3613"
     },
     {
       "path": "research/panel.css",
@@ -168,7 +176,7 @@
     },
     {
       "path": "research/panel.js",
-      "sha256": "e6413569ebb9babb1c6a98a1003dae5223271a0f1de291b453c0076e43a2fea5"
+      "sha256": "8f0c239b715630dcb953d6e00c0375fc490f4ce29e06d423b52576d630390cd1"
     },
     {
       "path": "research/sheet.js",
@@ -192,7 +200,7 @@
     },
     {
       "path": "week-file.js",
-      "sha256": "ce66dd1cdb92138aad24f13cb9f92b5f97593499681bb647f04603f7cb4d8d0c"
+      "sha256": "9e4638b2e959042322abcff11eafb42ef6339c781a85585f3945022a279bfc5c"
     },
     {
       "path": "worker.html",

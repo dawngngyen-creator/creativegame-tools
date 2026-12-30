@@ -384,7 +384,7 @@ const Core = (() => {
 
   function toRow(r, researchDate) {
     return [
-      researchDate, r.name, r.content, "", dataText(r), r.creativeContent, r.note || "", r.onl, "", r.off, r.section === "page" ? "" : "Impression", r.network,
+      researchDate, r.again ? `${r.name}\n(mẫu tuần trước, vẫn chạy mạnh)` : r.name, r.content, "", dataText(r), r.creativeContent, r.note || "", r.onl, "", r.off, r.section === "page" ? "" : "Impression", r.network,
       r.popular, r.country, r.timeline, r.media, r.selling, r.artStyle, "", "",
       r.onlyNew === undefined ? "" : r.onlyNew ? "Có" : "Không", observation(r), r.impression, r.days, r.perDay,
       dateText(r.firstSeen), dateText(r.lastSeen), r.note ? r.noteBy || "Mình" : ""
@@ -488,7 +488,7 @@ const Core = (() => {
     const middle = median(unique(records.filter((r) => r.game === record.game)).map((r) => r.perDay));
     const ratio = middle ? record.perDay / middle : null;
     const compared = ratio === null ? "chưa đủ mẫu để so" : `mỗi ngày bằng ${ratio.toFixed(1).replace(".", ",")} lần mức giữa của ${record.name}`;
-    return { strong: Boolean(record.running) && ratio !== null && ratio >= 1, text: `${compact(record.impression)} impression, ${record.days} ngày, ${record.running ? "còn chạy" : "không còn thấy chạy"}, ${compared}` };
+    return { ratio, strong: Boolean(record.running) && ratio !== null && ratio >= 1, text: `${compact(record.impression)} impression, ${record.days} ngày, ${record.running ? "còn chạy" : "không còn thấy chạy"}, ${compared}` };
   }
 
   // Kiểu mở đầu video. AI xếp mỗi video vào một kiểu, phần đếm bên dưới dùng số thật.
@@ -602,10 +602,23 @@ const Core = (() => {
 
   // Bảng Research mỗi tuần: mỗi app lấy các mẫu mạnh nhất năm, rồi tới các mẫu mới 30 ngày.
   // used là mẫu của các tuần trước: cùng quảng cáo, cùng hình hoặc cùng file thì bỏ qua.
-  const SHEET_SECTIONS = ["top", "recent"], SHEET_PICKS = 5;
+  // Riêng mẫu cũ còn chạy và mạnh gấp đôi mức giữa thì mỗi app giữ lại một, có "again" để AI tìm cách khai thác khác.
+  const SHEET_SECTIONS = ["top", "recent"], SHEET_PICKS = 5, STILL_STRONG = 2;
+  function stillStrong(records, app, used) {
+    const mine = records.filter((r) => r.game === app.key && SHEET_SECTIONS.includes(r.section));
+    for (const r of order(mine.filter((r) => r.running), "impression").sort((a, b) => b.perDay - a.perDay)) {
+      if (!(signal(r, mine).ratio >= STILL_STRONG)) return [];
+      const olds = used.filter((old) => sameWeeklyAsset(old, r));
+      if (olds.length) return [{ ...r, again: [...new Set([r.adKey, ...olds.map((old) => old.adKey)])] }];
+    }
+    return [];
+  }
+  // Những hướng các tuần trước đã rút ra từ chính mẫu này, mới nhất trước.
+  const pastIdeas = (record, directions, week) => Object.entries(directions).filter(([key]) => key < week).sort(([a], [b]) => b.localeCompare(a))
+    .flatMap(([, items]) => items).filter((d) => d.adKeys?.some((key) => record.again?.includes(key))).map(({ title, make }) => ({ title, make }));
   function sheetPicks(records, apps, used = []) {
     const taken = [...used];
-    return apps.flatMap((app) => SHEET_SECTIONS.flatMap((section) => {
+    return apps.flatMap((app) => [...stillStrong(records, app, used), ...SHEET_SECTIONS.flatMap((section) => {
       const picks = [];
       for (const r of order(records.filter((r) => r.game === app.key && r.section === section), "impression")) {
         if (picks.length === SHEET_PICKS) break;
@@ -614,7 +627,7 @@ const Core = (() => {
         taken.push(r);
       }
       return picks;
-    }));
+    })]);
   }
   const assetId = (r) => ({ adKey: r.adKey, assetHash: r.assetHash || r.raw?.image_ahash_md5 || "", off: r.off || "" });
 
@@ -688,7 +701,7 @@ const Core = (() => {
     }).join("\n");
   }
 
-  return { useRivals, sameName, hasLetters, SAVED_APPS, SAVED_GAMES, namesOf, briefOf, gamesOfApp, byBrief, exactApp, signal, HOOK_TYPES, hookTypes, sheetPicks, SHEET_SECTIONS, SHEET_PICKS, assetId, diversifyWeekly, conciseText, emphasisParts, compactBullets, balanceWeekly, seasonalCalendar, weeklyRows, weekKey, sameWeeklyAsset, angles, observedAge, observation, COLUMNS, SECTIONS, groupApps, appOf, shortName, pick, toRecord, toRow, toTsv, toHtml, aiContent, inherit, table, groupKey, groups, summary, suggest, lifeText, reason, unique, order, insights, prompt, fileName, detailUrl, dateText, compact };
+  return { useRivals, sameName, hasLetters, SAVED_APPS, SAVED_GAMES, namesOf, briefOf, gamesOfApp, byBrief, exactApp, signal, HOOK_TYPES, hookTypes, sheetPicks, pastIdeas, SHEET_SECTIONS, SHEET_PICKS, assetId, diversifyWeekly, conciseText, emphasisParts, compactBullets, balanceWeekly, seasonalCalendar, weeklyRows, weekKey, sameWeeklyAsset, angles, observedAge, observation, COLUMNS, SECTIONS, groupApps, appOf, shortName, pick, toRecord, toRow, toTsv, toHtml, aiContent, inherit, table, groupKey, groups, summary, suggest, lifeText, reason, unique, order, insights, prompt, fileName, detailUrl, dateText, compact };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 

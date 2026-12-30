@@ -1,5 +1,5 @@
 // Giao diện: Làm bảng -> Bảng tuần, và Chọn mẫu khi muốn tự chọn. Chạy ở thanh bên hoặc toàn màn hình, điều khiển tab SocialPeta cùng cửa sổ.
-const VERSION = "2.6.11"; // phải trùng manifest.json, có test kiểm
+const VERSION = "2.6.12"; // phải trùng manifest.json, có test kiểm
 const SITE = "https://socialpeta.com/";
 const LIST_URL = `${SITE}modules/creative/display-ads`;
 const FULL = new URLSearchParams(location.search).has("full");
@@ -621,6 +621,9 @@ async function sheetResearch() {
   const used = [...Object.entries(state.seen), ...Object.entries(state.weekly).map(([key, items]) => [key, items.map(Core.assetId)])].filter(([key]) => key !== week).flatMap(([, items]) => items);
   const picks = Core.sheetPicks(records, apps, used);
   if (!picks.length) throw new Error(records.length ? "Mọi mẫu tìm được đều đã có ở các tuần trước. Thêm đối thủ hoặc network khác." : "Không tìm được mẫu nào. Thử thêm đối thủ hoặc network khác.");
+  // Bảng tuần cũ sắp bị thay: cất lại để tự lưu lên Drive.
+  const { savedAt = 0 } = await chrome.storage.local.get("savedAt");
+  if (state.saved.length && savedAt && Core.weekKey(new Date(savedAt)) < week) await chrome.storage.local.set({ oldTable: { saved: state.saved, summaries: state.summaries, savedAt } });
   const { [week]: _, ...olderDirections } = state.directions;
   Object.assign(state, { saved: picks.map((r) => ({ note: "", ...r })), summaries: {}, directions: olderDirections, view: "table" });
   save("saved", "summaries", "directions");
@@ -628,22 +631,24 @@ async function sheetResearch() {
   await remember();
   draw();
   for (const app of apps) {
-    const count = picks.filter((r) => r.game === app.key).length, repeated = Core.unique(records).some((r) => r.game === app.key && used.some((old) => Core.sameWeeklyAsset(old, r)));
+    const count = picks.filter((r) => r.game === app.key && !r.again).length, repeated = Core.unique(records).some((r) => r.game === app.key && used.some((old) => Core.sameWeeklyAsset(old, r)));
     if (repeated && count < Core.SHEET_SECTIONS.length * Core.SHEET_PICKS) warn(`${app.name}: chỉ còn ${count} mẫu chưa dùng ở tuần trước. Nên thêm đối thủ khác.`);
   }
   await process(state.saved);
   await writeDirections();
-  toast(`Xong: ${state.saved.length} mẫu mới, không trùng tuần trước.`, "Copy vào Sheets", copySheet);
+  const again = state.saved.filter((r) => r.again).length;
+  toast(`Xong: ${state.saved.length - again} mẫu mới, không trùng tuần trước.${again ? ` Thêm ${again} mẫu cũ vẫn chạy mạnh, để khai thác cách khác.` : ""}`, "Copy vào Sheets", copySheet);
 }
 
+const PAST_WEEKS = 8; // số tuần trước đưa cho AI để không lặp lại hướng
 // Lỗi ở bước này không được làm mất bảng đã có, nên chỉ báo và cho thử lại.
 async function writeDirections() {
   const pool = [...state.run.records, ...state.saved], week = Core.weekKey();
-  const records = state.saved.filter((r) => r.ai).map((r) => ({ ...r, signal: Core.signal(r, pool) }));
+  const records = state.saved.filter((r) => r.ai).map((r) => ({ ...r, signal: Core.signal(r, pool), pastIdeas: Core.pastIdeas(r, state.directions, week) }));
   if (records.length < 2) return;
   waitAi("AI đang chọn hướng đánh tuần này");
   try {
-    const previous = Object.entries(state.directions).filter(([key]) => key !== week).sort(([a], [b]) => b.localeCompare(a)).slice(0, 4).flatMap(([, items]) => items.map((d) => d.title));
+    const previous = Object.entries(state.directions).filter(([key]) => key !== week).sort(([a], [b]) => b.localeCompare(a)).slice(0, PAST_WEEKS).flatMap(([, items]) => items.map(({ title, make }) => ({ title, make })));
     state.directions = { ...state.directions, [week]: await AI.directions(aiAccess(), records, previous, state.brief, () => state.stopped) };
     save("directions");
   } catch (error) {
@@ -1270,7 +1275,7 @@ function directionBox() {
   return el("section", { className: "directions" }, el("h3", { textContent: "Tuần này nên làm gì?" }),
     ...items.map((d, i) => el("article", {}, el("h4", { textContent: `${i + 1}. ${d.title}` }),
       el("span", { className: d.strong ? "signal" : "signal weak", textContent: d.strong ? "Có tín hiệu" : "Chỉ tham khảo visual, số chưa mạnh" }),
-      el("p", { textContent: d.make }), el("p", { className: "soft", textContent: `Vì sao: ${d.why}` }),
+      el("p", { textContent: d.make }), d.different && el("p", {}, el("strong", { textContent: "Khác tuần trước: " }), d.different), el("p", { className: "soft", textContent: `Vì sao: ${d.why}` }),
       ...d.samples.map(({ record, proof }) => el("button", { type: "button", className: "sample", title: "Xem mẫu", onclick: () => view(record) }, el("span", {}, ...picture(record)), el("small", { textContent: proof }))))),
     el("p", { className: "soft", textContent: "Impression là số SocialPeta ước tính, dùng để so các mẫu với nhau." }));
 }
@@ -1322,6 +1327,7 @@ function card(record) {
       el("div", { className: "line" }, el("h3", { textContent: record.content || record.name }),
         el("button", { className: "icon", title: "Bỏ khỏi bảng", ariaLabel: "Bỏ khỏi bảng", onclick: () => { toggle(record); toast("Đã bỏ một creative.", "Hoàn tác", () => { keep(record, true); draw(); }); } }, icon("close"))),
       el("p", { className: "soft" }, `${Core.compact(record.impression)} impression, ${shortLife(record)}`),
+      record.again && el("p", {}, el("span", { className: "signal", textContent: "Mẫu tuần trước, vẫn chạy mạnh" })),
       record.aiError && el("p", { className: "soft" }, `AI chưa xem được: ${record.aiError} `, el("button", { className: "text", textContent: "Thử lại", disabled: state.busy, onclick: retry })),
       state.busy && needsAi(record) && !record.note ? el("p", { className: "wait", textContent: "Đang chờ AI" })
         : el("textarea", { value: record.note || "", ariaLabel: "Nhận xét", placeholder: "Nhận xét: AI sẽ viết, hoặc bạn tự viết", oninput: writeNote }),

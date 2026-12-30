@@ -45,7 +45,7 @@ const Overview = (() => {
     const byKey = new Map(records.map((r) => [r.adKey, r]));
     const directions = (data.directions?.[week] || []).map((d) => {
       const at = Math.max(0, (d.adKeys || []).findIndex((key) => byKey.has(key)));
-      return { title: plain(d.title), make: plain(d.make), why: plain(d.why), strong: d.strong, proof: d.proof?.[at] || "", record: byKey.get(d.adKeys?.[at]) || null };
+      return { title: plain(d.title), make: plain(d.make), why: plain(d.why), different: plain(d.different), strong: d.strong, proof: d.proof?.[at] || "", record: byKey.get(d.adKeys?.[at]) || null };
     });
     const rivals = [...new Set(records.map((r) => r.game))].map((key) => {
       const mine = records.filter((r) => r.game === key), all = Core.unique(mine), best = [...all].sort((a, b) => b.perDay - a.perDay)[0];
@@ -124,7 +124,7 @@ const Overview = (() => {
       const [, month, date] = (plan.deadline || "").split("-"), deadline = date ? `${Number(date)}/${Number(month)}` : "";
       plan.packs.forEach((p, i) => add([
         [1, 1, `Pack ${i + 1}`, { center: true, font: { bold: true } }],
-        [2, 3, rich(run(plain(p.name), { bold: true, size: 11 }), p.detail && run(`\n${plain(p.detail)}`), p.items?.length && run(`\nVí dụ: ${p.items.slice(0, 2).map(plain).join("; ")}`, { color: SOFT }))],
+        [2, 3, rich(run(plain(p.name), { bold: true, size: 11 }), p.detail && run(`\n${plain(p.detail)}`), p.different && run(`\nKhác tuần trước: ${plain(p.different)}`, { bold: true, color: "FF166534" }), p.items?.length && run(`\nVí dụ: ${p.items.slice(0, 2).map(plain).join("; ")}`, { color: SOFT }))],
         [4, 4, plain(p.hook)], ...(share(plan, p) ? [[5, 5, share(plan, p).video, number], [6, 6, share(plan, p).pla, number]] : [[5, 6, "Chưa chia", missing]]),
         [7, 7, deadline || "Chưa có", deadline ? { center: true, font: { bold: true } } : missing], [8, 8, plan.people || "Chưa có", plan.people ? { center: true } : missing]
       ], { height: 44 }));
@@ -135,8 +135,8 @@ const Overview = (() => {
     if (view.directions.length) head([[1, 1, "Mức tin"], [2, 2, "Mẫu"], [3, 3, "Hướng và cách làm"], [4, 4, "Vì sao"], [5, 7, "Số của mẫu"], [8, 8, "Link"]]);
     else empty("Chưa có hướng nào. Mở Research thị trường, bấm AI chọn hướng đánh.");
     for (const d of view.directions) linkTo(refRow(d.record, [
-      [1, 1, d.strong ? "CÓ TÍN HIỆU" : "CHỈ HỌC VISUAL", { center: true, fill: d.strong ? GREEN : GREY, font: { bold: true } }],
-      [3, 3, rich(run(d.title, { bold: true, size: 11 }), run(`\n${d.make}`))], [4, 4, d.why], [5, 7, d.proof], [8, 8, d.record?.name || "", { center: true }]
+      [1, 1, d.record?.again ? "MẪU CŨ VẪN MẠNH" : d.strong ? "CÓ TÍN HIỆU" : "CHỈ HỌC VISUAL", { center: true, fill: d.strong ? GREEN : GREY, font: { bold: true } }],
+      [3, 3, rich(run(d.title, { bold: true, size: 11 }), run(`\n${d.make}`), d.different && run(`\nKhác tuần trước: ${d.different}`, { bold: true, color: "FF166534" }))], [4, 4, d.why], [5, 7, d.proof], [8, 8, d.record?.name || "", { center: true }]
     ]), d.record);
 
     section(`3. DỰ ĐỊNH ${view.nextLabel.toUpperCase()}`, view.nextSure ? "Đã lên plan" : "Dự kiến, chốt lại khi có số tuần này");

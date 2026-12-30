@@ -10,11 +10,16 @@ const WeekFile = (() => {
   const dayKey = (date) => date.toLocaleDateString("sv-SE");
   const day = (time) => new Date(time).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
 
+  const madeIn = ({ savedAt }) => dayKey(N.monday(new Date(savedAt || Date.now()))); // tuần của một bảng Research
+
   // Những gì đã có cho tuần này. Creative Order lấy cả tuần sau nếu đã lập sớm.
+  // now nằm ở tuần cũ thì chỉ lấy đúng dữ liệu của tuần đó, để tự lưu lên Drive.
   async function collect(now = new Date()) {
-    const stored = await chrome.storage.local.get(["saved", "summaries", "savedAt", "plans", "reports", "briefs", "games", "rivals", "userName", "directions"]);
-    const week = dayKey(N.monday(now)), brief = stored.briefs?.[week];
-    const plans = Object.entries(stored.plans || {}).filter(([key, games]) => key >= week && Object.keys(games).length).sort(([a], [b]) => a.localeCompare(b))
+    const stored = await chrome.storage.local.get(["oldTable", "saved", "summaries", "savedAt", "plans", "reports", "briefs", "games", "rivals", "userName", "directions"]);
+    const week = dayKey(N.monday(now)), brief = stored.briefs?.[week], past = week < dayKey(N.monday(new Date()));
+    // Bảng Research của tuần cũ có thể đã bị bảng mới thay, khi đó lấy bản cất riêng.
+    if (past) Object.assign(stored, [stored, stored.oldTable].find((t) => t?.saved?.length && madeIn(t) === week) || { saved: [], summaries: {}, savedAt: 0 });
+    const plans = Object.entries(stored.plans || {}).filter(([key, games]) => (past ? key === week : key >= week) && Object.keys(games).length).sort(([a], [b]) => a.localeCompare(b))
       .map(([key, games]) => [key, N.rankPlans(games, stored.briefs?.[key])]);
     const games = globalThis.MgisCore.gamesOf(stored.games).map((g) => g.name);
     return {
@@ -182,6 +187,34 @@ const WeekFile = (() => {
     return { failedImages, name: `${FILE_NAME[tab]} ${data.label.replace("/", " Tháng ")}${owner && ` - ${owner}`}.xlsx`, blob: new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) };
   }
 
+  // ---------- Tự lưu lên Drive ----------
+  // Dấu của dữ liệu một tuần: đổi gì thì dấu đổi, nên biết bản trên Drive còn mới hay không.
+  function signature(data) {
+    const text = JSON.stringify([data.savedAt || 0, data.saved.map((r) => [r.adKey, r.note]), data.plans, data.reports.map(([game, r]) => [game, r.updated, r.rows?.length]), data.directions[data.week] || []]);
+    let hash = 5381;
+    for (let i = 0; i < text.length; i += 1) hash = (hash * 33 ^ text.charCodeAt(i)) >>> 0;
+    return `${text.length}-${hash}`;
+  }
+  const isComplete = (data) => checklist(data).every((step) => step.ok) && data.saved.every((r) => r.ai || r.aiError || r.note);
+  async function markSaved(data) {
+    const { driveSaved = {} } = await chrome.storage.local.get("driveSaved");
+    const next = { ...driveSaved, [data.week]: { mark: signature(data), complete: isComplete(data) } };
+    await chrome.storage.local.set({ driveSaved: Object.fromEntries(Object.entries(next).sort(([a], [b]) => b.localeCompare(a)).slice(0, 10)) });
+  }
+  // Tuần cần tự lưu: tuần cũ gần nhất có dữ liệu mà bản trên Drive chưa đúng, rồi tới tuần này khi đủ cả ba phần (một lần). Không có thì null.
+  async function unsaved(now = new Date()) {
+    const { plans = {}, reports = {}, saved = [], savedAt, oldTable, driveSaved = {} } = await chrome.storage.local.get(["plans", "reports", "saved", "savedAt", "oldTable", "driveSaved"]);
+    const week = dayKey(N.monday(now)), has = (map) => Object.keys(map).filter((key) => Object.keys(map[key]).length);
+    const last = [...has(plans), ...has(reports), ...(saved.length ? [madeIn({ savedAt })] : []), ...(oldTable ? [madeIn(oldTable)] : [])].filter((key) => key < week).sort().at(-1);
+    if (last) {
+      const data = await collect(new Date(`${last}T00:00:00`));
+      if (driveSaved[last]?.mark !== signature(data)) return data;
+      if (oldTable) await chrome.storage.local.remove("oldTable"); // đã nằm trên Drive
+    }
+    const data = await collect(now);
+    return !driveSaved[week]?.complete && isComplete(data) ? data : null;
+  }
+
   // ---------- Xoá để làm lại ----------
   const without = (map = {}, drop) => Object.fromEntries(Object.entries(map).filter(([key]) => !drop(key)));
   // Mỗi phần: đọc các key này, trả về giá trị mới. Key AI, đăng nhập, danh sách game và các tuần trước không bị đụng tới.
@@ -211,5 +244,6 @@ const WeekFile = (() => {
     };
   }
 
-  return { collect, checklist, build, clear, restore };
+  return { collect, checklist, build, clear, restore, unsaved, markSaved };
 })();
+globalThis.WeekFile = WeekFile; // background.js đọc qua globalThis

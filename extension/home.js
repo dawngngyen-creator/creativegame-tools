@@ -70,7 +70,15 @@ async function drawWeek() {
   $("weekExport").disabled = empty;
   $("weekClear").hidden = empty && !data.brief;
   askClear(false);
+  await drawAutoSave();
   return data;
+}
+
+async function drawAutoSave() {
+  const { autoSave } = await chrome.storage.local.get("autoSave"), line = $("autoSaved");
+  if (!autoSave) return line.replaceChildren("Tuần cũ được tự lưu lên Drive, bạn không cần làm gì.");
+  if (autoSave.error) return line.replaceChildren(`Chưa tự lưu được ${autoSave.label} lên Drive: ${autoSave.error}. Dữ liệu vẫn còn trên máy, lát nữa sẽ tự thử lại.`);
+  line.replaceChildren(`Đã tự lưu ${autoSave.label} lên Drive. `, Object.assign(document.createElement("button"), { type: "button", className: "text", textContent: "Mở file", onclick: () => chrome.tabs.create({ url: autoSave.link }) }));
 }
 
 // Xoá xong vẫn hoàn tác được, cho tới khi có thông báo khác hoặc đóng khung này.
@@ -104,10 +112,12 @@ async function exportWeek(tab) {
   try {
     message("Đang chuẩn bị file…");
     for (const src of ["lib/exceljs.min.js", "sheet.js", "overview.js"]) await loadScript(`research/${src}`);
-    const { blob, name, failedImages } = await WeekFile.build(await WeekFile.collect(), message, tab);
+    const data = await WeekFile.collect();
+    const { blob, name, failedImages } = await WeekFile.build(data, message, tab);
     const lost = failedImages ? ` ${failedImages} ảnh không chèn được.` : "";
     try {
       const { link, name: saved } = await Drive.save(blob, name, message);
+      if (tab === "all") await WeekFile.markSaved(data);
       message(`Đã lưu ${saved.replace(/\.xlsx$/, "")} vào thư mục ${Drive.FOLDER} trên Drive của bạn.${lost} `);
       $("message").append(Object.assign(document.createElement("button"), { type: "button", id: "openFile", className: "text", textContent: "Mở file", onclick: () => chrome.tabs.create({ url: link }) }));
     } catch (error) {
@@ -194,6 +204,7 @@ drawWeek().catch((error) => { console.error(error); message(`Không đọc đư�
 chrome.storage.local.onChanged.addListener((changes) => {
   if (changes.aiKey || changes.googleReady) drawSetup().catch(console.error);
   if (changes.briefs || changes.userName || changes.retired) Pet.draw();
+  if (changes.autoSave) drawAutoSave().catch(console.error);
   if (["saved", "savedAt", "plans", "reports", "briefs", "games"].some((key) => changes[key])) drawWeek().catch(console.error);
 });
 checkUpdate(false);

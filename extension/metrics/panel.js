@@ -524,20 +524,27 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     if (!material) return false;
     const week = $('planWeek').value, goal = $('planGoal').value.trim(), plans = await plansOf();
     const people = $('planPeople').value.trim(), deadline = $('planDeadline').value;
-    const before = Object.keys(plans).filter((key) => key < week && plans[key][game]).sort().at(-1);
+    const past = N.pastPlans(plans, game, week);
     const model = $('planModel').value || material.access.model;
     status(`${model.split('/').at(-1)} đang phân tích sâu…`);
-    const answer = await worker('plan', { ...material, access: { ...material.access, model },
-      input: { ...material.input, goal, quantity, next_steps: report.next || null, week_focus: N.briefFocus(game, await briefOf(week)), previous_plan: before ? plans[before][game] : null } });
+    const ask = async (rejected) => N.checkPlan(await worker('plan', { ...material, access: { ...material.access, model },
+      input: { ...material.input, goal, quantity, next_steps: report.next || null, week_focus: N.briefFocus(game, await briefOf(week)), previous_plans: past, ...(rejected && { rejected }) } }), { goal, quantity });
+    // AI vẫn có lúc lặp lại kế hoạch cũ: bắt làm lại một lần, còn trùng thì báo để người dùng tự đổi.
+    let plan = await ask(), repeated = N.repeatedPacks(plan.packs, past);
+    if (repeated.length) {
+      status(`${repeated.length} pack trùng tuần trước, AI đang nghĩ cách khác…`);
+      plan = await ask(repeated);
+      repeated = N.repeatedPacks(plan.packs, past);
+    }
     const latest = await plansOf(); // đọc lại vì tab khác có thể vừa lưu game khác
-    await chrome.storage.local.set({ planModel: model, plans: { ...latest, [week]: { ...latest[week], [game]: { ...N.checkPlan(answer, { goal, quantity }), people, deadline, status: N.STATUSES[0] } } } });
+    await chrome.storage.local.set({ planModel: model, plans: { ...latest, [week]: { ...latest[week], [game]: { ...plan, people, deadline, status: N.STATUSES[0] } } } });
     await renderPlan(); await drawTabs();
     // Game lấy số được mà chưa lấy thì nên lấy số trước, không tự nhảy sang.
     const reports = Object.keys(await weekReports()), needsNumbers = state.games.map((g) => g.name).filter((name) => !reports.includes(name));
     const left = [...$('planGame').options].map((o) => o.value).filter((name) => !(name in (latest[week] || {})) && name !== game && !needsNumbers.includes(name));
     if (left.length) $('planGame').value = left[0];
     await namePlan();
-    status(`Đã lập Creative Order cho ${game}.${left.length ? ` Còn ${left.join(', ')}.` : ' Bấm Xuất Creative Order để lấy file.'}`);
+    status(`Đã lập Creative Order cho ${game}.${repeated.map((r) => ` Pack "${r.name}" còn giống ${r.week}, nên đổi lại.`).join('')}${left.length ? ` Còn ${left.join(', ')}.` : ' Bấm Xuất Creative Order để lấy file.'}`);
   }, `plan ${$('planModel').value}`);
 
   async function renderPlan() {

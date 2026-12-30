@@ -144,8 +144,8 @@
       game: report.game, range: report.rangeLabel, median_ctr: Object.fromEntries(Object.entries(report.groups).map(([t, g]) => [t, g.benchmark === null ? "chưa đủ dữ liệu" : C.pct(g.benchmark)])),
       own: [...report.rows].filter((r) => r.impr).sort((a, b) => b.impr - a.impr).slice(0, MAX_OWN)
         .map((r) => ({ id: r.id, name: C.short(r.name), type: r.type, impressions: r.impr, ctr: C.pct(r.ctr), label: C.VERDICTS[r.verdict] })),
-      competitors: unique.map((r) => ({ app: r.name, format: r.media, content: r.content, gameplay: r.gameplay, art: r.artStyle, note: String(r.note || "").slice(0, 300), impressions: r.impression, days: r.days, last_seen: day(r.lastSeen) })),
-      market_directions: Object.entries(stored.directions || {}).sort(([a], [b]) => b.localeCompare(a)).slice(0, 1).flatMap(([, items]) => items.map(({ title, why, make, strong, proof }) => ({ title, why, make, signal: strong ? "có tín hiệu" : "chỉ tham khảo visual", numbers: proof }))),
+      competitors: unique.map((r) => ({ app: r.name, format: r.media, content: r.content, gameplay: r.gameplay, art: r.artStyle, note: String(r.note || "").slice(0, 300), impressions: r.impression, days: r.days, last_seen: day(r.lastSeen), ...(r.again && { still_strong: true }) })),
+      market_directions: Object.entries(stored.directions || {}).sort(([a], [b]) => b.localeCompare(a)).slice(0, 1).flatMap(([, items]) => items.map(({ title, why, make, different, strong, proof }) => ({ title, why, make, different, signal: strong ? "có tín hiệu" : "chỉ tham khảo visual", numbers: proof }))),
       competitor_summaries: Object.values(stored.summaries || {}).slice(0, 10),
       known_apps: [...new Set([...(stored.recentApps || []), ...(stored.apps || []), ...unique].map((a) => a.name).filter(Boolean))].slice(0, 30)
     };
@@ -203,7 +203,27 @@
     const goals = [...new Set([goal, ...clean([].concat(answer.goal || []))].filter(Boolean))].slice(0, 3);
     return { goals, strategy, quantity, split, note: clean(answer.note).slice(0, 4),
       next: (answer.next_week || []).filter((n) => n?.name).slice(0, 3).map(({ name, when }) => ({ name, when: when || "" })),
-      packs: packs.map(({ name, detail, why, video, pla, items, hook }) => ({ name, detail, why, video, pla, items: clean(items).slice(0, 8), hook: hook || "" })) };
+      packs: packs.map(({ name, detail, why, video, pla, items, hook, different }) => ({ name, detail, why, different: different || "", video, pla, items: clean(items).slice(0, 8), hook: hook || "" })) };
+  }
+
+  // Kế hoạch các tuần trước của một game, mới nhất trước, để AI không lặp lại. Dự định chỉ cần của tuần gần nhất.
+  const PAST_PLANS = 8;
+  const pastPlans = (plans, game, week) => Object.keys(plans).filter((key) => key < week && plans[key][game]?.packs).sort().reverse().slice(0, PAST_PLANS)
+    .map((key, i) => { const p = plans[key][game]; return { week: weekLabel(new Date(`${key}T00:00:00`)), packs: p.packs.map(({ name, detail, items, hook }) => ({ name, detail, items, hook })), ...(!i && p.next?.length && { next: p.next }) }; });
+
+  // Pack nào của kế hoạch mới trùng với tuần cũ: tên gần như nhau, cùng hook, hoặc từ nửa số ý tưởng trở lên giống hệt.
+  const wordsOf = (text) => String(text || "").toLowerCase().match(/[\p{L}\p{N}]+/gu) || [], sameText = (a, b) => wordsOf(a).length > 0 && wordsOf(a).join(" ") === wordsOf(b).join(" ");
+  function nearlySame(a, b) {
+    const x = new Set(wordsOf(a)), y = new Set(wordsOf(b)), both = [...x].filter((w) => y.has(w)).length;
+    return both > 0 && both / (x.size + y.size - both) >= 0.75;
+  }
+  function repeatedPacks(packs, past) {
+    const olds = past.flatMap(({ week, packs: list }) => list.map((p) => ({ week, ...p })));
+    return packs.map((p) => {
+      const items = p.items || [];
+      const old = olds.find((o) => nearlySame(p.name, o.name) || sameText(p.hook, o.hook) || (items.length > 0 && items.filter((t) => (o.items || []).some((u) => sameText(t, u))).length >= items.length / 2));
+      return old && { name: p.name, same_as: old.name, week: old.week };
+    }).filter(Boolean);
   }
 
   const bullets = (items) => items.map((t) => `- ${t}`).join("\n");
@@ -214,7 +234,7 @@
   const peopleOf = (plans) => [...new Set(Object.values(plans).flatMap((games) => Object.values(games)).map((p) => p.people).filter(Boolean))];
   function planCells(game, p) {
     const pack = (k, i) => [`- Pack ${i + 1}${p.split ? ` (${k.pla} PLA + ${k.video} Video)` : ""}: ${k.name}${k.detail ? `. ${k.detail}` : ""}`,
-      ...(k.items || []).map((t) => `   + ${t}`), k.hook && `   Hook 3s: ${k.hook}`, k.why && `   Căn cứ: ${k.why}`].filter(Boolean).join("\n");
+      ...(k.items || []).map((t) => `   + ${t}`), k.hook && `   Hook 3s: ${k.hook}`, k.different && `   Khác tuần trước: ${k.different}`, k.why && `   Căn cứ: ${k.why}`].filter(Boolean).join("\n");
     // Kế hoạch lưu từ bản cũ chỉ có một câu mục tiêu.
     return [game, p.goals ? bullets(p.goals) : p.goal, bullets(p.strategy), `- Video: ${p.quantity.video}\n- PLA: ${p.quantity.pla}`, "", p.packs.map(pack).join("\n"), p.people || "", p.status || STATUSES[0], shortDate(p.deadline), bullets(p.note)];
   }
@@ -281,5 +301,5 @@
     return left > 60 ? `Còn khoảng ${Math.ceil(left / 60)} phút` : `Còn khoảng ${Math.ceil(left / 5) * 5} giây`;
   }
 
-  globalThis.MgisNext = { timeLeft, needsBrief, EMPTY_BRIEF, briefReady, setPriority, setMain, toggleGame, dropGame, retire, goneGames, rankGames, rankPlans, briefLeft, orderLeft, orderGames, emptyReport, onlyRivals, briefTag, briefFocus, OTHER_GAME, PLAN_HEAD, monday, weekLabel, checkPlan, planCells, planHtml, planTsv, shotRows, aiRows, REPORT_COLUMNS, snapshot, reportBlocks, STATUSES, defaultDeadline, peopleOf, reportHtml, aiInput, checkAnswer, toLines };
+  globalThis.MgisNext = { pastPlans, repeatedPacks, timeLeft, needsBrief, EMPTY_BRIEF, briefReady, setPriority, setMain, toggleGame, dropGame, retire, goneGames, rankGames, rankPlans, briefLeft, orderLeft, orderGames, emptyReport, onlyRivals, briefTag, briefFocus, OTHER_GAME, PLAN_HEAD, monday, weekLabel, checkPlan, planCells, planHtml, planTsv, shotRows, aiRows, REPORT_COLUMNS, snapshot, reportBlocks, STATUSES, defaultDeadline, peopleOf, reportHtml, aiInput, checkAnswer, toLines };
 })();

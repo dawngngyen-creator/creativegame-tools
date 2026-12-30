@@ -104,7 +104,8 @@ const Drive = (() => {
   });
 
   // Trả về tên file đã lưu và địa chỉ mở bằng Google Sheets. Tab Drive phải ở phía trước, vì tab nền thì trang không vẽ.
-  async function save(blob, name, onProgress) {
+  // close: tự đóng tab Drive khi xong hoặc lỗi, dùng cho lúc tự lưu.
+  async function save(blob, name, onProgress, { close = false } = {}) {
     const tab = await chrome.tabs.create({ url: "about:blank" });
     try {
       onProgress("Đang mở Drive");
@@ -115,6 +116,8 @@ const Drive = (() => {
     } catch (error) {
       await chrome.storage.local.remove("driveFolder"); // lần sau tìm lại từ đầu, phòng khi thư mục đã nhớ bị xoá
       throw error;
+    } finally {
+      if (close) await chrome.tabs.remove(tab.id).catch(() => null); // người dùng có thể đã tự đóng
     }
   }
 

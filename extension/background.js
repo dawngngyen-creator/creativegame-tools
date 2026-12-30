@@ -1,4 +1,4 @@
-importScripts("metrics/core.js", "metrics/next.js");
+importScripts("metrics/core.js", "metrics/next.js", "week-file.js");
 
 chrome.action.onClicked.addListener((tab) => {
   if (tab.windowId !== undefined) chrome.sidePanel.open({ windowId: tab.windowId }).catch(console.error);
@@ -45,7 +45,28 @@ async function markWeek() {
 }
 const refreshMark = () => markWeek().catch(console.error);
 chrome.alarms.create("week", { periodInMinutes: 60 });
-chrome.alarms.onAlarm.addListener(refreshMark);
+chrome.alarms.onAlarm.addListener(({ name }) => { if (name === "autosave") autoSave().catch(console.error); else refreshMark(); });
+
+// Tự lưu tuần chưa có trên Drive. Trang Drive phải hiện ra mới chạy được, nên chỉ làm khi đang mở Creative Tools và không vướng việc khác.
+const RETRY = 6 * 3600000, BUSY = [chrome.runtime.getURL(""), "https://socialpeta.com/", "https://mgis-upload.ikameglobal.com/", "https://drive.google.com/"];
+let checking = false;
+async function autoSave() {
+  if (checking) return;
+  checking = true;
+  try {
+    const { googleReady, autoSave: last } = await chrome.storage.local.get(["googleReady", "autoSave"]);
+    if (!homes.size || !googleReady || (last?.error && Date.now() - last.at < RETRY)) return;
+    const pages = await chrome.runtime.getContexts({ contextTypes: ["TAB"] });
+    if (pages.some((p) => /\/(lazy\/run|autosave)\.html/.test(p.documentUrl))) return;
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    if (!tab || !(await globalThis.WeekFile.unsaved())) return;
+    // Đang lấy số, đang tìm mẫu hoặc đang xuất file thì chờ.
+    if (BUSY.some((start) => tab.url?.startsWith(start))) { chrome.alarms.create("autosave", { delayInMinutes: 3 }); return; }
+    await chrome.tabs.create({ url: chrome.runtime.getURL(`autosave.html?back=${tab.id}`), windowId: tab.windowId });
+  } finally {
+    checking = false;
+  }
+}
 chrome.runtime.onStartup.addListener(refreshMark);
 
 // Thanh bên đang mở thì trang MGIS hiện nút nổi. Trang tự ghi lúc đóng thì Chrome không chờ ghi xong, nên theo dõi kết nối ở đây.
@@ -54,9 +75,14 @@ const markHome = () => chrome.storage.local.set({ homeOpen: homes.size > 0 }).ca
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== "home") return;
   homes.add(port);
+  setTimeout(() => autoSave().catch(console.error), 3000); // mở lại Creative Tools: tuần cũ còn thiếu trên Drive thì lưu ngay
   port.onDisconnect.addListener(() => { homes.delete(port); markHome(); });
   markHome();
 });
 chrome.runtime.onStartup.addListener(markHome); // Chrome tắt đột ngột thì cờ cũ còn sót
-chrome.storage.local.onChanged.addListener((changes) => { if (changes.briefs) refreshMark(); });
+chrome.storage.local.onChanged.addListener((changes) => { 
+  if (changes.briefs) refreshMark();
+  // Vừa xong một phần của tuần: chờ một phút cho người dùng sửa nốt rồi mới xem có cần lưu không.
+  if (changes.plans || changes.reports || changes.saved) chrome.alarms.create("autosave", { delayInMinutes: 1 });
+});
 refreshMark();
