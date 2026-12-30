@@ -6,8 +6,8 @@
   try {
     data = await WeekFile.unsaved();
     if (data) {
-      const { blob, name, failedImages } = await WeekFile.build(data, say);
-      const { link } = await Drive.save(blob, name, say, { close: true });
+      const { blob, name, key, failedImages } = await WeekFile.build(data, say);
+      const { link } = await Drive.save(blob, name, say, { close: true, key });
       await WeekFile.markSaved(data);
       await chrome.storage.local.set({ autoSave: { at: Date.now(), label: data.label, link, failedImages } });
     }

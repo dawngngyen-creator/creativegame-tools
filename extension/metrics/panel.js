@@ -451,13 +451,13 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     }
     if (fromResearch) {
       Core.useRivals(stored.rivals);
-      const input = N.aiInput(report, N.onlyRivals(stored, (r) => Core.gamesOfApp(r.name).includes(report.game)));
+      const rivals = N.onlyRivals(stored, (r) => Core.gamesOfApp(r.name).includes(report.game)), input = N.aiInput(report, rivals);
       if (!input.competitors.length) throw new Error(`${report.game} chưa có số trên MGIS và cũng chưa có mẫu đối thủ nào trong Research. Vào Research, bấm chọn ${report.game}, làm bảng rồi quay lại đây.`);
-      return { input, images: [], access: { key: stored.aiKey, model: stored.settings.aiModel } };
+      return { refs: N.refsById(report, rivals), input, images: [], access: { key: stored.aiKey, model: stored.settings.aiModel } };
     }
     const input = N.aiInput(report, stored);
     if (!input.own.length) throw new Error('Chưa creative nào có impression nên chưa có gì để phân tích.');
-    return { input, images: await getImages(), access: { key: stored.aiKey, model: stored.settings.aiModel } };
+    return { refs: N.refsById(report, stored), input, images: await getImages(), access: { key: stored.aiKey, model: stored.settings.aiModel } };
   }
 
   // ---------- Kế hoạch tuần ----------
@@ -522,13 +522,14 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     const game = $('planGame').value, report = (await weekReports())[game] || N.emptyReport(game);
     const material = await aiMaterial(report, async () => N.aiRows(report).filter((r) => r.image).map(({ id, image }) => ({ id, image })), !report.rows.some((r) => r.impr));
     if (!material) return false;
+    const { refs, ...toAi } = material; // ảnh và link của mẫu chỉ dùng ở đây, AI chỉ cần mã
     const week = $('planWeek').value, goal = $('planGoal').value.trim(), plans = await plansOf();
     const people = $('planPeople').value.trim(), deadline = $('planDeadline').value;
     const past = N.pastPlans(plans, game, week);
     const model = $('planModel').value || material.access.model;
     status(`${model.split('/').at(-1)} đang phân tích sâu…`);
-    const ask = async (rejected) => N.checkPlan(await worker('plan', { ...material, access: { ...material.access, model },
-      input: { ...material.input, goal, quantity, next_steps: report.next || null, week_focus: N.briefFocus(game, await briefOf(week)), previous_plans: past, ...(rejected && { rejected }) } }), { goal, quantity });
+    const ask = async (rejected) => N.checkPlan(await worker('plan', { ...toAi, access: { ...toAi.access, model },
+      input: { ...toAi.input, goal, quantity, next_steps: report.next || null, week_focus: N.briefFocus(game, await briefOf(week)), previous_plans: past, ...(rejected && { rejected }) } }), { goal, quantity, refs });
     // AI vẫn có lúc lặp lại kế hoạch cũ: bắt làm lại một lần, còn trùng thì báo để người dùng tự đổi.
     let plan = await ask(), repeated = N.repeatedPacks(plan.packs, past);
     if (repeated.length) {

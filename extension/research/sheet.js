@@ -139,12 +139,12 @@ const Sheet = (() => {
   // Tải mọi ảnh một lần, dùng chung cho các tab.
   async function loadAll(run, onProgress) {
     const urls = [...new Set(run.records.flatMap((r) => [r.image, r.shot]).filter(Boolean))];
-    const images = new Map();
+    const shots = new Set(run.records.map((r) => r.shot)), images = new Map();
     let failedImages = 0;
     for (const [i, url] of urls.entries()) {
       onProgress(`Đang chèn ảnh ${i + 1}/${urls.length}`);
       try {
-        images.set(url, url.startsWith("data:") ? await fitShot(url) : await loadImage(url));
+        images.set(url, shots.has(url) ? await fitShot(url) : await loadImage(url));
       } catch (error) {
         failedImages++;
         console.warn("Không chèn được ảnh", url, error);

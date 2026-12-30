@@ -48,33 +48,79 @@ const WeekFile = (() => {
 
   const nothing = (sheet, text) => { sheet.addRow([text]).font = { italic: true }; };
 
-  function orderSheet(book, { plans, week, brief, reports, gone }) {
-    const sheet = book.addWorksheet("Creative Order", { views: [{ state: "frozen", ySplit: 1 }] });
-    const ORDER_WIDTHS = [14, 16, 34, 48, 18, 24, 62, 18, 14, 14, 36];
-    const addStatus = (row) => { row.getCell(9).dataValidation = { type: "list", allowBlank: true, showErrorMessage: false, formulae: [`"${N.STATUSES.join(",")}"`] }; };
-    sheet.columns = ORDER_WIDTHS.map((width) => ({ width }));
-    sheet.addRow(N.PLAN_HEAD).eachCell((cell) => Object.assign(cell, { fill: fill("FFFFF2CC"), font: { bold: true }, alignment: HEAD.alignment, border: BORDER }));
-    sheet.getColumn(6).hidden = true; // cột Concept ẩn như trong sheet của team
+  // ---------- Creative Order: nhìn hình là chính. Mỗi hướng một dòng: tên, mục đích chạy, số lượng, ảnh mẫu kèm link ----------
+  const ORDER = [["Tuần", 11], ["Game", 15], ["Hướng chính", 36], ["Mục đích chạy", 28], ["Số lượng", 13], ["Mẫu 1", 24], ["Mẫu 2", 24], ["Ý tưởng làm ngay", 40], ["Người làm", 13], ["Tình trạng", 13], ["Deadline", 12], ["Note", 26]];
+  const SAMPLES = [6, 7], SAMPLE_BOX = { width: 158, height: 210 };
+
+  // Mẫu của từng pack: AI đã chỉ ra thì lấy đúng mẫu đó. Kế hoạch cũ chưa có thì lấy mẫu của app được nhắc trong pack, mẫu có nội dung gần nhất đứng trước.
+  function samplesOf(pack, data) {
+    if (pack.refs?.length) return pack.refs.slice(0, SAMPLES.length).map((ref) => ({ ...ref, image: ref.own ? data.reports.flatMap(([, r]) => r.rows).find((r) => String(r.id) === ref.id)?.image || "" : ref.image }));
+    const text = [pack.name, pack.detail, pack.why, ...(pack.items || [])].join(" ").toLowerCase(), words = new Set(text.match(/[\p{L}\p{N}]{3,}/gu));
+    const near = (r) => (String(r.content || "").toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []).filter((word) => words.has(word)).length;
+    return Core.unique(data.saved).filter((r) => text.includes(r.name.toLowerCase())).sort((x, y) => near(y) - near(x) || y.perDay - x.perDay).slice(0, SAMPLES.length).map(N.refOf);
+  }
+  const orderSamples = (data) => data.plans.flatMap(([, games]) => Object.values(games)).flatMap((plan) => plan.packs.flatMap((pack) => samplesOf(pack, data)));
+  // Ưu tiên file gốc để xem hoặc chơi ngay, không có thì mở trang của mẫu trên SocialPeta.
+  const sampleLink = ({ off, onl, media }) => off ? { url: off, text: media === "Playable" ? "Chơi PLA" : media === "Video" ? "Xem video" : "Xem ảnh" } : onl ? { url: onl, text: "Xem trên SocialPeta" } : null;
+
+  function orderSheet(book, data, images) {
+    const { plans, week, brief, reports, gone } = data, { run, rich, plain, amount, share, linesIn, COLOR } = Overview, LAST = ORDER.length;
+    const sheet = book.addWorksheet("Creative Order", { views: [{ state: "frozen", ySplit: 1, showGridLines: false }], pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+    sheet.columns = ORDER.map(([, width]) => ({ width }));
+    const CENTER = [1, 2, 5, 6, 7, 9, 10, 11], SOFT = { name: "Arial", size: 10, color: { argb: COLOR.SOFT } };
+    function add(cells, { background, height = 28, center = CENTER } = {}) {
+      const row = sheet.addRow([...cells, ...Array(LAST - cells.length).fill("")]);
+      row.eachCell({ includeEmpty: true }, (cell, column) => Object.assign(cell, { border: BORDER, font: { name: "Arial", size: 10, color: { argb: COLOR.INK } },
+        alignment: { vertical: "middle", horizontal: center.includes(column) ? "center" : "left", indent: center.includes(column) ? 0 : 1, wrapText: true }, ...(background && { fill: fill(background) }) }));
+      row.height = height;
+      return row;
+    }
+    add(ORDER.map(([title]) => title), { background: COLOR.NAVY, height: 30, center: ORDER.map((_, i) => i + 1) }).eachCell((cell) => { cell.font = HEAD.font; });
     if (!plans.length) return nothing(sheet, "Chưa lập Creative Order cho tuần này.");
+
+    function drawSample(row, column, sample) {
+      const cell = row.getCell(column);
+      if (!sample) { Object.assign(cell, { value: "Chưa có mẫu", font: SOFT }); return; }
+      const link = sampleLink(sample), image = images.get(sample.image), name = sample.own ? `${sample.name} (của team)` : sample.name;
+      if (image) Sheet.addImage(book, sheet, image, row.number, column, SAMPLE_BOX);
+      cell.value = link ? { text: `${name}\n${link.text}`, hyperlink: link.url } : name;
+      cell.font = { name: "Arial", size: 10, bold: true, ...(link && { underline: true }), color: { argb: link ? "FF1A56DB" : COLOR.INK } };
+      cell.alignment = { vertical: image ? "bottom" : "middle", horizontal: "center", wrapText: true }; // ảnh ở trên, link ở dưới
+    }
     for (const [key, games] of plans) {
-      const first = sheet.rowCount + 1, label = N.weekLabel(new Date(`${key}T00:00:00`));
+      const first = sheet.rowCount + 1, label = N.weekLabel(new Date(`${key}T00:00:00`)), all = { video: 0, pla: 0 };
       for (const [game, plan] of Object.entries(games)) {
-        const cells = N.planCells(game, plan), row = sheet.addRow([label, ...cells]);
-        row.eachCell({ includeEmpty: true }, (cell, column) => Object.assign(cell, { border: BORDER, alignment: { vertical: "middle", wrapText: true, horizontal: [1, 2, 8, 9, 10].includes(column) ? "center" : "left" } }));
-        const lines = cells.map((text, i) => text.split("\n").reduce((sum, part) => sum + Math.ceil((part.length || 1) / (ORDER_WIDTHS[i + 1] * 0.95)), 0));
-        row.height = Math.min(409, Math.max(80, 15 * Math.max(...lines))); // 409 là mức cao nhất Excel cho phép
-        addStatus(row);
+        const { quantity } = plan, cells = N.planCells(game, plan), goal = plain(plan.goals ? plan.goals[0] : plan.goal);
+        all.video += quantity.video; all.pla += quantity.pla;
+        const band = add([label, rich(run(game, { bold: true, size: 12 })), rich(run(`${quantity.video + quantity.pla} creative: ${amount(quantity)}`, { bold: true, size: 13 }), key === week && brief?.priority === game && run("   Game ưu tiên", { bold: true, color: COLOR.HOOK }), goal && run(`\nMục tiêu: ${goal}`))], { background: COLOR.AMBER, height: goal ? 44 : 30 });
+        sheet.mergeCells(band.number, 3, band.number, LAST);
+        for (const [i, p] of plan.packs.entries()) {
+          const part = share(plan, p), samples = samplesOf(p, data), ideas = (p.items || []).slice(0, 3).map((text) => `• ${plain(text)}`).join("\n");
+          const direction = rich(run(`Hướng ${i + 1}\n`, { color: COLOR.SOFT }), run(plain(p.name), { bold: true, size: 13 }), p.hook && run(`\n3 giây đầu: ${plain(p.hook)}`), p.different && run(`\nKhác tuần trước: ${plain(p.different)}`, { bold: true, color: COLOR.DIFFERENT }));
+          const purpose = p.purpose ? rich(run(plain(p.purpose), { bold: true, size: 12 })) : rich(run(plain(p.why) ? `Căn cứ: ${plain(p.why)}` : "Chưa ghi", { color: COLOR.SOFT }));
+          const tall = Math.max(linesIn(direction, 28) * 16, linesIn(purpose, 24) * 16, linesIn(ideas, 40) * 14) + 12, picture = samples.some((s) => images.has(s.image));
+          const row = add([label, "", direction, purpose, part ? rich(run(amount(part).replace(" + ", "\n") || "0", { bold: true, size: 13 })) : "Chưa chia", "", "", ideas, cells[6] || "Chưa có", cells[7], cells[8] || "Chưa có"], { height: Math.min(409, Math.max(tall, picture ? SAMPLE_BOX.height * 0.75 + 38 : 70)) });
+          row.getCell(3).fill = fill(COLOR.BLUE); row.getCell(5).fill = fill(COLOR.GREEN);
+          SAMPLES.forEach((column, k) => drawSample(row, column, samples[k]));
+          for (const c of [9, 11]) row.getCell(c).font = row.getCell(c).value === "Chưa có" ? SOFT : { name: "Arial", size: 11, bold: true, color: { argb: COLOR.INK } };
+          row.getCell(10).dataValidation = { type: "list", allowBlank: true, showErrorMessage: false, formulae: [`"${N.STATUSES.join(",")}"`] };
+        }
+        sheet.mergeCells(band.number, 2, sheet.rowCount, 2);
       }
       // Game đã chốt hoặc đã có số mà chưa lập thì vẫn có dòng, để nhìn bảng là biết còn thiếu gì.
       const expected = key === week ? brief?.order || reports.map(([game]) => game).filter((game) => game !== N.OTHER_GAME) : [];
       for (const game of expected.filter((name) => !games[name] && !gone.includes(name))) {
-        const row = sheet.addRow([label, game, "", "", "", "", "", "", "", "", "Chưa lập kế hoạch"]);
-        row.eachCell({ includeEmpty: true }, (cell) => Object.assign(cell, { border: BORDER, alignment: { vertical: "middle", horizontal: "center", wrapText: true } }));
-        row.height = 40;
-        addStatus(row);
+        const row = add([label, rich(run(game, { bold: true, size: 11 })), "Chưa lập kế hoạch"], { background: COLOR.RED });
+        sheet.mergeCells(row.number, 3, row.number, LAST);
       }
       if (sheet.rowCount > first) sheet.mergeCells(first, 1, sheet.rowCount, 1);
+      Object.assign(sheet.getCell(first, 1), { fill: fill(COLOR.GREY), font: { name: "Arial", size: 11, bold: true, color: { argb: COLOR.NAVY } } });
+      const total = add([rich(run(`TỔNG ${label.toUpperCase()}: ${all.video + all.pla} creative (${amount(all)})`, { bold: true, size: 12 }))], { background: COLOR.GREEN, height: 30, center: [] });
+      sheet.mergeCells(total.number, 1, total.number, LAST);
     }
+    // Đổi tình trạng trong ô thì màu đổi theo.
+    const colors = { Pending: COLOR.GREY, Doing: COLOR.AMBER, Done: COLOR.GREEN };
+    sheet.addConditionalFormatting({ ref: `J2:J${sheet.rowCount}`, rules: Object.entries(colors).map(([status, argb], i) => ({ type: "expression", priority: i + 1, formulae: [`$J2="${status}"`], style: { fill: { type: "pattern", pattern: "solid", bgColor: { argb } }, font: { bold: true } } })) });
   }
 
   async function sizeOf(url) {
@@ -175,16 +221,16 @@ const WeekFile = (() => {
     Core.useRivals((await chrome.storage.local.get("rivals")).rivals); // để xếp đúng cả đối thủ của game tự thêm
     const book = new ExcelJS.Workbook(), wants = (name) => tab === "all" || tab === name;
     const research = { records: Core.table(data.saved, data.brief), date: Core.dateText((data.savedAt || Date.now()) / 1000), summaries: data.summaries };
-    const { images, failedImages } = wants("research") ? await Sheet.loadAll(research, onProgress) : { failedImages: 0 };
+    const { images, failedImages } = await Sheet.loadAll({ records: [...(wants("research") ? research.records : []), ...(wants("order") ? orderSamples(data) : [])] }, onProgress);
     if (wants("research")) Overview.draw(book, data, research.records, images, Sheet.addImage);
     onProgress("Đang ghép bảng");
-    if (wants("order")) orderSheet(book, data);
+    if (wants("order")) orderSheet(book, data, images);
     if (wants("report")) await reportSheet(book, data.label, data.reports);
     if (wants("research") && research.records.length) Sheet.researchSheet(book, research, images); // để cuối, chỉ mở khi cần tra số
     await memorySheet(book, data);
     const buffer = await book.xlsx.writeBuffer();
     const owner = data.userName.replace(/[\\/:*?"<>|]/g, " ").trim(); // các ký tự Windows không cho đặt tên file
-    return { failedImages, name: `${FILE_NAME[tab]} ${data.label.replace("/", " Tháng ")}${owner && ` - ${owner}`}.xlsx`, blob: new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) };
+    return { failedImages, key: `${data.week}#${tab}`, name: `${FILE_NAME[tab]} ${data.label.replace("/", " Tháng ")}${owner && ` - ${owner}`}.xlsx`, blob: new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) };
   }
 
   // ---------- Tự lưu lên Drive ----------

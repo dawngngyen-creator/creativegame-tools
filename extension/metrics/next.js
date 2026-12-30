@@ -136,15 +136,23 @@
   }
 
   // stored: dữ liệu của phần Research trong cùng extension.
+  function competitorsOf(stored) {
+    const records = [...(stored.run?.records || []), ...(stored.saved || [])]; // mẫu có ở cả hai thì lấy bản trong bảng, đã có nhận xét
+    return [...new Map(records.map((r) => [r.adKey, r])).values()].sort((a, b) => Boolean(b.note) - Boolean(a.note) || b.impression - a.impression).slice(0, MAX_COMPETITORS);
+  }
+  // Mẫu tham khảo đi kèm một pack: đủ để chèn ảnh và link vào Creative Order.
+  const refOf = ({ adKey, name, media, image, off, onl }) => ({ id: adKey, name, media, image: image || "", off: off || "", onl: onl || "" });
+  // Mã AI dùng để chỉ mẫu: C1, C2… là đối thủ, số là creative của team.
+  const refsById = (report, stored) => Object.fromEntries([...competitorsOf(stored).map((r, i) => [`C${i + 1}`, refOf(r)]),
+    ...report.rows.map((r) => [String(r.id), { own: true, id: String(r.id), name: C.short(r.name), media: r.type === "video" ? "Video" : "Playable", off: r.url || "" }])]);
   function aiInput(report, stored) {
-    const records = [...(stored.saved || []), ...(stored.run?.records || [])];
-    const unique = [...new Map(records.map((r) => [r.adKey, r])).values()].sort((a, b) => Boolean(b.note) - Boolean(a.note) || b.impression - a.impression).slice(0, MAX_COMPETITORS);
+    const unique = competitorsOf(stored);
     const day = (seconds) => seconds ? new Date(seconds * 1000).toLocaleDateString("sv-SE") : "";
     return {
       game: report.game, range: report.rangeLabel, median_ctr: Object.fromEntries(Object.entries(report.groups).map(([t, g]) => [t, g.benchmark === null ? "chưa đủ dữ liệu" : C.pct(g.benchmark)])),
       own: [...report.rows].filter((r) => r.impr).sort((a, b) => b.impr - a.impr).slice(0, MAX_OWN)
         .map((r) => ({ id: r.id, name: C.short(r.name), type: r.type, impressions: r.impr, ctr: C.pct(r.ctr), label: C.VERDICTS[r.verdict] })),
-      competitors: unique.map((r) => ({ app: r.name, format: r.media, content: r.content, gameplay: r.gameplay, art: r.artStyle, note: String(r.note || "").slice(0, 300), impressions: r.impression, days: r.days, last_seen: day(r.lastSeen), ...(r.again && { still_strong: true }) })),
+      competitors: unique.map((r, i) => ({ id: `C${i + 1}`, app: r.name, format: r.media, content: r.content, gameplay: r.gameplay, art: r.artStyle, note: String(r.note || "").slice(0, 300), impressions: r.impression, days: r.days, last_seen: day(r.lastSeen), ...(r.again && { still_strong: true }) })),
       market_directions: Object.entries(stored.directions || {}).sort(([a], [b]) => b.localeCompare(a)).slice(0, 1).flatMap(([, items]) => items.map(({ title, why, make, different, strong, proof }) => ({ title, why, make, different, signal: strong ? "có tín hiệu" : "chỉ tham khảo visual", numbers: proof }))),
       competitor_summaries: Object.values(stored.summaries || {}).slice(0, 10),
       known_apps: [...new Set([...(stored.recentApps || []), ...(stored.apps || []), ...unique].map((a) => a.name).filter(Boolean))].slice(0, 30)
@@ -195,7 +203,7 @@
   const clean = (items) => (items || []).map((t) => String(t).replace(/^\s*[-•]\s*/, "").trim()).filter(Boolean);
 
   // Số lượng luôn lấy theo người dùng nhập; AI chia pack sai tổng thì bỏ phần chia chứ không sửa hộ.
-  function checkPlan(answer, { goal, quantity }) {
+  function checkPlan(answer, { goal, quantity, refs = {} }) {
     const packs = (answer.packs || []).filter((p) => p.name).slice(0, 4), strategy = clean(answer.strategy).slice(0, 5);
     if (!packs.length || !strategy.length) throw new Error("AI chưa lập được kế hoạch dùng được. Bấm lại để thử lần nữa.");
     const total = (key) => packs.reduce((sum, p) => sum + (Number(p[key]) || 0), 0);
@@ -203,7 +211,7 @@
     const goals = [...new Set([goal, ...clean([].concat(answer.goal || []))].filter(Boolean))].slice(0, 3);
     return { goals, strategy, quantity, split, note: clean(answer.note).slice(0, 4),
       next: (answer.next_week || []).filter((n) => n?.name).slice(0, 3).map(({ name, when }) => ({ name, when: when || "" })),
-      packs: packs.map(({ name, detail, why, video, pla, items, hook, different }) => ({ name, detail, why, different: different || "", video, pla, items: clean(items).slice(0, 8), hook: hook || "" })) };
+      packs: packs.map(({ name, detail, why, video, pla, items, hook, different, purpose, samples }) => ({ name, detail, why, purpose: purpose || "", refs: [...new Set(samples || [])].map((id) => refs[String(id).replace(/^ID\s*/i, "")]).filter(Boolean).slice(0, 2), different: different || "", video, pla, items: clean(items).slice(0, 8), hook: hook || "" })) };
   }
 
   // Kế hoạch các tuần trước của một game, mới nhất trước, để AI không lặp lại. Dự định chỉ cần của tuần gần nhất.
@@ -226,14 +234,14 @@
     }).filter(Boolean);
   }
 
-  const bullets = (items) => items.map((t) => `- ${t}`).join("\n");
+  const bullets = (items) => items.map((t) => `- ${String(t).replace(/\*\*/g, "")}`).join("\n");
   const STATUSES = ["Pending", "Doing", "Done"];
   const shortDate = (key) => key ? `${Number(key.slice(8))}/${Number(key.slice(5, 7))}` : ""; // 2026-12-24 thành 24/12, đúng cách ghi trong sheet
   // Game đứng thứ mấy thì xong vào ngày đó, từ thứ 3 tới thứ 6. Người dùng sửa được.
   const defaultDeadline = (week, rank) => { const start = new Date(`${week}T00:00:00`); start.setDate(start.getDate() + Math.min(rank + 1, 4)); return start.toLocaleDateString("sv-SE"); };
   const peopleOf = (plans) => [...new Set(Object.values(plans).flatMap((games) => Object.values(games)).map((p) => p.people).filter(Boolean))];
   function planCells(game, p) {
-    const pack = (k, i) => [`- Pack ${i + 1}${p.split ? ` (${k.pla} PLA + ${k.video} Video)` : ""}: ${k.name}${k.detail ? `. ${k.detail}` : ""}`,
+    const pack = (k, i) => [`- Pack ${i + 1}${p.split ? ` (${k.pla} PLA + ${k.video} Video)` : ""}: ${k.name}${k.detail ? `. ${k.detail}` : ""}`, k.purpose && `   Mục đích: ${k.purpose}`,
       ...(k.items || []).map((t) => `   + ${t}`), k.hook && `   Hook 3s: ${k.hook}`, k.different && `   Khác tuần trước: ${k.different}`, k.why && `   Căn cứ: ${k.why}`].filter(Boolean).join("\n");
     // Kế hoạch lưu từ bản cũ chỉ có một câu mục tiêu.
     return [game, p.goals ? bullets(p.goals) : p.goal, bullets(p.strategy), `- Video: ${p.quantity.video}\n- PLA: ${p.quantity.pla}`, "", p.packs.map(pack).join("\n"), p.people || "", p.status || STATUSES[0], shortDate(p.deadline), bullets(p.note)];
@@ -301,5 +309,5 @@
     return left > 60 ? `Còn khoảng ${Math.ceil(left / 60)} phút` : `Còn khoảng ${Math.ceil(left / 5) * 5} giây`;
   }
 
-  globalThis.MgisNext = { pastPlans, repeatedPacks, timeLeft, needsBrief, EMPTY_BRIEF, briefReady, setPriority, setMain, toggleGame, dropGame, retire, goneGames, rankGames, rankPlans, briefLeft, orderLeft, orderGames, emptyReport, onlyRivals, briefTag, briefFocus, OTHER_GAME, PLAN_HEAD, monday, weekLabel, checkPlan, planCells, planHtml, planTsv, shotRows, aiRows, REPORT_COLUMNS, snapshot, reportBlocks, STATUSES, defaultDeadline, peopleOf, reportHtml, aiInput, checkAnswer, toLines };
+  globalThis.MgisNext = { refOf, refsById, pastPlans, repeatedPacks, timeLeft, needsBrief, EMPTY_BRIEF, briefReady, setPriority, setMain, toggleGame, dropGame, retire, goneGames, rankGames, rankPlans, briefLeft, orderLeft, orderGames, emptyReport, onlyRivals, briefTag, briefFocus, OTHER_GAME, PLAN_HEAD, monday, weekLabel, checkPlan, planCells, planHtml, planTsv, shotRows, aiRows, REPORT_COLUMNS, snapshot, reportBlocks, STATUSES, defaultDeadline, peopleOf, reportHtml, aiInput, checkAnswer, toLines };
 })();

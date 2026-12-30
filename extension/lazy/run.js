@@ -101,10 +101,10 @@ async function exportFile(step) {
   const me = await chrome.tabs.getCurrent();
   await chrome.tabs.update(me.id, { active: true });
   const data = await WeekFile.collect();
-  const { blob, name, failedImages } = await WeekFile.build(data, (text) => say(step, text), "all");
+  const { blob, name, key, failedImages } = await WeekFile.build(data, (text) => say(step, text), "all");
   if (failedImages) state.notes.push(`${failedImages} ảnh không chèn được vào file.`);
   try {
-    state.link = (await Drive.save(blob, name, (text) => say(step, text, 0.5))).link;
+    state.link = (await Drive.save(blob, name, (text) => say(step, text, 0.5), { key })).link;
     await WeekFile.markSaved(data);
   } catch (error) {
     console.error(error);

@@ -35,12 +35,22 @@ const Drive = (() => {
         press(shown("button", dialog).at(-1));
         return { value: (await until(() => rowOf(input.name), "tạo thư mục không xong", 15000)).dataset.id };
       }
-      // Trong thư mục có file cùng tên rồi thì thêm "(bản 2)", để không đè lên file đã sửa.
+      // File của tuần này đã có thì ghi đè đúng file đó, link và quyền chia sẻ giữ nguyên. Người dùng đã đổi tên file thì theo tên mới.
       await until(() => shown("[role=main] [data-id], [role=gridcell][data-id]")[0], "", 3000).catch(() => null); // không thấy gì là thư mục trống
-      const [, base, ending] = input.name.match(/^(.*?)(\.\w+)?$/);
-      let title = base;
-      for (let copy = 2; rowOf(title, title + ending); copy += 1) title = `${base} (bản ${copy})`;
-      const name = title + (ending || "");
+      const [, base, ending = ""] = input.name.match(/^(.*?)(\.\w+)?$/);
+      const textsOf = (root) => [...root.querySelectorAll("*")].flatMap((e) => [...e.childNodes]).filter((n) => n.nodeType === 3).map((n) => n.data.trim());
+      const known = input.fileId && shown("[role=main] [data-id], [role=gridcell][data-id]").find((e) => e.dataset.id === input.fileId);
+      const renamed = known && ending && textsOf(known).find((text) => text.endsWith(ending));
+      const name = renamed || base + ending, old = renamed ? known : rowOf(base, name);
+      // Ghi đè thì file vốn đã hiện sẵn, nên phải nghe chính lượt gửi dữ liệu của trang mới biết đã xong.
+      let sent = false;
+      const realSend = XMLHttpRequest.prototype.send;
+      XMLHttpRequest.prototype.send = function (body) {
+        if (body instanceof Blob) this.addEventListener("load", () => { if (this.status >= 200 && this.status < 300) sent = true; });
+        return realSend.call(this, body);
+      };
+      const told = () => /(đã tải|tải) lên (xong|hoàn tất|1 mục)|hoàn tất (1 )?(lượt )?tải lên|uploads? complete/i.test(shown("[role=status], [role=alert], [role=alertdialog], [role=dialog], [aria-live]").map((e) => e.innerText).join(" "));
+      const toldBefore = told();
       // Tải lên: khi Drive mở hộp chọn file thì đưa thẳng file vào, nên người dùng không thấy hộp nào.
       const bytes = Uint8Array.from(atob(input.base64), (c) => c.charCodeAt(0)), files = new DataTransfer();
       files.items.add(new File([bytes], name, { type: input.type }));
@@ -58,8 +68,26 @@ const Drive = (() => {
       } finally {
         HTMLInputElement.prototype.click = realClick;
       }
+      if (old) {
+        try {
+          // Trùng tên thì Drive hỏi: thay file cũ (lựa chọn đầu) hay giữ cả hai.
+          const choices = (box) => [...box.querySelectorAll('[role=radio], input[type="radio"]')];
+          const asked = await until(() => sent || shown("[role=dialog], [role=alertdialog]").find((box) => choices(box).length === 2), "Drive không hỏi thay file cũ", 20000);
+          if (asked !== true) {
+            choices(asked)[0].click();
+            await wait(300);
+            press(shown("button, [role=button]", asked).at(-1));
+          }
+          await until(() => sent || (!toldBefore && told()), "chưa chắc file cũ đã được ghi đè. Mở thư mục trên Drive xem lại", 120000);
+          await wait(1500); // cho Drive chốt phiên bản mới trước khi tab đóng
+        } finally {
+          XMLHttpRequest.prototype.send = realSend;
+        }
+        return { value: { name, id: old.dataset.id, replaced: true } };
+      }
+      XMLHttpRequest.prototype.send = realSend;
       // File chỉ hiện trong thư mục khi đã tải xong. Drive có thể bỏ đuôi khi tự đổi sang Google Sheets.
-      return { value: { name, id: (await until(() => rowOf(name, title), "chờ tải lên quá 2 phút", 120000)).dataset.id } };
+      return { value: { name, id: (await until(() => rowOf(name, base), "chờ tải lên quá 2 phút", 120000)).dataset.id } };
     } catch (error) {
       return { error: error.message };
     }
@@ -104,15 +132,18 @@ const Drive = (() => {
   });
 
   // Trả về tên file đã lưu và địa chỉ mở bằng Google Sheets. Tab Drive phải ở phía trước, vì tab nền thì trang không vẽ.
+  // key: tuần và tab của file, để lần sau ghi đè đúng file đó.
   // close: tự đóng tab Drive khi xong hoặc lỗi, dùng cho lúc tự lưu.
-  async function save(blob, name, onProgress, { close = false } = {}) {
+  async function save(blob, name, onProgress, { close = false, key } = {}) {
     const tab = await chrome.tabs.create({ url: "about:blank" });
     try {
       onProgress("Đang mở Drive");
       await openFolder(tab.id, onProgress);
       onProgress(`Đang lưu vào thư mục ${FOLDER}, đừng đóng tab Drive`);
-      const saved = await run(tab.id, "upload", { name, type: blob.type, base64: await toBase64(blob) });
-      return { name: saved.name, link: `https://docs.google.com/spreadsheets/d/${saved.id}/edit` };
+      const { driveFiles = {} } = await chrome.storage.local.get("driveFiles");
+      const saved = await run(tab.id, "upload", { name, fileId: driveFiles[key], type: blob.type, base64: await toBase64(blob) });
+      if (key) await chrome.storage.local.set({ driveFiles: Object.fromEntries(Object.entries({ ...driveFiles, [key]: saved.id }).sort(([a], [b]) => b.localeCompare(a)).slice(0, 40)) });
+      return { name: saved.name, replaced: Boolean(saved.replaced), link: `https://docs.google.com/spreadsheets/d/${saved.id}/edit` };
     } catch (error) {
       await chrome.storage.local.remove("driveFolder"); // lần sau tìm lại từ đầu, phòng khi thư mục đã nhớ bị xoá
       throw error;

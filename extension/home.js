@@ -113,12 +113,12 @@ async function exportWeek(tab) {
     message("Đang chuẩn bị file…");
     for (const src of ["lib/exceljs.min.js", "sheet.js", "overview.js"]) await loadScript(`research/${src}`);
     const data = await WeekFile.collect();
-    const { blob, name, failedImages } = await WeekFile.build(data, message, tab);
+    const { blob, name, key, failedImages } = await WeekFile.build(data, message, tab);
     const lost = failedImages ? ` ${failedImages} ảnh không chèn được.` : "";
     try {
-      const { link, name: saved } = await Drive.save(blob, name, message);
+      const { link, name: saved, replaced } = await Drive.save(blob, name, message, { key });
       if (tab === "all") await WeekFile.markSaved(data);
-      message(`Đã lưu ${saved.replace(/\.xlsx$/, "")} vào thư mục ${Drive.FOLDER} trên Drive của bạn.${lost} `);
+      message(`${replaced ? "Đã ghi đè" : "Đã lưu"} ${saved.replace(/\.xlsx$/, "")} ${replaced ? "trong" : "vào"} thư mục ${Drive.FOLDER} trên Drive của bạn.${lost} `);
       $("message").append(Object.assign(document.createElement("button"), { type: "button", id: "openFile", className: "text", textContent: "Mở file", onclick: () => chrome.tabs.create({ url: link }) }));
     } catch (error) {
       // Không lưu được lên Drive thì file vẫn phải tới tay người dùng.

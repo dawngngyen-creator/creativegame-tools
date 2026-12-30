@@ -171,5 +171,6 @@ const Overview = (() => {
     add([[1, LAST, "Impression là số SocialPeta ước tính, chỉ để so các mẫu với nhau. Hướng làm và nhận định do AI gợi ý, người lập kế hoạch đọc lại trước khi gửi.", { font: { italic: true, size: 9, color: { argb: SOFT } } }]], { border: {} });
   }
 
-  return { read, draw };
+  const COLOR = { INK, SOFT, NAVY, AMBER, GREEN, BLUE, GREY, RED, HOOK: "FFB45309", DIFFERENT: "FF166534" };
+  return { read, draw, run, rich, plain, amount, share, linesIn, COLOR };
 })();
