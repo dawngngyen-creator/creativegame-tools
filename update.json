@@ -1,6 +1,6 @@
 {
-  "version": "2.6.13",
-  "notes": "Creative Order nhiều hình, ít chữ: mỗi hướng có mục đích chạy, số lượng, ảnh mẫu kèm link video hoặc PLA. Xuất lại thì ghi đè file của tuần, không tạo thêm bản",
+  "version": "2.6.14",
+  "notes": "Sửa lỗi báo không thấy creative dù MGIS có: nhận mã ISBI, file mới lên chưa có số, tìm ở mọi app, và một tên lỗi không làm mất các tên khác",
   "files": [
     {
       "path": "app.css",
@@ -96,11 +96,11 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "3a591a86d3f0f2ac74ccd39d6c6a777d0dce749166801b226dece6809730c608"
+      "sha256": "6383936acc1f7b2f9473f0643526343f0b2175a827204b2e6336ce118bc6d849"
     },
     {
       "path": "metrics/core.js",
-      "sha256": "50f449795ece77673bb516efd0bfdfff8d1ead54c7d6af1e6c98be8f78e5244e"
+      "sha256": "b258e2e07021becedf02396225a7e59622f5c421bfffce51490fceefbc7c9f94"
     },
     {
       "path": "metrics/hook.js",
@@ -112,11 +112,11 @@
     },
     {
       "path": "metrics/panel.js",
-      "sha256": "a76186b3cf7a2051e8ca5e8a3978a7281053f926c13e742d1fa35416cf0aac35"
+      "sha256": "b65deb09caf38e9481802276b06b3da0e4c3ee6b051dd0abb41e3756c854c8c6"
     },
     {
       "path": "metrics/scraper.js",
-      "sha256": "30df0f3c3772a14567cd41e59f4ebce4ac0f99e23747b0dccf798580d2f74081"
+      "sha256": "70d0f2f4403e6fce587ab57c2d522339f23a3359f3c0edb31144fba0430922f1"
     },
     {
       "path": "metrics/thumbs.js",
@@ -176,7 +176,7 @@
     },
     {
       "path": "research/panel.js",
-      "sha256": "81d494b5df40945ed41a0ce110fd40804fab3923e4c95cdc170783c3f2bcc08f"
+      "sha256": "15e9e363af919be5751c6b5161b95957749d76e901ed63c6fee393b103b3277c"
     },
     {
       "path": "research/sheet.js",

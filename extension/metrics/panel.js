@@ -282,7 +282,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   // Đọc cả game để có mức CTR giữa, rồi mới lọc theo theme.
   async function readGame(game, range, wanted, onProgress) {
     const keywords = keywordsOf(game);
-    const { rows, updated } = await globalThis.MgisScraper.scrape({ project: game.project, keywords, range, onProgress });
+    const { rows, updated } = await globalThis.MgisScraper.scrape({ project: game.project, keywords, keep: wanted ? C.withVariants(keywords) : keywords, range, onProgress });
     if (!rows.length) throw new Error('Không có file khớp từ khoá có đủ số lượt hiển thị và lượt nhấp.');
     const now = Date.now(), gameKey = `${game.project}|${keywords.join(',').toLowerCase()}`;
     const { history = [] } = await chrome.storage.local.get('history');
@@ -290,8 +290,11 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     const slim = rows.map(({ id, impr, clicks }) => ({ id, impr, clicks }));
     const sameDay = (h) => h.gameKey === gameKey && h.range === range && new Date(h.at).toDateString() === new Date(now).toDateString();
     await chrome.storage.local.set({ history: [...history.filter((h) => !sameDay(h)), { gameKey, range, at: now, rows: slim }].slice(-MAX_HISTORY) });
-    return { game: game.name, range, rangeLabel: RANGES[range], updated, baselineAt: baseline?.at, mine: !!wanted, ...C.analyze(rows, { baseline, wanted, codes: allCodes() }) };
+    return reportOf({ name: game.name, range, updated, baseline, wanted, rows });
   }
+
+  // raw giữ lại mọi file đã đọc, để thêm file tìm thấy sau thì tính lại được cả báo cáo.
+  const reportOf = (raw) => ({ raw, report: { game: raw.name, range: raw.range, rangeLabel: RANGES[raw.range], updated: raw.updated, baselineAt: raw.baseline?.at, mine: !!raw.wanted, ...C.analyze(raw.rows, { baseline: raw.baseline, wanted: raw.wanted, codes: allCodes() }) } });
 
   // Mỗi game một báo cáo riêng, có ảnh và gợi ý riêng. Đổi game thì cất phần đang xem lại.
   function openView(index) {
@@ -312,32 +315,41 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     const games = wanted ? C.gamesFor(wanted, state.games) : state.games.filter((g) => g.name === $('game').value);
     return busy(async () => {
       status('Đang mở app… Đừng bấm vào trang trong lúc chạy.');
-      const reports = [], failed = [];
-      async function readOtherGames(missing) {
-        const lost = wanted.filter((w) => missing.includes(w.theme));
-        if (!lost.length) return;
-        const { rows, skipped } = await globalThis.MgisScraper.searchThemes({ range, themes: lost.map((w) => w.theme), onProgress: (text) => status(`Tìm ở game khác · ${text}`),
-          isTheme: (name, theme) => C.themeOf(name, allCodes()).toLowerCase() === theme.toLowerCase() });
-        if (skipped.length) failed.push(`Game khác: tên ${skipped.join(', ')} quá chung, hãy nhập tên đầy đủ hơn.`);
-        if (rows.length) reports.push({ game: OTHER_GAME, range, rangeLabel: RANGES[range], updated: reports[0].updated, mine: true, ...C.analyze(rows, { wanted: lost, codes: allCodes() }) });
+      const reads = [], failed = [], closed = new Set(), rowsRead = () => reads.flatMap(({ report }) => report.rows);
+      // File còn thiếu thì tìm theo tên ở mọi app đã khai báo. Tên có mã game nào thì vào báo cáo game đó, không thì vào nhóm game khác.
+      async function readOtherGames(lost) {
+        const { rows, skipped, broken } = await globalThis.MgisScraper.searchThemes({ range, themes: lost.map((w) => w.theme), projects: [...games.filter((g) => !closed.has(g)), ...state.games.filter((g) => !games.includes(g))].map((g) => g.project),
+          onProgress: (text) => status(`Tìm file còn thiếu · ${text}`), isTheme: (name, theme) => C.themeOf(name, allCodes()).toLowerCase() === theme.toLowerCase(),
+          isDone: (theme, found) => !C.stillWanted([...rowsRead(), ...found], lost.filter((w) => w.theme === theme), allCodes()).length });
+        if (skipped.length) failed.push(`Tên ${skipped.join(', ')} quá chung, hãy nhập tên đầy đủ hơn.`);
+        if (broken.length) failed.push(`Chưa tìm được: ${broken.join('; ')}. Bấm lấy số lại để thử tiếp.`);
+        const known = new Set(rowsRead().map((r) => r.id)), extra = new Map();
+        for (const row of rows.filter((r) => !known.has(r.id))) {
+          const name = state.games.find((g) => C.matchesKeyword(row.name, C.withVariants(keywordsOf(g))))?.name || OTHER_GAME;
+          extra.set(name, [...(extra.get(name) || []), row]);
+        }
+        for (const [name, added] of extra) {
+          const at = reads.findIndex(({ raw }) => raw.name === name), raw = reads[at]?.raw || { name, range, updated: reads[0].raw.updated, wanted, rows: [] };
+          reads.splice(at < 0 ? reads.length : at, 1, reportOf({ ...raw, rows: [...raw.rows, ...added] }));
+        }
       }
       for (const [i, game] of games.entries()) {
         const step = games.length > 1 ? `${game.name} (${i + 1}/${games.length}) · ` : '';
         try {
-          reports.push(await readGame(game, range, wanted, (text) => status(step + text)));
+          reads.push(await readGame(game, range, wanted, (text) => status(step + text)));
         } catch (error) {
           if (!wanted || error.code === 'NOT_READY') throw error;
           console.error('[Chỉ số creative]', game.name, error); // một game lỗi thì vẫn đọc tiếp các game khác
-          failed.push(`${game.name}: ${error.message}`);
+          failed.push(`${game.name}: ${error.message}`); closed.add(game);
         }
       }
-      if (!reports.length) throw new Error(failed.join(' '));
-      const first = C.findMissing(reports.flatMap((r) => r.rows), wanted, allCodes());
-      if (first.missing.length) {
-        try { await readOtherGames(first.missing); }
-        catch (error) { failed.push(`Game khác: ${error.message}`); }
+      if (!reads.length) throw new Error(failed.join(' '));
+      const lost = wanted ? C.stillWanted(rowsRead(), wanted, allCodes()) : [];
+      if (lost.length) {
+        try { await readOtherGames(lost); }
+        catch (error) { console.error('[Chỉ số creative]', error); failed.push(`Tìm file còn thiếu: ${error.message}`); }
       }
-      const found = reports.filter((r) => r.rows.length), total = C.findMissing(reports.flatMap((r) => r.rows), wanted, allCodes());
+      const found = reads.map(({ report }) => report).filter((r) => r.rows.length), total = C.findMissing(rowsRead(), wanted, allCodes());
       if (!found.length) throw new Error(`Không thấy theme nào trên Axon. Kiểm tra lại tên theme.${failed.length ? ` Chưa đọc được ${failed.join(' ')}` : ''}`);
       for (const r of found) r.missing = total.missing; // theme thiếu là thiếu ở mọi game, không phải ở riêng game nào
       Object.assign(state, { failed, views: found.map((report) => ({ report, shots: null, next: null })) });

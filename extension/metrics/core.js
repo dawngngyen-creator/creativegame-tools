@@ -10,14 +10,17 @@
     return keywords.some((k) => tokens.includes(k.toLowerCase()));
   }
 
+  // Mã thêm chữ I ở cuối (ISBI, ITSI) là bản khác của cùng game. Chỉ dùng khi tìm creative của tôi, số của cả game vẫn tính theo đúng mã.
+  const withVariants = (keywords) => keywords.flatMap((k) => [k, `${k}i`]);
+
   // Những cụm trong tên file không phải theme: mã game, network, ngôn ngữ, loại file.
-  const NOT_THEME = new Set(('isb begasand ibt begabus icf its itsi tidysort ibg ig 3d pla video html en de fr ja ko es pt os '
+  const NOT_THEME = new Set(('isb isbi begasand ibt begabus icf its itsi tidysort ibg ig 3d pla video html en de fr ja ko es pt os '
     + 'applovin axon google unity unityads mintegral meta facebook ironsource tiktok moloco vungle liftoff').split(' '));
   const CODE = /^([a-z]{0,2}\d+[a-z]?|\d+x\d+)$/i; // P8, L3, D1, C7C, 60s, 916, 9x16, 261218
 
   // Theme là cụm đầu tiên có nghĩa: Otter_ISB_PLA_EN_P10, BegaSand_Otter_applovin đều ra "Otter".
   function themeOf(name, codes = []) {
-    const extra = new Set(codes.map((k) => k.toLowerCase()));
+    const extra = new Set(withVariants(codes).map((k) => k.toLowerCase()));
     const tokens = name.replace(CREATIVE_EXTENSION, '').split(/[_\s]+/).filter(Boolean);
     return tokens.find((t) => !NOT_THEME.has(t.toLowerCase()) && !extra.has(t.toLowerCase()) && !CODE.test(t)) || tokens[0] || '';
   }
@@ -45,7 +48,7 @@
 
   // Mã trong tên file nói file thuộc game nào (ISB là Sand Bus). Mục nào không có mã thì phải tìm ở mọi game đã khai báo.
   function gamesFor(wanted, games) {
-    const own = wanted.map((w) => games.filter((g) => w.files.some((f) => matchesKeyword(f, keywordsOf(g)))));
+    const own = wanted.map((w) => games.filter((g) => w.files.some((f) => matchesKeyword(f, withVariants(keywordsOf(g))))));
     return own.every((list) => list.length) ? games.filter((g) => own.some((list) => list.includes(g))) : games;
   }
 
@@ -56,6 +59,9 @@
       : grouped.test(value) ? Number(value.replace(/\D/g, '')) : NaN;
     return Number.isSafeInteger(count) ? count : null;
   }
+
+  // File mới lên chưa có số thì ô để trống hoặc gạch ngang: tính là 0 để vẫn thấy file. Chữ lạ thì vẫn báo là không đọc được.
+  const parseCell = (text) => /^\s*([-–—]|n\/a)?\s*$/i.test(text) ? 0 : parseCount(text);
 
   function median(values) {
     if (!values.length) return null;
@@ -114,6 +120,9 @@
     }
     return { missing, foundThemes };
   }
+
+  // Mục còn phải tìm tiếp: chưa thấy theme, hoặc mới thấy một trong hai loại video và playable.
+  const stillWanted = (rows, wanted, codes) => wanted.filter((w) => findMissing(rows, [w], codes).missing.length);
 
   // wanted: chỉ báo cáo các theme này, nhưng mức CTR chuẩn vẫn tính trên cả game.
   function analyze(rawRows, { baseline, wanted, codes } = {}) {
@@ -221,5 +230,5 @@
   ];
   const gamesOf = (saved) => saved?.length ? saved : DEFAULT_GAMES;
 
-  globalThis.MgisCore = { gamesOf, keywordsOf, gamesFor, matchesKeyword, themeOf, isCreativeFile, parseNames, parseCount, median, wilson, classify, findBaseline, findMissing, analyze, toCsv, toText, num, pct, short, VERDICTS };
+  globalThis.MgisCore = { gamesOf, keywordsOf, gamesFor, withVariants, matchesKeyword, themeOf, isCreativeFile, parseNames, parseCount, parseCell, median, wilson, classify, findBaseline, findMissing, stillWanted, analyze, toCsv, toText, num, pct, short, VERDICTS };
 })();

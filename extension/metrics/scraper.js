@@ -1,9 +1,9 @@
 // Đọc bảng Axon bằng chính giao diện của trang: chọn app, lọc ngày, tìm, lật trang.
 // Chỉ bấm các nút nêu tên bên dưới; không bấm Delete/Pause, không đọc token đăng nhập.
 (() => {
-  const { matchesKeyword, parseCount } = globalThis.MgisCore;
+  const { matchesKeyword, parseCount, parseCell } = globalThis.MgisCore;
   const PAGE_SIZE = 12;
-  const MAX_PAGES = 80, THEME_PAGES = 15;
+  const MAX_PAGES = 80, THEME_PAGES = 15, MAX_FAILS = 3;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const text = (el) => (el?.innerText || '').trim();
   const buttons = () => [...document.querySelectorAll('button')];
@@ -53,7 +53,7 @@
     return [...document.querySelectorAll('table tbody tr')].map((tr) => {
       const cells = tr.children;
       const m = text(cells[col.name]).match(/^([\s\S]+?)\s*ID:\s*(\d+)$/);
-      const impr = parseCount(text(cells[col.impr])), clicks = parseCount(text(cells[col.clicks]));
+      const impr = parseCell(text(cells[col.impr])), clicks = parseCell(text(cells[col.clicks]));
       if (!m || impr === null || clicks === null) return null;
       return {
         id: m[2], name: m[1].trim(), type, status: text(cells[col.status]), uploaded: text(cells[col.uploaded]),
@@ -134,7 +134,8 @@
     return [...seen.values()];
   }
 
-  async function scrape({ project, keywords, range, onProgress }) {
+  // keep: các mã được giữ lại, mặc định là đúng các từ khoá đang tìm.
+  async function scrape({ project, keywords, keep = keywords, range, onProgress }) {
     await until(() => document.querySelector('select[aria-label="Network"]') && appButton(),
       'Hãy mở trang Media Libraries (?view=media) và đăng nhập trước.', 12000).catch((error) => { throw Object.assign(error, { code: 'NOT_READY' }); });
     performance.clearResourceTimings(); // quét nhiều game liên tiếp thì không nhận nhầm yêu cầu của game trước
@@ -154,30 +155,60 @@
       await openTab(type);
       for (const keyword of keywords) {
         const rows = await searchAll({ type, keyword, range, onPage: (p) => onProgress?.(`${tab} · ${keyword}: ${p.to}/${p.total}`) });
-        for (const row of rows) if (matchesKeyword(row.name, keywords)) found.set(row.id, row);
+        for (const row of rows) if (matchesKeyword(row.name, keep)) found.set(row.id, row);
       }
     }
     const updated = document.body.innerText.match(/Last updated:\s*([^\n]*)/)?.[1] || 'không rõ';
     return { rows: [...found.values()], updated };
   }
 
-  // Các game dùng chung tài khoản Axon, nên theme của game chưa khai báo vẫn tìm được theo tên. Chạy sau scrape() nên bộ lọc đã đúng.
-  async function searchThemes({ themes, isTheme, range, onProgress }) {
-    const found = new Map(), skipped = [];
-    performance.clearResourceTimings();
-    for (const type of ['playable', 'video']) {
-      await openTab(type);
-      for (const theme of themes) {
-        onProgress?.(`${TABS[type].tab} · ${theme}`);
-        try {
-          for (const row of await searchAll({ type, keyword: theme, range, maxPages: THEME_PAGES })) if (isTheme(row.name, theme)) found.set(row.id, row);
-        } catch (error) {
-          if (error.code !== 'TOO_MANY') throw error;
-          skipped.push(theme); // tên quá chung, ví dụ "Cat" khớp hàng trăm file
+  // Tìm theo tên những theme chưa thấy, lần lượt ở từng app. Nhiều app dùng chung một tài khoản Axon nên mỗi tài khoản chỉ tìm một lần.
+  // Chạy sau scrape() nên bộ lọc đã đúng. Một tên lỗi thì tìm tiếp tên khác, lỗi liền nhau nhiều quá mới dừng.
+  async function searchThemes({ themes, projects, isTheme, isDone, range, onProgress }) {
+    const found = new Map(), skipped = new Set(), broken = new Map(), accounts = new Set();
+    let fails = 0;
+    for (const project of new Set(projects)) {
+      const left = () => themes.filter((theme) => !isDone(theme, [...found.values()]));
+      if (!left().length || fails >= MAX_FAILS) break;
+      try {
+        await selectApp(project);
+      } catch (error) {
+        broken.set(project, `app ${project}: ${error.message}`);
+        continue;
+      }
+      const account = await settledAccount();
+      if (accounts.has(account)) continue;
+      accounts.add(account);
+      performance.clearResourceTimings();
+      for (const type of ['playable', 'video']) {
+        await openTab(type);
+        for (const theme of left()) {
+          if (fails >= MAX_FAILS) break;
+          onProgress?.(`${project} · ${TABS[type].tab} · ${theme}`);
+          try {
+            for (const row of await searchAll({ type, keyword: theme, range, maxPages: THEME_PAGES })) if (isTheme(row.name, theme)) found.set(row.id, row);
+            fails = 0;
+          } catch (error) {
+            if (error.code === 'TOO_MANY') { skipped.add(theme); continue; } // tên quá chung, ví dụ "Cat" khớp hàng trăm file
+            console.error('[Chỉ số creative]', theme, error);
+            broken.set(theme, theme);
+            fails++;
+          }
         }
       }
     }
-    return { rows: [...found.values()], skipped: [...new Set(skipped)] };
+    if (fails >= MAX_FAILS) broken.set('', 'trang không trả kết quả nhiều lần liền nên đã dừng, các tên sau đó chưa được tìm');
+    return { rows: [...found.values()], skipped: [...skipped], broken: [...broken.values()] };
+  }
+
+  // Vừa đổi app thì số tài khoản trên trang có thể còn là của app cũ: chờ đứng yên một giây.
+  async function settledAccount() {
+    let last, since = Date.now();
+    return until(() => {
+      const now = accountId();
+      if (now !== last) { last = now; since = Date.now(); }
+      return now && Date.now() - since >= 1000 && now;
+    }, 'Trang chưa hiện tài khoản Axon.');
   }
 
   globalThis.MgisScraper = { scrape, searchThemes };
