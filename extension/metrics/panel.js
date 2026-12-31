@@ -3,12 +3,13 @@
   if (document.getElementById('mgis-report-host')) return;
   const C = globalThis.MgisCore;
   const N = globalThis.MgisNext;
+  const Clock = globalThis.MgisClock;
   const { keywordsOf } = C;
   const { OTHER_GAME } = N;
   const RANGES = { last_7d: '7 ngày gần nhất', yesterday: 'Hôm qua', last_month: 'Tháng (Last month)' };
   const MAX_HISTORY = 60, KEEP_WEEKS = 4;
   const JOB_KEY = 'mgis-report-job';
-  const JOB_TTL = 2 * 60 * 1000;
+  const JOB_KEEP = 12 * 60 * 60 * 1000; // lần chạy dở để quá nửa ngày thì số đã cũ, chạy lại từ đầu
   const OPEN_TTL = 5 * 60 * 1000; // đủ thời gian đăng nhập
   const state = { games: C.gamesOf(), report: null, shots: null, next: null, views: [], failed: [], tab: 'report', sort: 'impr' };
 
@@ -35,6 +36,7 @@ header button{display:grid;place-items:center;width:32px;height:32px;padding:0!i
 h1{font-size:15px;margin:0;flex:1}h2{font-size:15px;margin:24px 0 8px}
 .bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 16px}.bar .full{grid-column:1/-1}.bar .go{grid-column:1/-1;display:flex;gap:8px}.go .primary{flex:1;min-height:38px;border-radius:19px}
 #panel select{width:100%}#progress{flex:none;order:9;padding:10px 16px 14px;background:#fff;border-top:1px solid #dbe5fa;box-shadow:0 -8px 20px #12358f1a;font-size:13px}#progress div{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}#elapsed{flex:none;color:#4b5563;font-variant-numeric:tabular-nums}
+#away{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0 0}#stop{flex:none}#pending{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 16px;padding:10px 12px;border-radius:12px;background:#fff7dc;font-size:13px}#pending span{flex:1 1 100%}
 #progress i{display:block;height:8px;border-radius:8px;background:#dbe5fa;overflow:hidden}#progress i::after{content:"";display:block;width:35%;height:100%;border-radius:8px;background:linear-gradient(90deg,#4a32c4,#2a6fe8);animation:run 1.3s ease-in-out infinite}@keyframes run{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
 #goOn{flex:none;margin:10px 16px 0;min-height:38px;background:#15803d;border-color:#15803d}#goOn:hover{background:#0f6a31}#status:empty{display:none}#status{padding:10px 16px 0}
 summary{cursor:pointer;font-size:15px;font-weight:700;padding:4px 0}
@@ -66,6 +68,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   <div id="tabs" role="tablist"><button id="tabReport" role="tab"><b>1. Báo cáo creative</b><small></small></button><button id="tabOrder" role="tab"><b>2. Creative Order</b><small></small></button></div>
   <span id="status" role="status"></span>
   <button id="goOn" class="primary" hidden></button>
+  <div id="pending" hidden><span></span><button id="resume" class="primary">Lấy số tiếp</button><button id="drop">Bỏ</button></div>
   <details id="form" open><summary>Chọn creative cần xem số</summary>
   <div class="bar">
     <label class="full">Phạm vi<select id="scope"><option value="all">Tất cả creative của một game</option><option value="mine">Creative của tôi, ở mọi game</option></select></label>
@@ -78,7 +81,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     <div class="acts"><button id="pick">Chọn thư mục</button><input id="folder" type="file" webkitdirectory multiple hidden><button id="clear">Xoá danh sách</button><span id="count" class="note"></span></div>
   </div>
   </details>
-  <div id="progress" role="status" hidden><div><span id="doing"></span><span id="elapsed"></span></div><i></i></div>
+  <div id="progress" role="status" hidden><div><span id="doing"></span><span id="elapsed"></span></div><i></i><p id="away" class="note">Bạn cứ chuyển sang tab khác, việc này vẫn chạy và được lưu dần. <button id="stop">Dừng</button></p></div>
   <div id="body" hidden><div id="games" hidden></div><div id="views" role="group" aria-label="Game đang xem" hidden></div><div id="quick"></div>
     <div id="tools" hidden><button id="next" class="primary">Gợi ý hướng tiếp theo</button><button id="exportReport">Xuất Báo cáo creative</button></div>
     <div id="ideas"></div><div id="result"></div>
@@ -96,6 +99,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   const el = (tag, props = {}, ...children) => { const n = Object.assign(document.createElement(tag), props); n.append(...children); return n; };
 
   function status(message, isError = false) {
+    Clock.say(message);
     if (state.lazy) chrome.runtime.sendMessage({ type: 'lazy-progress', text: message }).catch(() => null); // trang chạy có thể đã đóng
     $('status').textContent = $('doing').textContent = message; $('status').className = isError ? 'err' : '';
   }
@@ -259,24 +263,58 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
       ...(weak.length ? [box('stop', 'Nên dừng làm thêm', text(weak))] : []), ...(rest ? [box('', 'Còn lại', `${rest} file bình thường hoặc còn ít số, xem lại sau vài ngày.`)] : []));
   }
 
-  // Tải lại trang để lấy số mới nhất, rồi tự chạy tiếp từ việc đã ghi trong sessionStorage.
+  // Việc lấy số được ghi dần vào "metricsJob" để tab bị đóng hay tải lại thì làm tiếp. sessionStorage giữ mã việc của riêng tab này.
+  const jobOf = async () => { const { metricsJob: job } = await chrome.storage.local.get('metricsJob'); return job && Date.now() - job.at < JOB_KEEP ? job : null; };
+  const saveJob = (job) => job.id ? chrome.storage.local.set({ metricsJob: job }) : null; // nút siêu lười tự lo việc của nó nên không có mã
+  const hasProgress = (job) => job.reads.length > 0 || job.search.done.length > 0;
+  async function dropJob() {
+    sessionStorage.removeItem(JOB_KEY);
+    await chrome.storage.local.remove('metricsJob');
+    await drawPending();
+  }
+
+  async function drawPending() {
+    const job = await jobOf(), show = Boolean(job && hasProgress(job) && !(await Clock.isBusy()));
+    $('pending').hidden = !show;
+    if (!show) return;
+    const names = job.search.done.length ? `, đã tìm thêm ${job.search.done.length} lượt theo tên` : '';
+    $('pending').firstChild.textContent = `Lần lấy số lúc ${new Date(job.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} đang dở: xong ${job.reads.length} game${names}.`;
+  }
+
+  // Tải lại trang để lấy số mới nhất, rồi tự chạy từ việc đã ghi.
   async function start() {
     const names = $('names').value;
     if ($('scope').value === 'mine' && !readNames().wanted.length) return status('Hãy chọn thư mục hoặc nhập theme trước.', true);
+    if (await Clock.isBusy()) return status('Đang có một tab MGIS khác chạy. Chờ tab đó xong đã.', true);
     await chrome.storage.local.set({ names });
-    sessionStorage.setItem(JOB_KEY, JSON.stringify({ at: Date.now(), game: $('game').value, scope: $('scope').value, range: $('range').value, names }));
+    const job = { id: crypto.randomUUID(), at: Date.now(), game: $('game').value, scope: $('scope').value, range: $('range').value, names, reads: [], search: { done: [], rows: [] } };
+    await saveJob(job);
+    reloadInto(job.id);
+  }
+
+  function reloadInto(id) {
+    sessionStorage.setItem(JOB_KEY, id);
     status('Đang tải lại trang…');
     location.reload();
   }
 
-  function resume() {
-    const job = JSON.parse(sessionStorage.getItem(JOB_KEY) || 'null');
-    sessionStorage.removeItem(JOB_KEY);
-    if (!job || Date.now() - job.at > JOB_TTL) return;
+  async function resume() {
+    const job = await jobOf();
+    if (!job || job.id !== sessionStorage.getItem(JOB_KEY) || await Clock.isBusy()) return drawPending(); // nhân đôi tab thì chỉ tab cũ chạy
     showPanel(true);
     for (const id of ['game', 'scope', 'range', 'names']) $(id).value = job[id];
     refreshNames();
-    run(job);
+    await run(job);
+    sessionStorage.removeItem(JOB_KEY);
+    if (job.over) await dropJob();
+    else await drawPending();
+  }
+
+  // Bỏ mã việc rồi tải lại trang: việc đang chạy ngừng hẳn, phần đã làm vẫn còn để làm tiếp.
+  async function stop() {
+    sessionStorage.removeItem(JOB_KEY);
+    await chrome.storage.local.set({ openReport: Date.now(), openView: 'report' });
+    location.reload();
   }
 
   // Đọc cả game để có mức CTR giữa, rồi mới lọc theo theme.
@@ -310,17 +348,20 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     render(); renderNext(); layout();
   }
 
-  async function run({ range, scope }) {
+  async function run(job) {
+    const { range, scope } = job, { reads: before = [], search = { done: [], rows: [] } } = job;
     const wanted = scope === 'mine' ? readNames().wanted : undefined;
     const games = wanted ? C.gamesFor(wanted, state.games) : state.games.filter((g) => g.name === $('game').value);
     return busy(async () => {
-      status('Đang mở app… Đừng bấm vào trang trong lúc chạy.');
-      const reads = [], failed = [], closed = new Set(), rowsRead = () => reads.flatMap(({ report }) => report.rows);
+      $('away').hidden = !job.id;
+      status('Đang mở app… Đừng bấm vào trang này trong lúc chạy.');
+      const reads = before.map((raw) => reportOf({ ...raw, wanted })), failed = [], closed = new Set(), rowsRead = () => reads.flatMap(({ report }) => report.rows);
       // File còn thiếu thì tìm theo tên ở mọi app đã khai báo. Tên có mã game nào thì vào báo cáo game đó, không thì vào nhóm game khác.
       async function readOtherGames(lost) {
-        const { rows, skipped, broken } = await globalThis.MgisScraper.searchThemes({ range, themes: lost.map((w) => w.theme), projects: [...games.filter((g) => !closed.has(g)), ...state.games.filter((g) => !games.includes(g))].map((g) => g.project),
+        const { rows, skipped, broken, halted } = await globalThis.MgisScraper.searchThemes({ range, before: search, onStep: (now) => { job.search = now; return saveJob(job); }, themes: lost.map((w) => w.theme), projects: [...games.filter((g) => !closed.has(g)), ...state.games.filter((g) => !games.includes(g))].map((g) => g.project),
           onProgress: (text) => status(`Tìm file còn thiếu · ${text}`), isTheme: (name, theme) => C.themeOf(name, allCodes()).toLowerCase() === theme.toLowerCase(),
           isDone: (theme, found) => !C.stillWanted([...rowsRead(), ...found], lost.filter((w) => w.theme === theme), allCodes()).length });
+        job.over = !halted; // trang ngừng trả lời giữa chừng thì giữ lại để bấm Lấy số tiếp
         if (skipped.length) failed.push(`Tên ${skipped.join(', ')} quá chung, hãy nhập tên đầy đủ hơn.`);
         if (broken.length) failed.push(`Chưa tìm được: ${broken.join('; ')}. Bấm lấy số lại để thử tiếp.`);
         const known = new Set(rowsRead().map((r) => r.id)), extra = new Map();
@@ -334,9 +375,12 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
         }
       }
       for (const [i, game] of games.entries()) {
+        if (reads.some(({ raw }) => raw.name === game.name)) continue; // đã đọc ở lần chạy dở
         const step = games.length > 1 ? `${game.name} (${i + 1}/${games.length}) · ` : '';
         try {
           reads.push(await readGame(game, range, wanted, (text) => status(step + text)));
+          job.reads = reads.map(({ raw: { wanted: _, ...raw } }) => raw); // wanted dựng lại từ danh sách tên
+          await saveJob(job);
         } catch (error) {
           if (!wanted || error.code === 'NOT_READY') throw error;
           console.error('[Chỉ số creative]', game.name, error); // một game lỗi thì vẫn đọc tiếp các game khác
@@ -344,8 +388,10 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
         }
       }
       if (!reads.length) throw new Error(failed.join(' '));
+      job.over = true;
       const lost = wanted ? C.stillWanted(rowsRead(), wanted, allCodes()) : [];
       if (lost.length) {
+        job.over = false;
         try { await readOtherGames(lost); }
         catch (error) { console.error('[Chỉ số creative]', error); failed.push(`Tìm file còn thiếu: ${error.message}`); }
       }
@@ -370,10 +416,11 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     }, wanted ? 'mine' : 'run', Math.max(games.length, 1));
   }
 
-  const CONTROLS = ['run', 'edit', 'game', 'range', 'scope', 'tabReport', 'tabOrder', 'goOn', 'planGame', 'names', 'pick', 'clear', 'next', 'planRun', 'exportReport', 'exportAll', 'copyTable', 'copy', 'csv'];
+  const CONTROLS = ['run', 'resume', 'drop', 'edit', 'game', 'range', 'scope', 'tabReport', 'tabOrder', 'goOn', 'planGame', 'names', 'pick', 'clear', 'next', 'planRun', 'exportReport', 'exportAll', 'copyTable', 'copy', 'csv'];
   // Trả về { ok, code } vì nút siêu lười cần biết việc có xong không.
   // timing là tên việc để đoán thời gian còn lại theo các lần chạy trước, units là số phần việc (số game).
   async function busy(work, timing, units = 1) {
+    state.running = $('away').hidden = true;
     CONTROLS.forEach((id) => { $(id).disabled = true; });
     $('elapsed').textContent = '';
     const started = Date.now(), seconds = () => (Date.now() - started) / 1000;
@@ -385,7 +432,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     $('progress').hidden = false; $('status').hidden = true; // đang chạy thì chỉ hiện ở thanh tiến trình
     let result = { ok: false };
     try {
-      const done = await work();
+      const done = await Clock.keepAwake(work);
       result = { ok: done !== false };
       if (timing && done !== false) {
         const { timings = {} } = await chrome.storage.local.get('timings'), took = seconds() / units;
@@ -397,6 +444,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
       status(error.message, true);
     } finally {
       clearInterval(timer);
+      state.running = false;
       $('progress').hidden = true; $('status').hidden = false;
       CONTROLS.forEach((id) => { $(id).disabled = false; });
     }
@@ -627,7 +675,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   chrome.runtime.onMessage.addListener((message, _sender, reply) => {
     if (message?.type !== 'open-report' || !host.isConnected) return;
     openPanel();
-    report(showTab(message.view === 'order' ? 'order' : 'report'));
+    if (!state.running) report(showTab(message.view === 'order' ? 'order' : 'report')); // đang chạy thì giữ nguyên để xem tiến trình
     reply({ ok: true });
   });
   // Nút siêu lười (lazy/run.js) nhờ làm từng game, như người dùng tự bấm.
@@ -682,7 +730,10 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
     showPanel(false);
     chrome.runtime.sendMessage({ type: 'open-home' }).catch((e) => { console.error('[Chỉ số creative]', e); showPanel(true); status('Không mở lại được. Tải lại trang rồi thử lại.', true); });
   };
-  $('run').onclick = start;
+  $('run').onclick = () => report(start());
+  $('stop').onclick = () => report(stop());
+  $('drop').onclick = () => report(dropJob());
+  $('resume').onclick = async () => { const job = await jobOf(); if (job && !(await Clock.isBusy())) reloadInto(job.id); else report(drawPending()); };
   $('scope').onchange = refreshNames;
   $('names').oninput = refreshNames;
   $('pick').onclick = () => $('folder').click();
@@ -707,6 +758,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   $('planRun').onclick = makePlan;
   $('range').replaceChildren(...Object.entries(RANGES).map(([value, textContent]) => el('option', { value, textContent })));
 
+  chrome.storage.local.onChanged.addListener((changes) => { if (changes.metricsJob && host.isConnected && !state.running) report(drawPending()); }); // tab khác vừa làm thêm hoặc vừa xong
   // Thêm hoặc xoá game ở pet, Research thì danh sách ở đây đổi theo, trừ lúc đang sửa dở.
   chrome.storage.local.onChanged.addListener((changes) => {
     if (!changes.games || !$('games').hidden) return;
@@ -715,7 +767,7 @@ th{color:#4b5563;font-weight:600}th:nth-child(2),td:nth-child(2){text-align:left
   chrome.storage.local.get(['games', 'names', 'openReport', 'openView']).then(({ games, names, openReport, openView }) => {
     state.games = C.gamesOf(games);
     if (names) $('names').value = names;
-    fillGames(); refreshNames(); document.body.append(host); report(drawTabs()); resume();
+    fillGames(); refreshNames(); document.body.append(host); report(drawTabs()); report(resume());
     if (openReport) { chrome.storage.local.remove(['openReport', 'openView']); if (Date.now() - openReport < OPEN_TTL) { openPanel(); if (openView === 'order') report(showTab('order')); } }
   });
 })();

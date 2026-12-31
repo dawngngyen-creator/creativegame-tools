@@ -71,7 +71,7 @@ Không cần đợi đủ cả ba: bước nào có dữ liệu thì có nút **
 
 1. Bấm nút **Báo cáo creative** (xanh lá là đã xong, vàng là việc nên làm tiếp). Trang MGIS mở ra cùng bảng nhỏ ở góc phải, khung Creative Tools tự đóng. Bấm mũi tên trên bảng để quay lại.
 2. Ở **Phạm vi**, chọn cả một game, hoặc **Creative của tôi** rồi chọn thư mục hay nhập theme. Với creative của tôi thì không cần chọn game: extension đọc mã trong tên file (ISB là Sand Bus, ITS là Tidy Sort) rồi chỉ quét game đó. Chỉ nhập theme, không có mã, thì tìm ở mọi game trong **Sửa game**. Mỗi game một nút để xem riêng. Theme của game chưa có trong **Sửa game** nằm ở nhóm **Game khác**, có số nhưng không có mức so sánh.
-3. Bấm **Lấy số** và chờ 10–35 giây, đừng bấm vào trang trong lúc chạy.
+3. Bấm **Lấy số**. Nhiều theme thì chạy lâu hơn. Đừng bấm vào trang MGIS trong lúc chạy, nhưng cứ chuyển sang tab khác làm việc: nó vẫn chạy và lưu dần. Lỡ đóng tab hay bấm **Dừng** thì mở lại, bấm **Lấy số tiếp** để làm tiếp chỗ dở (giữ trong 12 giờ).
 
 CTR được so với mức giữa của các file cùng loại. Creative mới chạy ít vẫn có nhận định: **Tiềm năng** là đã cao rõ, **Tạm cao** / **Tạm thấp** là đang nghiêng về đó nhưng còn có thể đổi, **Vừa lên** là dưới 30 impression. Trang MGIS không có install, chi phí hay ROAS, nên CTR cao chưa chắc là file có lãi. Nên chạy cùng một ngày mỗi tuần để có số so sánh.
 

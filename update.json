@@ -1,6 +1,6 @@
 {
-  "version": "2.6.14",
-  "notes": "Sửa lỗi báo không thấy creative dù MGIS có: nhận mã ISBI, file mới lên chưa có số, tìm ở mọi app, và một tên lỗi không làm mất các tên khác",
+  "version": "2.6.15",
+  "notes": "Lấy số vẫn chạy khi chuyển sang tab khác và được lưu dần: lỡ đóng tab hay bấm Dừng thì bấm Lấy số tiếp",
   "files": [
     {
       "path": "app.css",
@@ -16,7 +16,7 @@
     },
     {
       "path": "background.js",
-      "sha256": "815fae414322f9b120c948e72a249183006a5503181f81fc15e39f199900d67b"
+      "sha256": "6500413641dd42bd7792bce0930336618dea7fcca384ba7c458a5ea6299c9d6d"
     },
     {
       "path": "bg.svg",
@@ -44,11 +44,11 @@
     },
     {
       "path": "home.html",
-      "sha256": "62a06d6f5650603a90dfb7aee242e687f9c61259a91420c8bca0d264156d5b19"
+      "sha256": "5567e4233291b5b9f96b35d8ed527c89e087eb940dba74bbd371f520aee66096"
     },
     {
       "path": "home.js",
-      "sha256": "646bdf41350d5fbded44594cde3e7303f4eac943c8d0fca04d03d95ac1a21ccd"
+      "sha256": "5c1803651e3ea37c242a6d18ca26457248678d182fd9d3d38988f9c201f615cc"
     },
     {
       "path": "icons/128.png",
@@ -96,7 +96,11 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "6383936acc1f7b2f9473f0643526343f0b2175a827204b2e6336ce118bc6d849"
+      "sha256": "bca4fd953b070e58b59f5a78552329205dea59e9c606cea96ccc61ed1544c8d0"
+    },
+    {
+      "path": "metrics/clock.js",
+      "sha256": "72564b300397334f2a3757dd53a68f1beb54075898b1174e1762755c410f27d0"
     },
     {
       "path": "metrics/core.js",
@@ -112,15 +116,15 @@
     },
     {
       "path": "metrics/panel.js",
-      "sha256": "b65deb09caf38e9481802276b06b3da0e4c3ee6b051dd0abb41e3756c854c8c6"
+      "sha256": "61dc60ef68841d6ba4afae18048bb0730f266f093fc0c97ace76ae2e609313c0"
     },
     {
       "path": "metrics/scraper.js",
-      "sha256": "70d0f2f4403e6fce587ab57c2d522339f23a3359f3c0edb31144fba0430922f1"
+      "sha256": "4b3fa15fd836b3cc62f05b3437709d38c03a91e8e797db848e8cdb72253a3d9b"
     },
     {
       "path": "metrics/thumbs.js",
-      "sha256": "8aab732e9276a9544db68d9db5c77a4600f83fe88a6797c1f67630fb49af6cae"
+      "sha256": "007b89803e13ea102be67cdaa7317a95ac380a43454b867768637ef1f3d016f7"
     },
     {
       "path": "pet-kinds.js",
@@ -176,7 +180,7 @@
     },
     {
       "path": "research/panel.js",
-      "sha256": "15e9e363af919be5751c6b5161b95957749d76e901ed63c6fee393b103b3277c"
+      "sha256": "4be7309a05706589a026174fd2db55312864e61135b54a59f2b4cb33496c54e7"
     },
     {
       "path": "research/sheet.js",

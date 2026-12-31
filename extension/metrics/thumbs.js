@@ -3,7 +3,7 @@
   const HOST = /^https:\/\/([\w-]+\.)*applovin\.com\//;
   const WIDTH = 270, HEIGHT = 480, PARALLEL = 3;
   const cache = new Map();
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const { sleep } = globalThis.MgisClock;
   const once = (target, good, ms, what) => new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`${what} quá lâu`)), ms);
     target.addEventListener(good, () => { clearTimeout(timer); resolve(); }, { once: true });
@@ -44,7 +44,22 @@
   function insidePlayable(height) {
     const { getContext } = HTMLCanvasElement.prototype;
     HTMLCanvasElement.prototype.getContext = function (type, options) { return getContext.call(this, type, /webgl/i.test(type) ? { ...options, preserveDrawingBuffer: true } : options); };
+    // Tab bị che thì Chrome ngừng requestAnimationFrame, playable đứng im. Lúc đó vẽ theo nhịp trang ngoài gửi vào.
+    const { requestAnimationFrame: realFrame, cancelAnimationFrame: realCancel } = window, frames = new Map();
+    window.requestAnimationFrame = (callback) => {
+      const id = realFrame((time) => { frames.delete(id); callback(time); });
+      frames.set(id, callback);
+      return id;
+    };
+    window.cancelAnimationFrame = (id) => { frames.delete(id); realCancel(id); };
     addEventListener("message", (event) => {
+      if (event.data === "creative-tools-frame") {
+        for (const [id, callback] of [...frames]) {
+          window.cancelAnimationFrame(id);
+          try { callback(performance.now()); } catch (error) { console.error(error); }
+        }
+        return;
+      }
       if (event.data !== "creative-tools-shot?") return;
       const source = [...document.querySelectorAll("canvas")].filter((c) => c.width && c.height).sort((a, b) => b.width * b.height - a.width * a.height)[0];
       if (!source) return parent.postMessage({ type: "creative-tools-shot", image: "" }, "*");
@@ -75,6 +90,8 @@
     const listen = (event) => { if (event.source === frame.contentWindow && event.data?.type === "creative-tools-shot") answer = event.data; };
     addEventListener("message", listen);
     document.body.append(frame);
+    const beat = async () => { while (frame.isConnected) { if (document.hidden) frame.contentWindow.postMessage("creative-tools-frame", "*"); await sleep(document.hidden ? 40 : 250); } };
+    beat().catch((error) => console.warn("[Chỉ số creative]", error));
     try {
       await sleep(4500);
       for (let attempt = 0; attempt < 5; attempt++) {

@@ -4,7 +4,7 @@
   const { matchesKeyword, parseCount, parseCell } = globalThis.MgisCore;
   const PAGE_SIZE = 12;
   const MAX_PAGES = 80, THEME_PAGES = 15, MAX_FAILS = 3;
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const { sleep } = globalThis.MgisClock;
   const text = (el) => (el?.innerText || '').trim();
   const buttons = () => [...document.querySelectorAll('button')];
 
@@ -12,12 +12,12 @@
 
   async function until(check, message, timeout = 20000) {
     const end = Date.now() + timeout;
-    while (Date.now() < end) {
-      const value = check();
+    for (;;) {
+      const late = Date.now() >= end, value = check(); // hết giờ vẫn xem lại lần cuối, vì tab bị che có thể tỉnh dậy trễ
       if (value) return value;
+      if (late) throw new Error(message);
       await sleep(150);
     }
-    throw new Error(message);
   }
 
   // React bỏ qua el.value = x, phải gọi setter gốc rồi phát sự kiện.
@@ -134,8 +134,8 @@
     return [...seen.values()];
   }
 
-  // keep: các mã được giữ lại, mặc định là đúng các từ khoá đang tìm.
-  async function scrape({ project, keywords, keep = keywords, range, onProgress }) {
+  // Chọn app, khoảng ngày và bỏ các bộ lọc khác.
+  async function prepare({ project, range }) {
     await until(() => document.querySelector('select[aria-label="Network"]') && appButton(),
       'Hãy mở trang Media Libraries (?view=media) và đăng nhập trước.', 12000).catch((error) => { throw Object.assign(error, { code: 'NOT_READY' }); });
     performance.clearResourceTimings(); // quét nhiều game liên tiếp thì không nhận nhầm yêu cầu của game trước
@@ -148,7 +148,11 @@
     for (const s of document.querySelectorAll('select')) {
       if (s !== network && s !== rangeSelect() && s.value !== '' && s.options[0]?.value === '') setValue(s, '');
     }
+  }
 
+  // keep: các mã được giữ lại, mặc định là đúng các từ khoá đang tìm.
+  async function scrape({ project, keywords, keep = keywords, range, onProgress }) {
+    await prepare({ project, range });
     const found = new Map();
     for (const type of ['playable', 'video']) {
       const { tab } = TABS[type];
@@ -163,16 +167,18 @@
   }
 
   // Tìm theo tên những theme chưa thấy, lần lượt ở từng app. Nhiều app dùng chung một tài khoản Axon nên mỗi tài khoản chỉ tìm một lần.
-  // Chạy sau scrape() nên bộ lọc đã đúng. Một tên lỗi thì tìm tiếp tên khác, lỗi liền nhau nhiều quá mới dừng.
-  async function searchThemes({ themes, projects, isTheme, isDone, range, onProgress }) {
-    const found = new Map(), skipped = new Set(), broken = new Map(), accounts = new Set();
+  // Một tên lỗi thì tìm tiếp tên khác, lỗi liền nhau nhiều quá mới dừng.
+  // before là { done, rows } của lần chạy dở, onStep nhận lại đúng dạng đó sau mỗi tên tìm xong.
+  async function searchThemes({ themes, projects, isTheme, isDone, range, onProgress, before = { done: [], rows: [] }, onStep }) {
+    const found = new Map(before.rows.map((row) => [row.id, row])), done = new Set(before.done), skipped = new Set(), broken = new Map(), accounts = new Set();
     let fails = 0;
     for (const project of new Set(projects)) {
       const left = () => themes.filter((theme) => !isDone(theme, [...found.values()]));
       if (!left().length || fails >= MAX_FAILS) break;
       try {
-        await selectApp(project);
+        await prepare({ project, range });
       } catch (error) {
+        if (error.code === 'NOT_READY') throw error;
         broken.set(project, `app ${project}: ${error.message}`);
         continue;
       }
@@ -183,11 +189,15 @@
       for (const type of ['playable', 'video']) {
         await openTab(type);
         for (const theme of left()) {
+          const step = `${account}|${type}|${theme}`;
           if (fails >= MAX_FAILS) break;
+          if (done.has(step)) continue;
           onProgress?.(`${project} · ${TABS[type].tab} · ${theme}`);
           try {
             for (const row of await searchAll({ type, keyword: theme, range, maxPages: THEME_PAGES })) if (isTheme(row.name, theme)) found.set(row.id, row);
             fails = 0;
+            done.add(step);
+            await onStep?.({ done: [...done], rows: [...found.values()] });
           } catch (error) {
             if (error.code === 'TOO_MANY') { skipped.add(theme); continue; } // tên quá chung, ví dụ "Cat" khớp hàng trăm file
             console.error('[Chỉ số creative]', theme, error);
@@ -198,7 +208,7 @@
       }
     }
     if (fails >= MAX_FAILS) broken.set('', 'trang không trả kết quả nhiều lần liền nên đã dừng, các tên sau đó chưa được tìm');
-    return { rows: [...found.values()], skipped: [...skipped], broken: [...broken.values()] };
+    return { rows: [...found.values()], skipped: [...skipped], broken: [...broken.values()], halted: fails >= MAX_FAILS };
   }
 
   // Vừa đổi app thì số tài khoản trên trang có thể còn là của app cũ: chờ đứng yên một giây.

@@ -74,6 +74,14 @@ async function drawWeek() {
   return data;
 }
 
+// Đang lấy số ở tab MGIS thì báo ở đây, để biết nó vẫn chạy khi đang xem tab khác.
+function drawMetrics(text) {
+  $("metricsNow").hidden = !text;
+  if (text) $("metricsNow").textContent = `Đang chạy ở tab MGIS: ${text}`;
+}
+chrome.storage.session.get("metricsNow").then(({ metricsNow }) => drawMetrics(metricsNow)).catch(console.error);
+chrome.storage.session.onChanged.addListener(({ metricsNow }) => { if (metricsNow) drawMetrics(metricsNow.newValue); });
+
 async function drawAutoSave() {
   const { autoSave } = await chrome.storage.local.get("autoSave"), line = $("autoSaved");
   if (!autoSave) return line.replaceChildren("Tuần cũ được tự lưu lên Drive, bạn không cần làm gì.");

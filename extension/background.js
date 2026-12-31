@@ -61,13 +61,31 @@ async function autoSave() {
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
     if (!tab || !(await globalThis.WeekFile.unsaved())) return;
     // Đang lấy số, đang tìm mẫu hoặc đang xuất file thì chờ.
-    if (BUSY.some((start) => tab.url?.startsWith(start))) { chrome.alarms.create("autosave", { delayInMinutes: 3 }); return; }
+    if (metricsRuns.size || BUSY.some((start) => tab.url?.startsWith(start))) { chrome.alarms.create("autosave", { delayInMinutes: 3 }); return; }
     await chrome.tabs.create({ url: chrome.runtime.getURL(`autosave.html?back=${tab.id}`), windowId: tab.windowId });
   } finally {
     checking = false;
   }
 }
 chrome.runtime.onStartup.addListener(refreshMark);
+
+// Bảng chỉ số đang chạy trong trang MGIS: đếm giờ giúp (tab bị che thì đồng hồ của trang bị hãm), không cho Chrome tự tắt tab, chuyển lời cho màn hình chính.
+const metricsRuns = new Set();
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== "metrics-run") return;
+  metricsRuns.add(port);
+  const keepTab = (on) => chrome.tabs.update(port.sender.tab.id, { autoDiscardable: !on });
+  keepTab(true).catch(console.error);
+  port.onMessage.addListener(({ id, ms, text }) => {
+    if (text !== undefined) chrome.storage.session.set({ metricsNow: text }).catch(console.error);
+    else setTimeout(() => { if (metricsRuns.has(port)) port.postMessage(id); }, ms);
+  });
+  port.onDisconnect.addListener(() => {
+    metricsRuns.delete(port);
+    keepTab(false).catch(() => null); // tab có thể đã đóng
+    if (!metricsRuns.size) chrome.storage.session.remove("metricsNow").catch(console.error);
+  });
+});
 
 // Thanh bên đang mở thì trang MGIS hiện nút nổi. Trang tự ghi lúc đóng thì Chrome không chờ ghi xong, nên theo dõi kết nối ở đây.
 const homes = new Set(); // mỗi cửa sổ Chrome có thể mở một thanh bên
